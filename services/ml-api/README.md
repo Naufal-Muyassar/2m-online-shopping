@@ -75,9 +75,20 @@ Menguji dari Node (dari root repo; memakai `mlIntent` di `apps/api/src/modules/a
 pnpm --filter api ml:check "ongkir ke daerah saya berapa"
 ```
 
+## `POST /v1/chat`
+
+Request (header `X-Internal-Key` wajib; `message` 1–500 karakter, `history` maks 6 giliran @1000 karakter, `context.branch_id` opsional):
+
+```json
+{ "message": "ongkir dihitung bagaimana" }
+```
+
+Belum memakai LLM (WP-14a): jawaban adalah kutipan potongan teratas dari `knowledge/` (`fallback_used: true`, `usage.model: "extractive"`). Pertanyaan di luar cakupan atau skor di bawah ambang dibalas penolakan sopan (`intent: "di_luar_konteks"`, `sources: []`, `fallback_used: false`). 413 `AI_INPUT_TOO_LONG` bila terlalu panjang; 503 `AI_UNAVAILABLE` bila `knowledge/` kosong atau rusak. Format basis pengetahuan dan kalibrasi ambang: `knowledge/README.md`.
+
 | Env | Arti |
 |---|---|
 | `ML_API_KEY` | Nilai header `X-Internal-Key` untuk `/v1`. Kosong berarti semua `/v1` ditolak. |
+| `ML_API_KNOWLEDGE_DIR` | Folder basis pengetahuan (default `knowledge/`). |
 | `ML_API_MAX_BODY_BYTES` | Batas ukuran body request (default 65536). |
 | `ML_API_MODEL_DIR` | Folder berisi `intent.joblib` dan `intent_meta.json` (default `models/`). Hanya isi dari `app.train`: memuat joblib menjalankan kode di dalamnya. |
 
