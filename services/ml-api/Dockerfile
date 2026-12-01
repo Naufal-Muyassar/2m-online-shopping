@@ -6,6 +6,7 @@ WORKDIR /srv
 COPY services/ml-api/pyproject.toml ./
 COPY services/ml-api/app app
 COPY services/ml-api/knowledge knowledge
+COPY services/ml-api/prompts prompts
 COPY data-science/datasets/intent_v1.csv data/
 # The intent model is trained here, so no binary artifact is committed or downloaded.
 RUN pip install . \

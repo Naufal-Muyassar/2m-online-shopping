@@ -16,6 +16,5 @@ def chat(body: ChatRequest, request: Request) -> ChatResponse:
     service = request.app.state.chat
     if service is None:
         raise AppError(503, "AI_UNAVAILABLE", "Knowledge base is not loaded")
-    # History is validated but not read: only the LLM layer (WP-14b) needs it, and it must mask it first.
     branch_id = body.context.branch_id if body.context else None
-    return service.answer(body.message, str(branch_id) if branch_id else None)
+    return service.answer(body.message, str(branch_id) if branch_id else None, body.history)

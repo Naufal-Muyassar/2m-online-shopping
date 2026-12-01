@@ -7,6 +7,8 @@ router = APIRouter(tags=["meta"])
 
 @router.get("/health", response_model=HealthResponse, summary="Liveness and dependency status")
 def get_health(request: Request) -> HealthResponse:
-    # No LLM provider is wired until WP-14.
+    # Only local state: Render polls this, so calling the LLM here would burn the quota.
     model = request.app.state.intent_model
-    return HealthResponse(status="ok", model_version=model.version if model else "none", llm="down")
+    chat = request.app.state.chat
+    llm = "up" if chat and chat.llm_up else "down"
+    return HealthResponse(status="ok", model_version=model.version if model else "none", llm=llm)

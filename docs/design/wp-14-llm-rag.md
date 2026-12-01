@@ -1,6 +1,6 @@
 # WP-14 — Desain gateway LLM + RAG chat (`POST /v1/chat`)
 
-Status: desain, belum ada kode. Dibuat 2026-12-01 (Opus, Prompt C1). Acuan: WP-14 di `docs/PROJECT_PLAN.md`, kontrak `contracts/ml-api.openapi.json` v0.2.1, D3/D4 di `CLAUDE.md`, klien Node `apps/api/src/modules/ai-gateway/client.ts` (timeout 8 s, 1 retry hanya jaringan/5xx, tanpa retry timeout).
+Status: 14a dan 14b sudah diimplementasikan. Dibuat 2026-12-01 (Opus, Prompt C1). Acuan: WP-14 di `docs/PROJECT_PLAN.md`, kontrak `contracts/ml-api.openapi.json` v0.2.1, D3/D4 di `CLAUDE.md`, klien Node `apps/api/src/modules/ai-gateway/client.ts` (timeout 8 s, 1 retry hanya jaringan/5xx, tanpa retry timeout).
 
 ## 1. Alur request
 

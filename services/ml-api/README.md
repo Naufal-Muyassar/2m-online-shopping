@@ -83,13 +83,32 @@ Request (header `X-Internal-Key` wajib; `message` 1–500 karakter, `history` ma
 { "message": "ongkir dihitung bagaimana" }
 ```
 
-Belum memakai LLM (WP-14a): jawaban adalah kutipan potongan teratas dari `knowledge/` (`fallback_used: true`, `usage.model: "extractive"`). Pertanyaan di luar cakupan atau skor di bawah ambang dibalas penolakan sopan (`intent: "di_luar_konteks"`, `sources: []`, `fallback_used: false`). 413 `AI_INPUT_TOO_LONG` bila terlalu panjang; 503 `AI_UNAVAILABLE` bila `knowledge/` kosong atau rusak. Format basis pengetahuan dan kalibrasi ambang: `knowledge/README.md`.
+Tanpa `LLM_PROVIDER`, atau bila LLM gagal, kuota habis, atau jawabannya tidak lolos validasi, jawaban adalah kutipan potongan teratas dari `knowledge/` (`fallback_used: true`). Dengan LLM, jawaban hanya diterima bila sumbernya termasuk potongan yang diambil dan angka serta tautannya ada di sana; jawaban yang lolos disimpan di cache 24 jam. Pertanyaan di luar cakupan atau skor di bawah ambang dibalas penolakan sopan (`intent: "di_luar_konteks"`, `sources: []`, `fallback_used: false`). 413 `AI_INPUT_TOO_LONG` bila terlalu panjang; 503 `AI_UNAVAILABLE` bila `knowledge/` kosong atau rusak. Format basis pengetahuan dan kalibrasi ambang: `knowledge/README.md`.
 
 | Env | Arti |
 |---|---|
+| `LLM_PROVIDER` | `ollama`, `gemini`, `fake`, atau kosong (tanpa LLM). |
+| `LLM_MODEL` | Default Ollama `qwen2.5:14b`. Wajib untuk `gemini`. |
+| `EMBED_PROVIDER`, `EMBED_MODEL` | Retrieval dense; default Ollama `nomic-embed-text`. Baru dipakai setelah dikalibrasi (`knowledge/README.md`). |
+| `OLLAMA_URL` | Default `http://localhost:11434`. |
+| `GEMINI_API_KEY` | Hanya di ml-api, jangan di frontend. |
+| `LLM_TIMEOUT_S`, `CHAT_DEADLINE_S` | Default 4 dan 6,5. Node menyerah setelah 8 detik. |
+| `LLM_RPM`, `LLM_RPD` | Batas permintaan LLM per menit dan per hari (0 = tanpa batas). Isi di bawah batas free tier. |
 | `ML_API_KEY` | Nilai header `X-Internal-Key` untuk `/v1`. Kosong berarti semua `/v1` ditolak. |
 | `ML_API_KNOWLEDGE_DIR` | Folder basis pengetahuan (default `knowledge/`). |
 | `ML_API_MAX_BODY_BYTES` | Batas ukuran body request (default 65536). |
 | `ML_API_MODEL_DIR` | Folder berisi `intent.joblib` dan `intent_meta.json` (default `models/`). Hanya isi dari `app.train`: memuat joblib menjalankan kode di dalamnya. |
+
+### Mencoba dengan Ollama
+
+```powershell
+ollama pull qwen2.5:14b
+```
+
+```powershell
+$env:ML_API_KEY = "dev-key"; $env:LLM_PROVIDER = "ollama"; $env:EMBED_PROVIDER = "ollama"; .venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+Pemuatan pertama model bisa memakan puluhan detik dan melewati timeout 4 detik, jadi jawaban pertama ekstraktif. Muat dulu dengan `ollama run qwen2.5:14b "halo"`.
 
 Docker (dijalankan dari root repo): `docker build -f services/ml-api/Dockerfile -t 2m-ml-api .`
