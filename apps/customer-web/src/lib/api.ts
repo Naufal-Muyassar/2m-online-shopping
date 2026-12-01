@@ -53,7 +53,23 @@ const MESSAGES: Record<string, (d: Details, fallback: string) => string> = {
   REFUND_ALREADY_COMPLETED: () => "Dana refund ini sudah dikirim, rekening tidak bisa diubah lagi.",
   REFUND_NOT_FOUND: () => "Refund tidak ditemukan. Muat ulang halaman pesanan.",
   STOCK_UNAVAILABLE: () => "Pengecekan stok sedang sibuk. Coba lagi beberapa detik lagi.",
+  AI_UNAVAILABLE: () => "Asisten sedang tidak bisa dihubungi. Coba lagi sebentar lagi, atau tanyakan langsung ke admin toko.",
+  AI_TIMEOUT: () => "Asisten terlalu lama menjawab. Coba lagi sebentar lagi, atau tanyakan langsung ke admin toko.",
+  AI_BUDGET_EXCEEDED: (d) =>
+    d?.scope === "user"
+      ? "Kuota pertanyaan Anda hari ini sudah habis. Kuota terisi lagi besok; sementara itu, tanyakan ke admin toko."
+      : "Asisten sedang menerima terlalu banyak pertanyaan hari ini. Coba lagi besok, atau tanyakan ke admin toko.",
+  AI_INPUT_TOO_LONG: (d) => assistantTooLongMessage(typeof d?.max === "number" ? d.max : undefined),
 };
+
+export const assistantTooLongMessage = (max?: number) =>
+  max ? `Pertanyaan terlalu panjang. Ringkas jadi paling banyak ${max} karakter.` : "Pertanyaan terlalu panjang. Ringkas lalu kirim lagi.";
+
+/** The API's error code (`OUT_OF_STOCK`, `AI_TIMEOUT`, …), or undefined for a network failure or a non-API error. */
+export function errorCode(err: unknown): string | undefined {
+  if (!axios.isAxiosError(err)) return undefined;
+  return (err.response?.data as { error?: { code?: string } } | undefined)?.error?.code;
+}
 
 export function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
