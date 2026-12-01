@@ -19,6 +19,8 @@ Berkas: `intent_v0_raw.csv` (mentah AE, 240 baris, tanpa split, di Drive), `data
 
 `intent_v1.csv` dibangun oleh `data-science/scripts/build_intent_v1.py` dari file gabungan. **Split file gabungan adalah split resmi** (keputusan 2026-11-26; split di xlsx DS tidak dipakai). Skrip membuang 15 baris train yang duplikat atau parafrase baris `test_beku` (daftar dan pasangannya ada di skrip), merapikan spasi, lalu memeriksa kelas, panjang teks, `group_id`, duplikat lintas split, dan minimal 40 baris per kelas. Baris `test_beku` (154) tidak berubah; hash-nya `0e4d5ad732fa73945d00db4bf5f4e5dc393d98eee9667d1d49c1e00ff52e22dd` (SHA-256 baris `intent_id	text	intent` terurut). Distribusi: train 54–58 per kelas, test 25–26 per kelas.
 
+**Preprocessing** (WP-11): `services/ml-api/app/preprocess.py` → `normalize()` dipakai sama persis saat latih dan saat serving: NFKC, lowercase, penyamaran PII (token `[email]`, `[kode_pesanan]`, `[nomor]`, `[nama]`, `[alamat]`, selaras dengan `mask.ts` di Node), huruf diulang ≥3 diringkas, tanda baca dibuang, slang ke kata baku (daftar buatan tim). CSV tetap menyimpan teks asli. Kebocoran dicek `services/ml-api/tests/test_intent_dataset.py`.
+
 `dataset_intent_clean_pp4.csv` di repo disusun ulang dari ekspor teks Drive, bukan salinan byte asli; isi barisnya sama (508 baris), spasi di ujung sel bisa berbeda.
 
 | Kolom | Tipe | Wajib | Keterangan |
