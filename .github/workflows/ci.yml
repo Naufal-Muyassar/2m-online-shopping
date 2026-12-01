@@ -95,3 +95,16 @@ jobs:
       - run: pytest
         working-directory: services/ml-api
       - run: docker build -f services/ml-api/Dockerfile .
+
+  # The one check the main ruleset requires. App jobs only run when their files change,
+  # so they cannot be required one by one; this job waits for all of them and fails if any did.
+  ci-ok:
+    if: always()
+    needs: [gitleaks, changes, api, courier-pwa, admin-web, customer-web, ml-api]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "A required job failed or was cancelled." >&2
+          exit 1
+      - run: echo "All jobs passed or were skipped."
