@@ -888,6 +888,49 @@ function designSystem({ addBase, addComponents }) {
     },
     ".send-btn:active:not(:disabled)": { transform: "scale(0.94)", backgroundColor: c("primary-pressed") },
     ".send-btn:disabled": { cursor: "not-allowed", backgroundColor: c("muted"), color: c("muted-foreground") },
+    // Customer assistant: an ink pill floating over the page, above the phone tab bar.
+    ".assistant-fab": {
+      position: "fixed",
+      right: "1rem",
+      bottom: "calc(var(--nav-height) + 1rem + env(safe-area-inset-bottom))",
+      zIndex: "19",
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: "0.5rem",
+      // A round icon button on phones, so it hides as little of the page under it as possible.
+      width: "3rem",
+      height: "3rem",
+      borderRadius: "999px",
+      fontSize: "1.25rem",
+      fontWeight: "700",
+      backgroundColor: c("rail"),
+      color: c("rail-foreground"),
+      boxShadow: `0 8px 24px ${a("shadow-tint", 0.24)}`,
+      transition: control,
+    },
+    ".assistant-fab:active": { transform: "scale(0.97)" },
+    "@media (hover: hover)": { ".assistant-fab:hover": { boxShadow: `0 12px 32px ${a("shadow-tint", 0.3)}` } },
+    ".assistant-fab-label": { display: "none" },
+    "@media (min-width: 768px)": {
+      ".assistant-fab": { right: "1.5rem", bottom: "1.5rem", width: "auto", height: "auto", minHeight: "var(--tap-target)", padding: "0.625rem 1rem 0.625rem 0.875rem", fontSize: "0.875rem" },
+      ".assistant-fab-label": { display: "inline" },
+    },
+    // "Asisten sedang mengetik": three dots that rise in turn. Reduced motion leaves them still and visible.
+    ".typing-dots": { display: "inline-flex", alignItems: "center", gap: "0.25rem", height: "1.35rem" },
+    ".typing-dots > span": {
+      width: "0.4375rem",
+      height: "0.4375rem",
+      borderRadius: "999px",
+      backgroundColor: c("muted-foreground"),
+      animation: `typing 1.1s ${ease.settle} infinite`,
+    },
+    ".typing-dots > span:nth-child(2)": { animationDelay: "150ms" },
+    ".typing-dots > span:nth-child(3)": { animationDelay: "300ms" },
+    "@keyframes typing": {
+      "0%, 60%, 100%": { opacity: "0.35", transform: "translateY(0)" },
+      "30%": { opacity: "1", transform: "translateY(-0.1875rem)" },
+    },
   });
 
   // Tables. Under 768px each row becomes a labelled block, so the page never scrolls sideways.

@@ -1,0 +1,284 @@
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { ASSISTANT_MESSAGE_MAX, type AssistantAskResponse, type AssistantHistoryItem } from "@2m/shared";
+import { IconAlert, IconBack, IconChat, IconSend } from "../../components/Icons";
+import { ErrorCard } from "../../components/States";
+import { cn } from "../../lib/utils";
+import { assistantFailure, assistantFailureMessage, isNoAnswer, NO_ANSWER_MESSAGE, tooLongMessage, type AssistantFailure } from "./errors";
+import { useAdminChat, useAssistantAsk, useAssistantHistory } from "./queries";
+
+type Turn =
+  | { id: string; question: string; state: "pending" }
+  | { id: string; question: string; state: "answered"; res: AssistantAskResponse }
+  | { id: string; question: string; state: "failed"; failure: AssistantFailure; message: string };
+
+const SUGGESTIONS = ["Berapa ongkos kirimnya?", "Jam berapa toko buka?", "Bagaimana cara minta refund?"];
+
+const fmtClock = (iso: string) => new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+
+function dayLabel(iso: string): string {
+  const day = new Date(iso).toDateString();
+  if (day === new Date().toDateString()) return "Hari ini";
+  return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function AdminChatButton({ primary = false }: { primary?: boolean }) {
+  const admin = useAdminChat();
+  return (
+    <button
+      type="button"
+      onClick={admin.start}
+      disabled={admin.pending}
+      className={cn("btn btn-sm", primary ? "btn-primary" : "btn-secondary")}
+    >
+      <IconChat /> {admin.pending ? "Membuka…" : "Chat admin toko"}
+    </button>
+  );
+}
+
+function FaqLabel() {
+  return <span className="pill pill-info self-start">Ringkasan langsung dari FAQ</span>;
+}
+
+function Answer({ text, fallback, sources }: { text: string; fallback: boolean; sources?: AssistantAskResponse["sources"] }) {
+  return (
+    <div className="bubble bubble-other flex flex-col gap-2">
+      {fallback && <FaqLabel />}
+      <span>{text}</span>
+      {sources && sources.length > 0 && (
+        <span className="t-label">Sumber: {sources.map((s) => s.title).join(", ")}</span>
+      )}
+    </div>
+  );
+}
+
+function HistoryTurns({ items }: { items: AssistantHistoryItem[] }) {
+  return (
+    <>
+      {items.map((m, i) => {
+        const newDay = i === 0 || dayLabel(items[i - 1]!.created_at) !== dayLabel(m.created_at);
+        return (
+          <div key={m.id} className="flex flex-col gap-1">
+            {newDay && <p className="chat-day">{dayLabel(m.created_at)}</p>}
+            <p className="bubble bubble-mine">{m.message}</p>
+            <Answer text={m.answer} fallback={m.fallback_used} />
+            <p className="t-label self-start tabular-nums">{fmtClock(m.created_at)}</p>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function Failure({ turn, latest, onRetry }: { turn: Extract<Turn, { state: "failed" }>; latest: boolean; onRetry: () => void }) {
+  const canRetry = turn.failure === "down" || turn.failure === "other";
+  const offerAdmin = turn.failure === "down" || turn.failure === "quota";
+  return (
+    <div role="alert" className="alert-box flex max-w-[min(90%,28rem)] flex-col items-start gap-3 self-start">
+      <p className="flex items-start gap-2">
+        <IconAlert className="mt-0.5 shrink-0 text-base" />
+        {turn.message}
+      </p>
+      {(canRetry || offerAdmin) && (
+        <div className="flex flex-wrap gap-2">
+          {offerAdmin && <AdminChatButton primary={latest} />}
+          {canRetry && (
+            <button type="button" onClick={onRetry} className="btn btn-secondary btn-sm">
+              Coba lagi
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SessionTurn({ turn, latest, onRetry }: { turn: Turn; latest: boolean; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="bubble bubble-mine">{turn.question}</p>
+      {turn.state === "pending" && (
+        <div className="bubble bubble-other" role="status" aria-label="Asisten sedang mengetik">
+          <span className="typing-dots" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        </div>
+      )}
+      {turn.state === "answered" && (
+        <>
+          <Answer text={turn.res.answer} fallback={turn.res.fallback_used} sources={turn.res.sources} />
+          {isNoAnswer(turn.res) && (
+            <div className="notice flex max-w-[min(90%,28rem)] flex-col items-start gap-3 self-start">
+              <p>{NO_ANSWER_MESSAGE}</p>
+              <AdminChatButton />
+            </div>
+          )}
+        </>
+      )}
+      {turn.state === "failed" && <Failure turn={turn} latest={latest} onRetry={onRetry} />}
+    </div>
+  );
+}
+
+export function AssistantPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const history = useAssistantHistory();
+  const ask = useAssistantAsk();
+  const [text, setText] = useState("");
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [threadId, setThreadId] = useState<string | undefined>();
+  const [remaining, setRemaining] = useState<number | undefined>();
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const pastItems = (history.data?.pages.flatMap((p) => p.items) ?? []).slice().reverse();
+  const lastTurn = turns.at(-1);
+  const busy = lastTurn?.state === "pending";
+  const tooLong = tooLongMessage(text);
+  const loadedOnce = history.isSuccess;
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [turns, loadedOnce]);
+
+  function back() {
+    // Opened from a page in the app: go back to it. Opened directly: the catalogue entry.
+    if (location.key !== "default") navigate(-1);
+    else navigate("/");
+  }
+
+  function send(question: string, replaceId?: string) {
+    const message = question.trim();
+    if (!message || busy || tooLongMessage(message)) return;
+    const id = replaceId ?? crypto.randomUUID();
+    setTurns((all) => [...all.filter((t) => t.id !== id), { id, question: message, state: "pending" }]);
+    ask.mutate(
+      { message, thread_id: threadId },
+      {
+        onSuccess: (res) => {
+          setThreadId(res.thread_id);
+          setRemaining(res.remaining_today);
+          setTurns((all) => all.map((t) => (t.id === id ? { id, question: message, state: "answered", res } : t)));
+        },
+        onError: (err) => {
+          const failure = assistantFailure(err);
+          if (failure === "quota") setRemaining(0);
+          setTurns((all) =>
+            all.map((t) =>
+              t.id === id ? { id, question: message, state: "failed", failure, message: assistantFailureMessage(err) } : t,
+            ),
+          );
+        },
+      },
+    );
+  }
+
+  function submit(e?: FormEvent) {
+    e?.preventDefault();
+    if (!text.trim() || busy || tooLong) return;
+    send(text);
+    setText("");
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      submit();
+    }
+  }
+
+  const empty = loadedOnce && pastItems.length === 0 && turns.length === 0;
+  const count = text.trim().length;
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col bg-background md:border-x md:border-border">
+      <header className="app-header">
+        <button type="button" onClick={back} aria-label="Kembali" className="icon-btn">
+          <IconBack />
+        </button>
+        <div className="min-w-0 flex-1 leading-tight">
+          <h1 className="t-title truncate">Asisten 2M</h1>
+          <p className="t-label mt-0.5 truncate">
+            {remaining === undefined ? "Jawaban dari FAQ toko" : `Jawaban dari FAQ toko · sisa ${remaining} pertanyaan hari ini`}
+          </p>
+        </div>
+      </header>
+
+      <main className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 md:px-6" aria-live="polite">
+        {history.isLoading && (
+          <div className="space-y-3 pt-2" aria-busy="true" aria-label="Memuat riwayat">
+            <div className="skeleton ml-auto h-10 w-1/2" />
+            <div className="skeleton h-16 w-2/3" />
+          </div>
+        )}
+        {history.isError && <ErrorCard message="Riwayat tanya jawab gagal dimuat." onRetry={() => void history.refetch()} />}
+
+        {history.hasNextPage && (
+          <button
+            type="button"
+            onClick={() => void history.fetchNextPage()}
+            disabled={history.isFetchingNextPage}
+            className="btn btn-secondary btn-sm self-center"
+          >
+            {history.isFetchingNextPage ? "Memuat…" : "Muat pertanyaan sebelumnya"}
+          </button>
+        )}
+
+        <HistoryTurns items={pastItems} />
+
+        {empty && (
+          <div className="empty-state my-auto animate-rise">
+            <span className="empty-state-icon">
+              <IconChat />
+            </span>
+            <p className="t-title text-foreground">Tanya seputar belanja di 2M.</p>
+            <p className="text-sm">Ongkir, jam buka, cara bayar, atau refund. Jawaban diambil dari FAQ toko.</p>
+            <div className="mt-2 flex flex-wrap justify-center gap-2">
+              {SUGGESTIONS.map((s) => (
+                <button key={s} type="button" onClick={() => send(s)} className="btn btn-secondary btn-sm">
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {turns.length > 0 && pastItems.length > 0 && <p className="chat-day">Sesi ini</p>}
+        {turns.map((t) => (
+          <SessionTurn key={t.id} turn={t} latest={t === lastTurn} onRetry={() => send(t.question, t.id)} />
+        ))}
+        <div ref={endRef} />
+      </main>
+
+      <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
+        {tooLong && (
+          <p role="alert" className="text-sm font-semibold text-destructive">
+            {tooLong}
+          </p>
+        )}
+        <div className="flex items-end gap-2">
+          <textarea
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Tulis pertanyaan…"
+            aria-label="Tulis pertanyaan"
+            aria-invalid={tooLong ? true : undefined}
+            className="field max-h-32 resize-none"
+          />
+          <button type="submit" aria-label="Kirim pertanyaan" disabled={!text.trim() || busy || !!tooLong} className="send-btn">
+            <IconSend />
+          </button>
+        </div>
+        {count > ASSISTANT_MESSAGE_MAX * 0.8 && (
+          <p className={cn("t-label self-end tabular-nums", tooLong && "text-destructive")}>
+            {count}/{ASSISTANT_MESSAGE_MAX}
+          </p>
+        )}
+      </form>
+    </div>
+  );
+}
