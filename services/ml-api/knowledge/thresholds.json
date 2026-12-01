@@ -4,6 +4,10 @@
     "lexical": {
       "t_ret": 0.1909,
       "knowledge_version": "7646f202a04e"
+    },
+    "bge-m3": {
+      "t_ret": 0.5683,
+      "knowledge_version": "7646f202a04e"
     }
   }
 }

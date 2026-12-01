@@ -25,7 +25,7 @@ Ulangi setiap kali isi berubah (dari `services/ml-api`). Perlu `eval/golden_set/
 Retrieval dense baru dipakai setelah model embedding-nya punya ambang sendiri:
 
 ```powershell
-$env:EMBED_PROVIDER = "ollama"; .venv\Scripts\python -m eval.run_eval --calibrate --dense
+$env:EMBED_PROVIDER = "ollama"; $env:EMBED_MODEL = "bge-m3"; .venv\Scripts\python -m eval.run_eval --calibrate --dense
 ```
 
 Tanpa `thresholds.json`, layanan memakai ambang bawaan 0,15 yang **belum dikalibrasi** dan menulis peringatan di log.

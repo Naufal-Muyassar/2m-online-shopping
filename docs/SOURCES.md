@@ -15,6 +15,7 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 | [scikit-learn](https://github.com/scikit-learn/scikit-learn) | 1.9.1 | BSD-3-Clause | `services/ml-api` | TF-IDF, Logistic Regression, LinearSVC, metrik. Membawa NumPy, SciPy, joblib, threadpoolctl (BSD-3-Clause) |
 | [Ollama](https://github.com/ollama/ollama) | lokal | MIT | `app/train.py`, `/v1/chat` (hanya saat pengembangan) | Menjalankan model embedding dan LLM lokal |
 | [nomic-embed-text](https://ollama.com/library/nomic-embed-text) | v1.5 | Apache-2.0 | `app/train.py`, `/v1/chat` (hanya saat pengembangan) | Embedding kandidat C dan retrieval dense; tidak ikut deploy |
+| [bge-m3](https://huggingface.co/BAAI/bge-m3) ([Ollama](https://ollama.com/library/bge-m3)) | 567m (`latest`) | MIT | `/v1/chat` (hanya saat pengembangan) | Embedding retrieval dense lokal, ±1,2 GB; tidak ikut deploy |
 | [FAISS (faiss-cpu)](https://github.com/facebookresearch/faiss) | >=1.9,<2 | MIT | `services/ml-api` (`app/services/rag.py`) | Indeks vektor untuk retrieval dense (D4) |
 | [NumPy](https://github.com/numpy/numpy) | >=1.26 | BSD-3-Clause | `services/ml-api` | Matriks embedding untuk FAISS |
 | [qwen2.5:14b](https://ollama.com/library/qwen2.5) | 14b | Apache-2.0 | `/v1/chat` (hanya saat pengembangan) | LLM lokal lewat Ollama; tidak ikut deploy |

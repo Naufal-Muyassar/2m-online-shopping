@@ -89,7 +89,7 @@ Tanpa `LLM_PROVIDER`, atau bila LLM gagal, kuota habis, atau jawabannya tidak lo
 |---|---|
 | `LLM_PROVIDER` | `ollama`, `gemini`, `fake`, atau kosong (tanpa LLM). |
 | `LLM_MODEL` | Default Ollama `qwen2.5:14b`. Wajib untuk `gemini`. |
-| `EMBED_PROVIDER`, `EMBED_MODEL` | Retrieval dense; default Ollama `nomic-embed-text`. Baru dipakai setelah dikalibrasi (`knowledge/README.md`). |
+| `EMBED_PROVIDER`, `EMBED_MODEL` | Retrieval dense; default Ollama `nomic-embed-text`. Baru dipakai setelah dikalibrasi (`knowledge/README.md`); yang sudah dikalibrasi hanya `bge-m3` (`eval/retrieval_report.md`). |
 | `OLLAMA_URL` | Default `http://localhost:11434`. |
 | `GEMINI_API_KEY` | Hanya di ml-api, jangan di frontend. |
 | `LLM_TIMEOUT_S`, `CHAT_DEADLINE_S` | Default 4 dan 6,5. Node menyerah setelah 8 detik. |
@@ -106,7 +106,11 @@ ollama pull qwen2.5:14b
 ```
 
 ```powershell
-$env:ML_API_KEY = "dev-key"; $env:LLM_PROVIDER = "ollama"; $env:EMBED_PROVIDER = "ollama"; .venv\Scripts\python -m uvicorn app.main:app --port 8000
+ollama pull bge-m3
+```
+
+```powershell
+$env:ML_API_KEY = "dev-key"; $env:LLM_PROVIDER = "ollama"; $env:EMBED_PROVIDER = "ollama"; $env:EMBED_MODEL = "bge-m3"; .venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
 
 Pemuatan pertama model bisa memakan puluhan detik dan melewati timeout 4 detik, jadi jawaban pertama ekstraktif. Muat dulu dengan `ollama run qwen2.5:14b "halo"`.
