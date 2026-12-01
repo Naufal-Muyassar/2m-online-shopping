@@ -15,10 +15,29 @@ Aplikasi pemesanan sembako online untuk toko 2M dengan pengiriman oleh kurir man
 
 Bagian ini diisi sepanjang pengerjaan. Isi final ditulis di WP-60.
 
-- **Masalah yang diselesaikan model:** *(belum diisi, akan ditulis setelah WP-12)*
+- **Masalah yang diselesaikan model:** mengenali maksud pesan pelanggan (6 kelas: `cek_pesanan`, `tanya_ongkir`, `tanya_produk`, `info_umum`, `komplain`, `di_luar_konteks`) supaya asisten bisa mengarahkan pertanyaan ke jawaban yang tepat dan menolak yang di luar layanan.
 - **Data:** *(belum diisi; lihat `docs/SOURCES.md` dan `data-science/data_dictionary.md`)*
-- **Perbandingan model:** *(belum diisi)*
+- **Perbandingan model:** lihat di bawah.
 - **Contoh request dan response:** *(belum diisi)*
+
+### Perbandingan model intent
+
+Data `intent_v1.csv` (sintetis): 339 baris train, 154 baris `test_beku`. Semua kandidat memakai split dan preprocessing yang sama. Presisi, recall, dan matriks konfusi per kelas ada di [`services/ml-api/eval/intent_report.md`](services/ml-api/eval/intent_report.md).
+
+| Kandidat | Model | CV macro-F1 (train) | Test macro-F1 | Test akurasi |
+|---|---|---|---|---|
+| **A (dipilih)** | TF-IDF karakter (2-5) + Logistic Regression | 0,809 ± 0,024 | 0,800 | 0,799 |
+| B | TF-IDF kata (1-2) + LinearSVC | 0,793 ± 0,039 | 0,767 | 0,766 |
+| C | Embedding `nomic-embed-text` + Logistic Regression | 0,583 ± 0,032 | 0,617 | 0,630 |
+
+**Alasan memilih A:**
+
+- Model dipilih dari cross-validation pada data train saja; `test_beku` hanya untuk melaporkan. Selisih A dan B kecil (0,016, masih dalam sebaran antar lipatan), jadi A tidak terbukti jauh lebih baik.
+- N-gram karakter lebih tahan terhadap typo dan singkatan di chat.
+- Logistic Regression langsung memberi probabilitas untuk bidang `confidence`; LinearSVC perlu dikalibrasi dulu.
+- Ringan, tanpa layanan tambahan saat deploy (muat di Render free).
+
+**Keterbatasan:** data sintetis, jadi angka di pesan pelanggan asli bisa lebih rendah. Kelas terlemah `info_umum` (F1 0,57), sering tertukar dengan `tanya_ongkir` dan `cek_pesanan`, dan sebagian `di_luar_konteks` terbaca sebagai `info_umum`. Kandidat C memakai model embedding yang tidak dilatih khusus Bahasa Indonesia, jadi hasilnya tidak mewakili embedding multilingual. Perbaikan (tuning, data) dikerjakan di WP-42.
 
 ## URL publik
 

@@ -11,5 +11,8 @@ services/**/.venv
 services/**/__pycache__
 services/**/*.egg-info
 services/**/.pytest_cache
-data-science
+data-science/*
+!data-science/datasets
+data-science/datasets/*
+!data-science/datasets/intent_v1.csv
 docs

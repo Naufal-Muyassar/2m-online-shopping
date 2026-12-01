@@ -5,7 +5,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
 WORKDIR /srv
 COPY services/ml-api/pyproject.toml ./
 COPY services/ml-api/app app
-RUN pip install . && useradd --system --no-create-home mlapi
+COPY data-science/datasets/intent_v1.csv data/
+# The intent model is trained here, so no binary artifact is committed or downloaded.
+RUN pip install . \
+  && python -m app.train --data data/intent_v1.csv --out models \
+  && useradd --system --no-create-home mlapi
 USER mlapi
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
