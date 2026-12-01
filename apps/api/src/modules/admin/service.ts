@@ -6,6 +6,8 @@ import { AppError } from "../../shared/errors";
 import { clearReturnPending, getOrderBranch, lockOrder } from "../orders/repo";
 import { transition } from "../orders/service";
 import { setCourierStatus } from "../courier/repo";
+import { creditOrder } from "../earnings/repo";
+import * as platformWallet from "../platform-wallet/repo";
 import * as repo from "./repo";
 
 export async function boardOrders(branchId: string, date?: string) {
@@ -92,6 +94,9 @@ export async function confirmReturn(input: { orderId: string; adminId: string; b
       throw new AppError(409, "RETURN_NOT_PENDING", "Order has no pending return");
     }
     await clearReturnPending(tx, input.orderId);
+    // The failed-run pay waits for the goods to come back: credit it and its wallet line now.
+    await creditOrder(tx, input.orderId);
+    await platformWallet.settleOrder(tx, input.orderId);
     if (order.assigned_courier_id) await setCourierStatus(tx, order.assigned_courier_id, "IDLE");
     await audit(tx, {
       actorId: input.adminId,

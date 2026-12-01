@@ -11,6 +11,7 @@ import { createFixture, insertOrder, type Fixture } from "../../src/modules/orde
 import { transition } from "../../src/modules/orders/service";
 import { settleOrder } from "../../src/modules/platform-wallet/repo";
 import * as wallet from "../../src/modules/platform-wallet/service";
+import { confirmReturn } from "../../src/modules/admin/service";
 
 // Every test gets its own branch, so branch-filtered wallet figures never leak between tests.
 
@@ -38,6 +39,9 @@ const finish = (fx: Fixture, orderId: string, to: "DELIVERED" | "FAILED") =>
           : { reason: "CUSTOMER_UNREACHABLE", note: "tidak diangkat" },
     }),
   );
+
+const confirmBack = (fx: Fixture, orderId: string) =>
+  confirmReturn({ orderId, adminId: fx.users.branch_admin, branchId: fx.branchId });
 
 const entriesOf = async (orderId: string) =>
   Object.fromEntries(
@@ -80,6 +84,9 @@ describe("settling finished orders into the 2M wallet", () => {
 
     // Goods (10 000) + ongkir (6 000): the customer got nothing, so everything goes back.
     expect(await refundsOf(id)).toEqual([{ reason: "DELIVERY_FAILED", amount: 16000 }]);
+    // The courier's half wage waits for the goods to come back, like the courier ledger.
+    expect(await entriesOf(id)).toEqual({ ONGKIR_IN: 6000, ONGKIR_REFUND: -6000 });
+    await confirmBack(fx, id);
     expect(await entriesOf(id)).toEqual({ ONGKIR_IN: 6000, ONGKIR_REFUND: -6000, COURIER_PAY: -2500 });
     const w = await overview(fx);
     expect(w.balance).toBe(-2500);
@@ -111,6 +118,7 @@ describe("settling finished orders into the 2M wallet", () => {
     const failed = await onDelivery(fx, { fee: 7000, wage: 6125, voucher: 2000 });
     await finish(fx, failed, "FAILED");
     expect(await refundsOf(failed)).toEqual([{ reason: "DELIVERY_FAILED", amount: 15000 }]);
+    await confirmBack(fx, failed);
     expect(await entriesOf(failed)).toEqual({ ONGKIR_IN: 7000, VOUCHER: -2000, ONGKIR_REFUND: -5000, COURIER_PAY: -3063 });
   });
 
@@ -199,6 +207,22 @@ describe("/admin/platform-wallet", () => {
     expect(w.period.expense_by_category.REFUND_COST).toBe(-300);
     expect(w.entries[0]).toMatchObject({ type: "EXPENSE", category: "REFUND_COST", amount: -300, note: "Biaya transfer refund" });
     expect(w.entries.map((e) => e.type).sort()).toEqual(["COURIER_PAY", "EXPENSE", "ONGKIR_IN"]);
+  });
+
+  it("replays concurrent requests with the same key instead of failing one", async () => {
+    const body = {
+      type: "TOP_UP",
+      amount: 5000,
+      note: "Tambahan dana cabang",
+      branch_id: fx.branchId,
+      idempotency_key: randomUUID(),
+    };
+    const results = await Promise.all(Array.from({ length: 6 }, () => post(superAdmin(), body)));
+    expect(results.map((r) => r.status)).toEqual(Array(6).fill(201));
+    const ids = await Promise.all(results.map(async (r) => ((await r.json()) as { id: string }).id));
+    expect(new Set(ids).size).toBe(1);
+    const n = await pool.query(`SELECT count(*)::int AS n FROM platform_wallet_entries WHERE idempotency_key = $1`, [body.idempotency_key]);
+    expect(n.rows[0].n).toBe(1);
   });
 
   it("records a head-office Google Maps API bill without a branch", async () => {

@@ -10,6 +10,8 @@ import { createFixture, insertOrder, type Fixture } from "../../src/modules/orde
 import { transition } from "../../src/modules/orders/service";
 import { creditOrder } from "../../src/modules/earnings/repo";
 import * as earnings from "../../src/modules/earnings/service";
+import { confirmReturn } from "../../src/modules/admin/service";
+import * as courier from "../../src/modules/courier/service";
 
 const WAGE = 8000;
 
@@ -25,15 +27,24 @@ async function onDelivery(fx: Fixture, wage: number | null = WAGE): Promise<stri
   return id;
 }
 
-const deliver = (fx: Fixture, orderId: string, idempotencyKey: string = randomUUID()) =>
+// The fixture address is at (-6.2, 106.8); 0.009° of latitude is about 1 km.
+const deliver = (
+  fx: Fixture,
+  orderId: string,
+  idempotencyKey: string = randomUUID(),
+  at: { lat: number; lng: number; accuracy?: number } = { lat: -6.2, lng: 106.8 },
+) =>
   withTransaction((tx) =>
     transition(tx, {
       orderId,
       to: "DELIVERED",
       actor: { id: fx.courierId, role: "courier" },
-      meta: { lat: -6.2, lng: 106.8, idempotency_key: idempotencyKey },
+      meta: { ...at, idempotency_key: idempotencyKey },
     }),
   );
+
+const confirmBack = (fx: Fixture, orderId: string) =>
+  confirmReturn({ orderId, adminId: fx.users.branch_admin, branchId: fx.branchId });
 
 const fail = (fx: Fixture, orderId: string) =>
   withTransaction((tx) =>
@@ -82,10 +93,18 @@ describe("crediting finished orders", () => {
     expect(entries[0]).toMatchObject({ type: "EARNING", amount: WAGE, order_status: "DELIVERED", recorded_by_name: null });
   });
 
-  it("credits a failed delivery its reduced pay", async () => {
+  it("credits a failed delivery its reduced pay only once the goods are confirmed back", async () => {
     const fx = await newFixture();
-    await fail(fx, await onDelivery(fx));
+    const orderId = await onDelivery(fx);
+    await fail(fx, orderId);
+    expect(await balanceOf(fx)).toBe(0);
+    expect(await ledgerRows(fx)).toBe(0);
+
+    await confirmBack(fx, orderId);
     expect(await balanceOf(fx)).toBe(WAGE / 2);
+    await expect(confirmBack(fx, orderId)).rejects.toMatchObject({ code: "RETURN_NOT_PENDING" });
+    await withTransaction((tx) => creditOrder(tx, orderId));
+    expect(await ledgerRows(fx)).toBe(1);
     const { entries } = await earnings.courierHistory(fx.courierId, { limit: 20 });
     expect(entries[0]).toMatchObject({ type: "EARNING", amount: WAGE / 2, order_status: "FAILED" });
   });
@@ -159,6 +178,56 @@ describe("crediting finished orders", () => {
   });
 });
 
+describe("payout safeguards", () => {
+  it("refuses DELIVERED far from the address and credits nothing", async () => {
+    const fx = await newFixture();
+    const orderId = await onDelivery(fx);
+    await expect(deliver(fx, orderId, randomUUID(), { lat: -6.209, lng: 106.8 })).rejects.toMatchObject({
+      status: 409,
+      code: "TOO_FAR_FROM_ADDRESS",
+      details: { limit_m: 300 },
+    });
+    expect(await balanceOf(fx)).toBe(0);
+    const status = await pool.query(`SELECT status FROM orders WHERE id = $1`, [orderId]);
+    expect(status.rows[0].status).toBe("ON_DELIVERY");
+  });
+
+  it("adds reported GPS accuracy as slack, capped at 100 m", async () => {
+    const fx = await newFixture();
+    // About 450 m away: a 500 m accuracy only buys 100 m of slack (300 + 100 < 450).
+    const far = await onDelivery(fx);
+    await expect(deliver(fx, far, randomUUID(), { lat: -6.20405, lng: 106.8, accuracy: 500 })).rejects.toMatchObject({
+      code: "TOO_FAR_FROM_ADDRESS",
+    });
+    // About 350 m away with 80 m accuracy: inside 300 + 80.
+    const near = await onDelivery(fx);
+    await deliver(fx, near, randomUUID(), { lat: -6.20315, lng: 106.8, accuracy: 80 });
+    expect(await balanceOf(fx)).toBe(WAGE);
+  });
+
+  it("refuses a proof photo that was never uploaded", async () => {
+    const fx = await newFixture();
+    const orderId = await onDelivery(fx);
+    const { upload_url, photo_key } = await courier.proofUploadUrl(fx.courierId, orderId);
+    const register = () => courier.registerProof(fx.courierId, orderId, { photo_key, lat: -6.2, lng: 106.8 });
+    await expect(register()).rejects.toMatchObject({ status: 400, code: "PROOF_NOT_UPLOADED" });
+
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0xff, 0xd9]);
+    const put = await fetch(upload_url, { method: "PUT", body: jpeg, headers: { "Content-Type": "image/jpeg" } });
+    expect(put.ok).toBe(true);
+    await expect(register()).resolves.toEqual({ photo_key });
+  });
+
+  it("keeps the ledger append-only in the database", async () => {
+    const fx = await funded(10_000);
+    await expect(pool.query(`UPDATE courier_ledger_entries SET amount = amount + 1 WHERE courier_id = $1`, [fx.courierId])).rejects.toThrow(
+      /append-only/,
+    );
+    await expect(pool.query(`DELETE FROM courier_ledger_entries WHERE courier_id = $1`, [fx.courierId])).rejects.toThrow(/append-only/);
+    expect(await balanceOf(fx)).toBe(10_000);
+  });
+});
+
 describe("recording a withdrawal", () => {
   it("reduces the balance, records who did it, and audits it", async () => {
     const fx = await funded(10_000);
@@ -218,6 +287,15 @@ describe("recording a withdrawal", () => {
     expect(new Set(results.map((r) => r.id)).size).toBe(1);
     expect(await balanceOf(fx)).toBe(6000);
     expect(await ledgerRows(fx)).toBe(2);
+  });
+
+  it("answers a replay with the balance right after the original withdrawal", async () => {
+    const fx = await funded(10_000);
+    const key = randomUUID();
+    await withdraw(fx, 4000, key);
+    await deliver(fx, await onDelivery(fx, 2500));
+    expect(await withdraw(fx, 4000, key)).toMatchObject({ amount: 4000, balance: 6000 });
+    expect(await balanceOf(fx)).toBe(8500);
   });
 
   it("refuses a reused key with a different amount", async () => {
@@ -348,6 +426,20 @@ describe("HTTP access", () => {
       headers: bearer(other.courierId, "courier", null),
     });
     expect(otherCourier.status).toBe(404);
+  });
+
+  it("refuses a token of a deactivated admin, or one whose branch changed", async () => {
+    const gone = await newFixture();
+    const goneHeaders = bearer(gone.users.branch_admin, "branch_admin", gone.branchId);
+    await pool.query(`UPDATE users SET is_active = false WHERE id = $1`, [gone.users.branch_admin]);
+    const moved = await newFixture();
+    // A token still naming fx's branch, held by an admin whose account now belongs to another branch.
+    const movedHeaders = bearer(moved.users.branch_admin, "branch_admin", fx.branchId);
+    for (const headers of [goneHeaders, movedHeaders]) {
+      const res = await withdrawAs(headers);
+      expect(res.status).toBe(401);
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe("UNAUTHENTICATED");
+    }
   });
 
   it("refuses the courier, another branch's admin, and bad amounts", async () => {

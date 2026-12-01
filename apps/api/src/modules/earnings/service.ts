@@ -45,7 +45,9 @@ export async function recordWithdrawal(input: {
           amount: -replay.amount,
         });
       }
-      return { id: replay.id, amount: input.amount, balance, created_at: replay.created_at.toISOString() };
+      // The balance right after the original withdrawal, as its slip prints it (older rows did not store it).
+      const after = replay.balance_after ?? balance;
+      return { id: replay.id, amount: input.amount, balance: after, created_at: replay.created_at.toISOString() };
     }
     if (input.amount > balance) {
       throw new AppError(409, "INSUFFICIENT_BALANCE", "Amount exceeds the courier's balance", { balance });

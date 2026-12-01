@@ -47,6 +47,9 @@ const schema = z.object({
   // the browser opens the stream here directly. Render sets RENDER_EXTERNAL_URL on every web service.
   PUBLIC_API_URL: z.string().url().optional(),
   RENDER_EXTERNAL_URL: z.string().url().optional(),
+  // A courier may mark an order DELIVERED only within this many metres of the delivery address (GPS accuracy up to
+  // 100 m is added as slack). 0 turns the check off, for a hosted demo where testers are not at the seeded addresses.
+  DELIVERY_GEOFENCE_M: z.coerce.number().int().min(0).default(300),
   // Average courier speed used only for the customer-facing ETA estimate.
   TRACKING_AVG_SPEED_KMH: z.coerce.number().positive().default(20),
   // Road routing for tracking distance/ETA, tried in order: "ors,osrm" (default), "osrm", or "off". ors is skipped

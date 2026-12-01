@@ -10,7 +10,7 @@ import type {
 } from "@2m/shared";
 import { pool, withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
-import { isProofKeyFor, presignPut, proofKeyFor } from "../../shared/storage";
+import { isProofKeyFor, objectExists, presignPut, proofKeyFor } from "../../shared/storage";
 import { lockOrder, transitionKeyExists } from "../orders/repo";
 import { transition } from "../orders/service";
 import { postReleaseNote } from "../chat/service";
@@ -153,6 +153,10 @@ export async function registerProof(courierId: string, orderId: string, body: Pr
   const order = await requireOnDelivery(courierId, orderId);
   if (!isProofKeyFor(orderId, body.photo_key)) {
     throw new AppError(400, "VALIDATION_ERROR", "Invalid photo_key for this order", { missing: ["photo_key"] });
+  }
+  // A signed URL alone is not proof: DELIVERED pays the full wage, so the photo must really be in storage.
+  if (!(await objectExists(body.photo_key))) {
+    throw new AppError(400, "PROOF_NOT_UPLOADED", "Upload the proof photo first");
   }
   await withTransaction((tx) =>
     repo.upsertProof(tx, { orderId, branchId: order.branch_id, photoKey: body.photo_key, lat: body.lat, lng: body.lng }),

@@ -6,6 +6,9 @@ import { decodeCursor, encodeCursor } from "../orders/customer";
 type Db = Pool | Tx;
 
 // Orders without pay (no wage on the order, or a 0 failed fraction) leave no entry.
+// A FAILED order is credited only once the branch confirms the goods came back (return_pending cleared), so a
+// failed run is never paid for goods that did not return. Called on DELIVERED, on FAILED (a no-op while the return
+// is pending) and on the return confirmation.
 // The UNIQUE order_id makes a second credit a no-op whatever the caller does.
 export async function creditOrder(tx: Tx, orderId: string): Promise<void> {
   await tx.query(
@@ -13,6 +16,7 @@ export async function creditOrder(tx: Tx, orderId: string): Promise<void> {
      SELECT assigned_courier_id, branch_id, 'EARNING', courier_pay_final, id
      FROM orders
      WHERE id = $1 AND assigned_courier_id IS NOT NULL AND courier_pay_final > 0
+       AND (status = 'DELIVERED' OR (status = 'FAILED' AND NOT return_pending))
      ON CONFLICT (order_id) DO NOTHING`,
     [orderId],
   );
@@ -71,12 +75,13 @@ export async function listEntries(
 export interface WithdrawalRow {
   id: string;
   amount: number;
+  balance_after: number | null;
   created_at: Date;
 }
 
 export async function findWithdrawal(tx: Tx, courierId: string, idempotencyKey: string): Promise<WithdrawalRow | null> {
   const res = await tx.query<WithdrawalRow>(
-    `SELECT id, amount, created_at FROM courier_ledger_entries WHERE courier_id = $1 AND idempotency_key = $2`,
+    `SELECT id, amount, balance_after, created_at FROM courier_ledger_entries WHERE courier_id = $1 AND idempotency_key = $2`,
     [courierId, idempotencyKey],
   );
   return res.rows[0] ?? null;
@@ -89,7 +94,7 @@ export async function insertWithdrawal(
   const res = await tx.query<WithdrawalRow>(
     `INSERT INTO courier_ledger_entries (courier_id, branch_id, type, amount, recorded_by, idempotency_key, balance_after)
      VALUES ($1, $2, 'WITHDRAWAL', $3, $4, $5, $6)
-     RETURNING id, amount, created_at`,
+     RETURNING id, amount, balance_after, created_at`,
     [w.courierId, w.branchId, -w.amount, w.adminId, w.idempotencyKey, w.balanceAfter],
   );
   return res.rows[0]!;

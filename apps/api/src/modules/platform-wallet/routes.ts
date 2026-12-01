@@ -6,7 +6,7 @@ import {
   type PlatformWalletQuery,
 } from "@2m/shared";
 import { asyncHandler, validate } from "../../shared/http";
-import { authenticate, requireRole } from "../auth/middleware";
+import { authenticate, requireActiveAccount, requireRole } from "../auth/middleware";
 import * as service from "./service";
 
 // Mounted at /admin/platform-wallet. The 2M wallet is head-office money, so only super_admin reads or writes it.
@@ -24,6 +24,7 @@ platformWalletRoutes.get(
 
 platformWalletRoutes.post(
   "/entries",
+  requireActiveAccount,
   validate(platformWalletManualRequestSchema),
   asyncHandler(async (req, res) => {
     res.status(201).json(await service.recordManual(req.auth!.sub, req.body as PlatformWalletManualRequest));

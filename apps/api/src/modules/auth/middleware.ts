@@ -2,7 +2,9 @@ import type { Request, RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import type { Role } from "@2m/shared";
+import { pool } from "../../shared/db";
 import { AppError } from "../../shared/errors";
+import { findUserById } from "./repo";
 import { verifyAccess, type AccessClaims } from "./service";
 
 declare global {
@@ -34,6 +36,21 @@ export function requireRole(...roles: Role[]): RequestHandler {
     next();
   };
 }
+
+// Access tokens are stateless for their TTL. Money-moving routes re-read the account so a deactivated user, or one
+// whose role or branch changed, cannot keep using a token issued before the change.
+export const requireActiveAccount: RequestHandler = (req, _res, next) => {
+  const auth = req.auth;
+  if (!auth) return next(new AppError(401, "UNAUTHENTICATED", "Missing access token"));
+  findUserById(pool, auth.sub)
+    .then((user) => {
+      if (!user || !user.is_active || user.role !== auth.role || user.branch_id !== auth.branch_id) {
+        return next(new AppError(401, "UNAUTHENTICATED", "Account unavailable"));
+      }
+      next();
+    })
+    .catch(next);
+};
 
 const uuid = z.string().uuid();
 

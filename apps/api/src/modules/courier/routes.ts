@@ -21,7 +21,7 @@ import {
   type ProofRegisterRequest,
 } from "@2m/shared";
 import { asyncHandler, sendPdf, validate } from "../../shared/http";
-import { authenticate, requireRole } from "../auth/middleware";
+import { authenticate, requireActiveAccount, requireRole } from "../auth/middleware";
 import * as earnings from "../earnings/service";
 import { courierOrderRoute } from "../orders/tracking";
 import * as service from "./service";
@@ -131,6 +131,7 @@ courierRoutes.get(
 
 courierRoutes.post(
   "/orders/:id/status",
+  requireActiveAccount,
   validate(orderIdParamsSchema, "params"),
   validate(courierOrderStatusRequestSchema),
   asyncHandler(async (req, res) => {

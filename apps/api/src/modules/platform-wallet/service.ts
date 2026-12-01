@@ -27,6 +27,17 @@ export interface ManualResult {
 }
 
 export async function recordManual(adminId: string, body: PlatformWalletManualRequest): Promise<ManualResult> {
+  try {
+    return await recordManualOnce(adminId, body);
+  } catch (err) {
+    // A concurrent request with the same key inserted first (UNIQUE idempotency_key): the retry finds it and replays
+    // it, or answers IDEMPOTENCY_CONFLICT when the values differ.
+    if ((err as { code?: string }).code === "23505") return recordManualOnce(adminId, body);
+    throw err;
+  }
+}
+
+async function recordManualOnce(adminId: string, body: PlatformWalletManualRequest): Promise<ManualResult> {
   const signed = body.type === "EXPENSE" ? -body.amount : body.amount;
   return withTransaction(async (tx) => {
     const replay = await repo.findManual(tx, body.idempotency_key);

@@ -27,6 +27,8 @@ const CODE_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: "Nomor HP atau kata sandi salah.",
   COURIER_BUSY: "Status tidak bisa diubah saat sedang mengantar.",
   PROOF_REQUIRED: "Foto bukti pengiriman wajib diunggah.",
+  PROOF_NOT_UPLOADED: "Foto bukti belum terunggah. Coba kirim lagi.",
+  TOO_FAR_FROM_ADDRESS: "Lokasi Anda terlalu jauh dari alamat tujuan. Tandai terkirim saat sudah di lokasi.",
   WITHDRAWAL_NOT_FOUND: "Slip penarikan tidak ditemukan. Muat ulang riwayat saldo.",
   INVALID_TRANSITION: "Status pesanan sudah berubah. Muat ulang halaman.",
   INVALID_STATE: "Status pesanan sudah berubah. Muat ulang halaman.",
