@@ -49,6 +49,7 @@ jobs:
               - 'apps/customer-web/**'
             ml:
               - 'services/ml-api/**'
+              - 'data-science/datasets/**'
               - '.dockerignore'
               - '.github/workflows/ci.yml'
 

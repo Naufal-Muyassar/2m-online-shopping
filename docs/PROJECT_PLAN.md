@@ -70,7 +70,7 @@ Semua butir ❌ di Trello dan di repo. Kartu AI yang ada (Golden Set, LLM Cost C
 |---|---|---|---|
 | AE-M1 | README menjelaskan masalah yang diselesaikan model | 🟡 | WP-03 (masalah UMKM ditulis; bagian model masih placeholder, diisi WP-60) |
 | AE-M2 | Model AI disesuaikan dengan data dari tim DS | ❌ | WP-11, WP-12 |
-| AE-M3 | Preprocessing sebelum dipakai model | ❌ | WP-11 |
+| AE-M3 | Preprocessing sebelum dipakai model | ✅ | WP-11 (`services/ml-api/app/preprocess.py`) |
 | AE-M4 | Sumber API/dataset/library dicantumkan di README | ✅ | WP-03 (`docs/SOURCES.md`) |
 | AE-M5 | Fitur generatif dengan API model proprietary | ❌ | WP-14, WP-15, WP-16 |
 | AE-M6 | Bandingkan ≥2 model/konfigurasi, tabel + alasan di README | ❌ | WP-12 |
@@ -108,9 +108,9 @@ Semua ❌ di repo. Di luar repo: analisis tarif kurir (xlsx) menyentuh DS-M1, DS
 | DS-D4 | Prioritaskan data primer, dummy/publik jika kurang | ❌ | ❌ | WP-31 |
 | DS-D5 | Dasbor terintegrasi ke web app | ❌ | ❌ | WP-44 |
 | DS-L1 | Sepakati kebutuhan/format data dengan tim Gen AI | ❌ | ✅ | WP-02 |
-| DS-L2 | Pelabelan, transformasi, feature engineering | ❌ | ❌ | WP-11, WP-45 |
+| DS-L2 | Pelabelan, transformasi, feature engineering | ❌ | 🟡 | WP-11, WP-45 |
 | DS-L3 | Kamus data | ❌ | ❌ (file 0 byte) | WP-31 |
-| DS-L4 | Split train/test + cegah kebocoran | ❌ | ❌ | WP-11, WP-45 |
+| DS-L4 | Split train/test + cegah kebocoran | ❌ | 🟡 | WP-11, WP-45 |
 | DS-P1 | Model klasifikasi/regresi/forecasting sesuai fitur | ❌ | ❌ | WP-45 |
 | DS-P2 | Feature engineering + pengaruhnya | ❌ | ❌ | WP-45 |
 | DS-P3 | Uji pada data yang tidak dipakai training | ❌ | ❌ | WP-45 |
@@ -209,7 +209,7 @@ Dibuat 2026-11-23 setelah D7 diputuskan. Detail tiap paket tetap di bloknya masi
 **AE**
 
 - [x] **WP-10 Kerangka `services/ml-api` (AE-M7, AE-S4)** — Owner: Hafizh. Isi `pyproject.toml`, `Dockerfile` (konteks root, sama seperti API), `app/main.py` (FastAPI), `GET /health`, `GET /docs`, pengamanan header `X-Internal-Key` dari env, pembatas ukuran input, `tests/` dengan pytest, job `ml-api` di `.github/workflows/ci.yml`. Tambahkan service ke `render.yaml`. Selesai bila `/health` dan `/docs` terbuka di URL online.
-- [ ] **WP-11 Dataset intent v1 dan preprocessing (AE-M2, AE-M3, DS-L2, DS-L4)** — Owner: Hafizh. Bersama DS. Berkas `data-science/datasets/intent_v1.csv` (jangan di `data-science/data/`, karena itu di-ignore git) dengan kolom `text,intent,source,split`. Kelas awal: `cek_pesanan`, `tanya_ongkir`, `tanya_produk`, `info_umum` (jam, area, pembayaran), `komplain`, `di_luar_konteks`. Minimal 40 baris per kelas (≥240), split 70/30 dengan test dibekukan, ada variasi slang dan typo. Skrip preprocessing di `services/ml-api/app/preprocess.py` (lowercase, normalisasi slang, tanpa PII) dan bisa dijalankan ulang. Selesai bila dataset, data dictionary, dan pengecekan kebocoran (tidak ada kalimat sama di train dan test) tercatat.
+- [x] **WP-11 Dataset intent v1 dan preprocessing (AE-M2, AE-M3, DS-L2, DS-L4)** — Owner: Hafizh. Bersama DS. Berkas `data-science/datasets/intent_v1.csv` (jangan di `data-science/data/`, karena itu di-ignore git) dengan kolom `text,intent,source,split`. Kelas awal: `cek_pesanan`, `tanya_ongkir`, `tanya_produk`, `info_umum` (jam, area, pembayaran), `komplain`, `di_luar_konteks`. Minimal 40 baris per kelas (≥240), split 70/30 dengan test dibekukan, ada variasi slang dan typo. Skrip preprocessing di `services/ml-api/app/preprocess.py` (lowercase, normalisasi slang, tanpa PII) dan bisa dijalankan ulang. Selesai bila dataset, data dictionary, dan pengecekan kebocoran (tidak ada kalimat sama di train dan test) tercatat.
 - [ ] **WP-12 Latih dan bandingkan model (AE-M2, AE-M6, AE-G2)** — Owner: Hafizh. `services/ml-api/app/train.py` melatih dan mengevaluasi minimal: (A) TF-IDF karakter + Logistic Regression, (B) TF-IDF kata + LinearSVC, (C opsional) embedding multilingual + Logistic Regression. Metrik sama: macro-F1, akurasi, presisi/recall per kelas, matriks konfusi, pada split yang sama. Simpan artefak ke `services/ml-api/models/` (di-ignore git; latih saat `docker build` atau commit artefak kecil dengan pengecualian `.gitignore` — putuskan di PR). Tabel perbandingan dan alasan memilih model ditulis di README. Selesai bila README memuat tabel dan model terpilih.
 - [ ] **WP-13 Serving model (AE-M7)** — Owner: Hafizh. `POST /v1/intent` (draf di bagian 8), validasi pydantic, kode error konsisten, `model_version` di respons. Deploy online. Selesai bila backend Node berhasil memanggilnya dari URL online dan contoh request/response ada di README.
 - [ ] **WP-14 Gateway LLM + RAG chat (AE-M5, AE-G1, AE-G3, AE-S2)** — Owner: Hafizh. `services/ml-api/app/services/{llm,rag,chat}.py`. Gateway: timeout 3–5 dtk, maksimal 1 retry, cache respons (hash input + versi prompt + model), batas panjang input, circuit breaker, pindah ke fallback saat gagal atau kuota habis. Fallback: jawaban ekstraktif (kutipan FAQ teratas) dengan `fallback_used=true`. Basis pengetahuan: `services/ml-api/knowledge/*.md` (FAQ, jam operasional, ongkir, kebijakan; katalog bisa ditarik lewat API Node). Prompt di `services/ml-api/prompts/` dengan nomor versi, template + few-shot. Jawaban wajib bersumber dari potongan yang diambil; skor retrieval di bawah ambang → tolak. **Jangan kirim nama, telepon, atau alamat ke LLM.** Selesai bila 20 pertanyaan uji dijawab dari sumber, kegagalan LLM menghasilkan fallback (bukan 500).
@@ -301,6 +301,7 @@ Spesifikasi dataset ETA (DS): `order_id, branch_id, distance_km, weight_kg, item
 | 2026-11-26 | **WP-02 v0.2: artefak DS diperiksa.** Dataset intent gabungan (508 baris, label kontrak) bersih dari kebocoran `group_id`, tetapi ada 1 duplikat persis dan 7 parafrase lintas split; split DS di xlsx berbeda dari CSV gabungan (117 baris pindah). ETA PP6 (Ridge, MAE 2,90) memakai `/v1/eta` dengan field Indonesia dan `cabang_id` wajib; diputuskan kontrak tetap, ml-api memakai adapter, respons menambah `eta_range_minutes` dan `weight_imputed`. Dataset ulasan belum layak latih (teks, rating, sentimen acak terpisah). |
 | 2026-11-26 | **Split intent dikunci: split CSV gabungan DS.** `intent_v1.csv` (493 baris) dibangun `data-science/scripts/build_intent_v1.py`: 15 baris train duplikat/parafrase test dibuang, `test_beku` 154 baris tetap (sha256 `0e4d5ad7…`). Train 54–58 dan test 25–26 per kelas. |
 | 2026-11-26 | **WP-02 dicentang.** Kontrak ml-api v0.2.0 dan `data_dictionary.md` v0.2 disetujui tiga LP (Hafizh, Alga, Ida) 2026-11-26; tenggat serah-terima disepakati (intent sudah diserahkan 21 dan 25 Nov, `dataset_model_order.csv` 1 Des). FS-C2, AE-S1, DS-L1 → ✅. |
+| 2026-12-01 | **WP-11 selesai.** `services/ml-api/app/preprocess.py` (lowercase, penyamaran PII, normalisasi slang, idempoten) dan tes kebocoran pytest (grup, kalimat, kemiripan trigram ≥ 0,8, hash test beku); skor train↔test tertinggi 0,51. `data-science/datasets/**` ikut memicu job CI `ml-api`. 27 pytest lulus; `pnpm test` tidak dijalankan (tidak ada kode TS yang berubah). AE-M3 → ✅, DS-L2 dan DS-L4 → 🟡 (bagian intent saja). AE-M2 menunggu WP-12. |
 
 ## 10. Risiko
 
