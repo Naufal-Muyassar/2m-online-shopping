@@ -67,6 +67,51 @@
         "--strictPort"
       ],
       "port": 5181
+    },
+    {
+      "name": "api-local-3010",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "local:api"
+      ],
+      "env": {
+        "PORT": "3010"
+      },
+      "port": 3010
+    },
+    {
+      "name": "customer-web-3010",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "customer-web",
+        "exec",
+        "vite",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "env": {
+        "API_PROXY_TARGET": "http://localhost:3010"
+      },
+      "port": 5191
+    },
+    {
+      "name": "admin-web-3010",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "admin-web",
+        "exec",
+        "vite",
+        "--port",
+        "5193",
+        "--strictPort"
+      ],
+      "env": {
+        "API_PROXY_TARGET": "http://localhost:3010"
+      },
+      "port": 5193
     }
   ]
 }

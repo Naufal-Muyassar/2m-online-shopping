@@ -1,5 +1,6 @@
 import type {
   ChatChannel,
+  ChatImageUploadResponse,
   ChatMessage,
   ChatMessagesResponse,
   ChatOpenRequest,
@@ -13,6 +14,7 @@ import type {
 import { randomUUID } from "node:crypto";
 import { pool, type Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
+import { chatImageKeyFor, isChatImageKeyFor, objectExists, presignGetStable, presignPut } from "../../shared/storage";
 import * as repo from "./repo";
 
 export interface Viewer {
@@ -29,6 +31,8 @@ const OPEN_FOR_CHAT: readonly OrderStatus[] = ["PICKING", "READY", "ASSIGNED", "
 
 const senderRole = (role: Role): ChatSenderRole => (role === "customer" || role === "courier" ? role : "admin");
 const notFound = () => new AppError(404, "NOT_FOUND", "Chat not found");
+// Shown in the thread list for a message that is only a photo.
+const PHOTO_PREVIEW = "Foto";
 const firstName = (name: string | null) => (name ?? "Kurir").trim().split(/\s+/)[0] ?? "Kurir";
 
 function canView(t: repo.ThreadRow, v: Viewer): boolean {
@@ -65,7 +69,7 @@ function toThread(t: repo.ThreadRow, role: ChatSenderRole): ChatThread {
     unread_count: t.unread_count,
     last_message:
       t.last_body !== null && t.last_at
-        ? { body: t.last_body, at: t.last_at.toISOString(), mine: t.last_sender_role === role }
+        ? { body: t.last_body || (t.last_has_image ? PHOTO_PREVIEW : ""), at: t.last_at.toISOString(), mine: t.last_sender_role === role }
         : null,
   };
 }
@@ -77,12 +81,13 @@ function senderName(m: repo.MessageRow, t: repo.ThreadRow, role: ChatSenderRole)
   return m.sender_name;
 }
 
-function toMessage(m: repo.MessageRow, t: repo.ThreadRow, role: ChatSenderRole): ChatMessage {
+async function toMessage(m: repo.MessageRow, t: repo.ThreadRow, role: ChatSenderRole): Promise<ChatMessage> {
   return {
     id: m.id,
     sender_role: m.sender_role,
     sender_name: senderName(m, t, role),
     body: m.body,
+    image_url: m.image_key ? await presignGetStable(m.image_key) : null,
     mine: m.sender_role === role,
     created_at: m.created_at.toISOString(),
   };
@@ -153,18 +158,40 @@ export async function messages(id: string, v: Viewer): Promise<ChatMessagesRespo
   const thread = await loadThread(id, v);
   const role = senderRole(v.role);
   const rows = await repo.listMessages(pool, id, MESSAGE_LIMIT);
-  return { thread: toThread(thread, role), messages: rows.map((m) => toMessage(m, thread, role)) };
+  return { thread: toThread(thread, role), messages: await Promise.all(rows.map((m) => toMessage(m, thread, role))) };
+}
+
+const chatClosed = () => new AppError(409, "CHAT_CLOSED", "Chat ditutup karena pesanan sudah selesai");
+
+// A fresh key under the thread for one photo. The key is checked again when the message is sent.
+export async function imageUploadUrl(id: string, v: Viewer): Promise<ChatImageUploadResponse> {
+  const thread = await loadThread(id, v);
+  if (!canSend(thread)) throw chatClosed();
+  const key = chatImageKeyFor(id);
+  return { upload_url: await presignPut(key), image_key: key };
 }
 
 export async function send(id: string, req: ChatSendRequest, v: Viewer): Promise<ChatMessage> {
   const thread = await loadThread(id, v);
-  if (!canSend(thread)) throw new AppError(409, "CHAT_CLOSED", "Chat ditutup karena pesanan sudah selesai");
+  if (!canSend(thread)) throw chatClosed();
+  const body = req.body ?? "";
+  if (req.image_key !== undefined) {
+    if (!isChatImageKeyFor(id, req.image_key)) {
+      throw new AppError(400, "VALIDATION_ERROR", "Invalid image_key", { missing: ["image_key"] });
+    }
+    if (!(await objectExists(req.image_key))) {
+      throw new AppError(400, "VALIDATION_ERROR", "The photo was not uploaded", { missing: ["image_key"] });
+    }
+  } else if (!body) {
+    throw new AppError(400, "VALIDATION_ERROR", "Empty message", { missing: ["body"] });
+  }
   const role = senderRole(v.role);
   const row = await repo.insertMessage(pool, {
     threadId: id,
     senderId: v.userId,
     role,
-    body: req.body,
+    body,
+    imageKey: req.image_key ?? null,
     clientId: req.client_id,
   });
   return toMessage(row, thread, role);

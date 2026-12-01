@@ -221,3 +221,51 @@ describe("admin board orders", () => {
     expect(order).toMatchObject({ receiver_name: "test", area_hint: "test street", items: [{ name: "Beras", qty: 2 }] });
   });
 });
+
+describe("photos", () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0xff, 0xd9]);
+
+  async function uploadPhoto(threadId: string, v: Viewer): Promise<string> {
+    const { upload_url, image_key } = await chat.imageUploadUrl(threadId, v);
+    const put = await fetch(upload_url, { method: "PUT", body: jpeg, headers: { "Content-Type": "image/jpeg" } });
+    expect(put.ok).toBe(true);
+    return image_key;
+  }
+
+  it("sends a photo without text, shows it to the admin, and previews it as Foto", async () => {
+    const thread = await chat.openThread({ channel: "customer_admin", branch_id: fx.branchId }, customer);
+    const key = await uploadPhoto(thread.id, customer);
+    const sent = await chat.send(thread.id, { body: "", image_key: key, client_id: randomUUID() }, customer);
+    expect(sent.body).toBe("");
+    expect(sent.image_url).toContain(key);
+
+    const seen = (await chat.messages(thread.id, admin)).messages.find((m) => m.id === sent.id);
+    expect(seen?.image_url).toBeTruthy();
+    const image = await fetch(seen!.image_url!);
+    expect(image.ok).toBe(true);
+    // Polling again gives the same URL, so the browser keeps its cached copy.
+    expect((await chat.messages(thread.id, admin)).messages.find((m) => m.id === sent.id)?.image_url).toBe(seen?.image_url);
+
+    const inbox = await chat.listThreads(admin, fx.branchId, "customer_admin");
+    expect(inbox.threads.find((t) => t.id === thread.id)?.last_message?.body).toBe("Foto");
+  });
+
+  it("refuses a key from another thread, a photo never uploaded, and an empty message", async () => {
+    const mine = await chat.openThread({ channel: "customer_admin", branch_id: fx.branchId }, customer);
+    const theirs = await chat.openThread({ channel: "customer_admin", branch_id: other.branchId }, otherCustomer);
+    const foreign = await uploadPhoto(theirs.id, otherCustomer);
+    await expect(chat.send(mine.id, { body: "", image_key: foreign, client_id: randomUUID() }, customer)).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+    const missing = `chat/${mine.id}/${randomUUID()}.jpg`;
+    await expect(chat.send(mine.id, { body: "", image_key: missing, client_id: randomUUID() }, customer)).rejects.toMatchObject({
+      code: "VALIDATION_ERROR",
+    });
+    await expect(chat.send(mine.id, { body: "", client_id: randomUUID() }, customer)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it("gives no upload URL for a thread the viewer cannot see", async () => {
+    const thread = await chat.openThread({ channel: "customer_admin", branch_id: fx.branchId }, customer);
+    await expect(chat.imageUploadUrl(thread.id, otherCustomer)).rejects.toMatchObject({ status: 404 });
+  });
+});

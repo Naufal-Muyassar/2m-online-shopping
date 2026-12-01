@@ -179,6 +179,14 @@ export const IconCopy = (p: IconProps) => (
   </Svg>
 );
 
+export const IconImage = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+    <circle cx="9" cy="10" r="1.6" />
+    <path d="M20.5 15.5 15.5 11 6 19.5" />
+  </Svg>
+);
+
 export const IconSend = (p: IconProps) => (
   <Svg {...p}>
     <path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" />

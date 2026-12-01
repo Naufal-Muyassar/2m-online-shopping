@@ -17,6 +17,7 @@ export interface ThreadRow {
   order_status: OrderStatus | null;
   assigned_courier_id: string | null;
   last_body: string | null;
+  last_has_image: boolean | null;
   last_at: Date | null;
   last_sender_role: ChatSenderRole | null;
   unread_count: number;
@@ -32,7 +33,7 @@ const threadSelect = (role: ChatSenderRole) => `
   SELECT t.id, t.channel, t.branch_id, t.customer_id, t.courier_id, t.order_id,
          b.name AS branch_name, cu.name AS customer_name, co.name AS courier_name, a.receiver_name,
          o.code AS order_code, o.status AS order_status, o.assigned_courier_id,
-         lm.body AS last_body, lm.created_at AS last_at, lm.sender_role AS last_sender_role,
+         lm.body AS last_body, lm.image_key IS NOT NULL AS last_has_image, lm.created_at AS last_at, lm.sender_role AS last_sender_role,
          (SELECT count(*)::int FROM chat_messages m
           WHERE m.thread_id = t.id AND m.sender_role <> '${role}'
             AND m.created_at > COALESCE(t.${READ_COLUMN[role]}, '-infinity')) AS unread_count
@@ -43,7 +44,7 @@ const threadSelect = (role: ChatSenderRole) => `
   LEFT JOIN orders o ON o.id = t.order_id
   LEFT JOIN addresses a ON a.id = o.address_id
   LEFT JOIN LATERAL (
-    SELECT m.body, m.created_at, m.sender_role FROM chat_messages m
+    SELECT m.body, m.image_key, m.created_at, m.sender_role FROM chat_messages m
     WHERE m.thread_id = t.id ORDER BY m.created_at DESC, m.id DESC LIMIT 1
   ) lm ON true`;
 
@@ -107,12 +108,13 @@ export interface MessageRow {
   sender_role: ChatSenderRole;
   sender_name: string;
   body: string;
+  image_key: string | null;
   created_at: Date;
 }
 
 export async function listMessages(db: Pool, threadId: string, limit: number): Promise<MessageRow[]> {
   const res = await db.query<MessageRow>(
-    `SELECT m.id, m.sender_role, u.name AS sender_name, m.body, m.created_at
+    `SELECT m.id, m.sender_role, u.name AS sender_name, m.body, m.image_key, m.created_at
      FROM chat_messages m JOIN users u ON u.id = m.sender_id
      WHERE m.thread_id = $1 ORDER BY m.created_at DESC, m.id DESC LIMIT $2`,
     [threadId, limit],
@@ -122,20 +124,20 @@ export async function listMessages(db: Pool, threadId: string, limit: number): P
 
 export async function insertMessage(
   db: Pool | Tx,
-  m: { threadId: string; senderId: string; role: ChatSenderRole; body: string; clientId: string },
+  m: { threadId: string; senderId: string; role: ChatSenderRole; body: string; imageKey?: string | null; clientId: string },
 ): Promise<MessageRow> {
   await db.query(
     `WITH sent AS (
-       INSERT INTO chat_messages (thread_id, sender_id, sender_role, body, client_id)
-       VALUES ($1, $2, $3, $4, $5) ON CONFLICT (thread_id, client_id) DO NOTHING
+       INSERT INTO chat_messages (thread_id, sender_id, sender_role, body, client_id, image_key)
+       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (thread_id, client_id) DO NOTHING
        RETURNING thread_id, created_at
      )
      UPDATE chat_threads t SET last_message_at = sent.created_at, ${READ_COLUMN[m.role]} = sent.created_at
      FROM sent WHERE t.id = sent.thread_id`,
-    [m.threadId, m.senderId, m.role, m.body, m.clientId],
+    [m.threadId, m.senderId, m.role, m.body, m.clientId, m.imageKey ?? null],
   );
   const res = await db.query<MessageRow>(
-    `SELECT m.id, m.sender_role, u.name AS sender_name, m.body, m.created_at
+    `SELECT m.id, m.sender_role, u.name AS sender_name, m.body, m.image_key, m.created_at
      FROM chat_messages m JOIN users u ON u.id = m.sender_id
      WHERE m.thread_id = $1 AND m.client_id = $2`,
     [m.threadId, m.clientId],

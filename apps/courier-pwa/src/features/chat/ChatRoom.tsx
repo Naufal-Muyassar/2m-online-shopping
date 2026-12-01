@@ -22,7 +22,16 @@ function Messages({ messages }: { messages: ChatMessage[] }) {
         return (
           <div key={m.id} className="flex flex-col gap-1">
             {newDay && <p className="chat-day">{dayLabel(m.created_at)}</p>}
-            <p className={`bubble ${m.mine ? "bubble-mine" : "bubble-other"}`}>{m.body}</p>
+            {m.image_url ? (
+              <div className={`bubble bubble-has-photo ${m.mine ? "bubble-mine" : "bubble-other"}`}>
+                <a href={m.image_url} target="_blank" rel="noreferrer" className="bubble-photo" aria-label="Buka foto ukuran penuh">
+                  <img src={m.image_url} alt={`Foto dari ${m.sender_name}`} loading="lazy" />
+                </a>
+                {m.body && <p>{m.body}</p>}
+              </div>
+            ) : (
+              <p className={`bubble ${m.mine ? "bubble-mine" : "bubble-other"}`}>{m.body}</p>
+            )}
             <p className={`t-label tabular-nums ${m.mine ? "self-end" : "self-start"}`}>{fmtClock(m.created_at)}</p>
           </div>
         );

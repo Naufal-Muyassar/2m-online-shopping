@@ -64,6 +64,15 @@ chatRoutes.post(
 );
 
 chatRoutes.post(
+  "/threads/:id/image-upload-url",
+  authenticate,
+  validate(chatThreadParamsSchema, "params"),
+  asyncHandler(async (req, res) => {
+    res.json(await service.imageUploadUrl(threadId(req), viewer(req)));
+  }),
+);
+
+chatRoutes.post(
   "/threads/:id/read",
   authenticate,
   validate(chatThreadParamsSchema, "params"),

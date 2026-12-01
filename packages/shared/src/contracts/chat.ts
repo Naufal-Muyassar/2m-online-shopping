@@ -46,7 +46,10 @@ export const chatMessageSchema = z.object({
   id: uuid,
   sender_role: z.enum(CHAT_SENDER_ROLES),
   sender_name: z.string(),
+  // Empty when the message is only a photo.
   body: z.string(),
+  // Short-lived signed URL of the photo, or null for a text-only message.
+  image_url: z.string().nullable(),
   mine: z.boolean(),
   created_at: z.string(),
 });
@@ -56,9 +59,17 @@ export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export const chatMessagesResponseSchema = z.object({ thread: chatThreadSchema, messages: z.array(chatMessageSchema) });
 export type ChatMessagesResponse = z.infer<typeof chatMessagesResponseSchema>;
 
-// POST /chat/threads/:id/messages: client_id makes a retried send land once
-export const chatSendRequestSchema = z.object({
-  body: z.string().trim().min(1).max(CHAT_MESSAGE_MAX),
-  client_id: uuid,
-});
+// POST /chat/threads/:id/messages: client_id makes a retried send land once. A message needs text, a photo, or both;
+// image_key comes from POST /chat/threads/:id/image-upload-url after the JPEG was PUT to its upload_url.
+export const chatSendRequestSchema = z
+  .object({
+    body: z.string().trim().max(CHAT_MESSAGE_MAX).default(""),
+    image_key: z.string().min(1).max(200).optional(),
+    client_id: uuid,
+  })
+  .refine((m) => m.body.length > 0 || m.image_key !== undefined, { message: "Pesan kosong", path: ["body"] });
 export type ChatSendRequest = z.infer<typeof chatSendRequestSchema>;
+
+// POST /chat/threads/:id/image-upload-url → PUT the JPEG to upload_url, then send a message with image_key.
+export const chatImageUploadResponseSchema = z.object({ upload_url: z.string(), image_key: z.string() });
+export type ChatImageUploadResponse = z.infer<typeof chatImageUploadResponseSchema>;
