@@ -6,16 +6,55 @@ from app.core.config import Settings, load_settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import BodyLimitMiddleware, InternalKeyMiddleware
 from app.routers import chat, health, intent
-from app.services.chat import ChatService
+from app.services.chat import PROMPT_VERSION, ChatService
 from app.services.intent import IntentModel, load_intent_model
-from app.services.rag import load_knowledge_base, load_thresholds
+from app.services.llm import create_embedder, create_llm
+from app.services.rag import DenseIndex, load_knowledge_base, load_thresholds
+from app.services.resilience import CircuitBreaker, RateLimiter
+
+logger = logging.getLogger("ml-api")
 
 
 def create_chat_service(settings: Settings, intent_model: IntentModel | None) -> ChatService | None:
     knowledge = load_knowledge_base(settings.knowledge_dir)
     if knowledge is None:
         return None
-    return ChatService(knowledge, load_thresholds(settings.knowledge_dir, knowledge.version), intent_model)
+
+    # A broken AI configuration degrades to extractive answers; it must not stop the service.
+    llm, system_prompt, embedder = None, "", None
+    try:
+        llm = create_llm(settings.llm_provider, settings.llm_model, settings.ollama_url, settings.gemini_api_key)
+        if llm:
+            system_prompt = (settings.prompts_dir / f"{PROMPT_VERSION}.md").read_text(encoding="utf-8")
+    except (ValueError, OSError) as exc:
+        logger.error("LLM disabled: %s", exc)
+        llm = None
+    try:
+        embedder = create_embedder(
+            settings.embed_provider, settings.embed_model, settings.ollama_url, settings.gemini_api_key
+        )
+    except ValueError as exc:
+        logger.error("dense retrieval disabled: %s", exc)
+    if llm and llm.name == "gemini" and not (settings.llm_rpm and settings.llm_rpd):
+        logger.warning("LLM_RPM and LLM_RPD should be set below the provider's free tier limits")
+
+    thresholds = load_thresholds(settings.knowledge_dir, knowledge.version, embedder.model if embedder else None)
+    dense = None
+    # Without a calibrated threshold the index would never be used, so it is not built.
+    if embedder and thresholds.t_dense is not None:
+        dense = DenseIndex(knowledge.passages, embedder, CircuitBreaker())
+        dense.start_build()
+    return ChatService(
+        knowledge,
+        thresholds,
+        intent_model,
+        llm=llm,
+        dense=dense,
+        system_prompt=system_prompt,
+        limiter=RateLimiter(settings.llm_rpm, settings.llm_rpd),
+        llm_timeout=settings.llm_timeout,
+        deadline=settings.chat_deadline,
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,7 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     app = FastAPI(
         title="2M ml-api (internal)",
-        version="0.2.1",
+        version="0.2.2",
         description="Internal ML service. Only the Node API calls it; /v1 requires `X-Internal-Key`.",
     )
     app.state.settings = settings

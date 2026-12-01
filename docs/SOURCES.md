@@ -11,10 +11,13 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 | [FastAPI](https://github.com/fastapi/fastapi) | >=0.115,<1 | MIT | `services/ml-api` | Kerangka REST API dan Swagger (`/docs`). Membawa Pydantic (MIT) dan Starlette (BSD-3-Clause) |
 | [Uvicorn](https://github.com/encode/uvicorn) | >=0.32,<1 | BSD-3-Clause | `services/ml-api` | Server ASGI |
 | [pytest](https://github.com/pytest-dev/pytest) | >=8,<10 | MIT | `services/ml-api` (dev) | Tes |
-| [HTTPX](https://github.com/encode/httpx) | >=0.27,<1 | BSD-3-Clause | `services/ml-api` (dev) | Dipakai `TestClient` FastAPI |
+| [HTTPX](https://github.com/encode/httpx) | >=0.27,<1 | BSD-3-Clause | `services/ml-api` | Panggilan HTTP ke Ollama dan Gemini (tanpa SDK vendor); juga `TestClient` FastAPI |
 | [scikit-learn](https://github.com/scikit-learn/scikit-learn) | 1.9.1 | BSD-3-Clause | `services/ml-api` | TF-IDF, Logistic Regression, LinearSVC, metrik. Membawa NumPy, SciPy, joblib, threadpoolctl (BSD-3-Clause) |
-| [Ollama](https://github.com/ollama/ollama) | lokal | MIT | `app/train.py` (hanya saat pengembangan) | Menjalankan model embedding untuk kandidat C |
-| [nomic-embed-text](https://ollama.com/library/nomic-embed-text) | v1.5 | Apache-2.0 | `app/train.py` (hanya saat pengembangan) | Embedding kandidat C; tidak ikut deploy |
+| [Ollama](https://github.com/ollama/ollama) | lokal | MIT | `app/train.py`, `/v1/chat` (hanya saat pengembangan) | Menjalankan model embedding dan LLM lokal |
+| [nomic-embed-text](https://ollama.com/library/nomic-embed-text) | v1.5 | Apache-2.0 | `app/train.py`, `/v1/chat` (hanya saat pengembangan) | Embedding kandidat C dan retrieval dense; tidak ikut deploy |
+| [FAISS (faiss-cpu)](https://github.com/facebookresearch/faiss) | >=1.9,<2 | MIT | `services/ml-api` (`app/services/rag.py`) | Indeks vektor untuk retrieval dense (D4) |
+| [NumPy](https://github.com/numpy/numpy) | >=1.26 | BSD-3-Clause | `services/ml-api` | Matriks embedding untuk FAISS |
+| [qwen2.5:14b](https://ollama.com/library/qwen2.5) | 14b | Apache-2.0 | `/v1/chat` (hanya saat pengembangan) | LLM lokal lewat Ollama; tidak ikut deploy |
 | [python:3.12-slim](https://hub.docker.com/_/python) | 3.12 | PSF (Python) dan lisensi paket Debian | `services/ml-api/Dockerfile` | Image dasar |
 
 ## API eksternal
@@ -23,6 +26,7 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 |---|---|---|---|
 | [openrouteservice Directions](https://openrouteservice.org/dev/#/api-docs/v2/directions) (HeiGIT), profil `driving-car` | Paket Standard gratis dengan API key (kuota harian dan per menit); data © OpenStreetMap contributors (ODbL) | `apps/api` (`modules/routing`) | Rute jalan utama untuk jarak tersisa, ETA, dan garis rute di peta tracking. Hanya koordinat kurir dan tujuan yang dikirim |
 | [OSRM](https://project-osrm.org/) server demo `router.project-osrm.org` | Software BSD-2-Clause; server demo tanpa key, tanpa SLA, hanya untuk pemakaian ringan; data © OpenStreetMap contributors (ODbL) | `apps/api` (`modules/routing`) | Cadangan bila openrouteservice gagal, kena batas, atau tanpa key. Bisa diganti server OSRM sendiri lewat `OSRM_BASE_URL` |
+| [Gemini API](https://ai.google.dev/gemini-api/docs) | Ketentuan layanan Gemini API (belum ditinjau) | `services/ml-api` (`app/services/llm.py`), mati kecuali diisi env | LLM dan embedding saat deploy (D3, D4); belum pernah dipanggil |
 
 ## Dataset
 

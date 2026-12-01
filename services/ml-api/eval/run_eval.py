@@ -1,6 +1,7 @@
 """Calibrates the retrieval threshold of /v1/chat against the golden set (run from services/ml-api):
 
     python -m eval.run_eval --calibrate
+    python -m eval.run_eval --calibrate --dense   # embedding model from EMBED_PROVIDER / EMBED_MODEL
 
 faq.jsonl: {"question", "passage_ids"} for questions the knowledge answers.
 oos.jsonl: {"question"} for questions it must refuse.
@@ -12,8 +13,10 @@ import argparse
 import json
 import math
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
+from app.core.config import load_settings
 from app.services.chat import OUT_OF_SCOPE, clean_text
 from app.services.intent import DEFAULT_MODEL_DIR, IntentModel, load_intent_model
 from app.services.rag import (
@@ -21,9 +24,15 @@ from app.services.rag import (
     DEFAULT_T_OOS,
     LEXICAL,
     THRESHOLDS_FILE,
+    DenseIndex,
+    Hit,
     KnowledgeBase,
     build_knowledge_base,
 )
+from app.services.llm import create_embedder
+from app.services.resilience import CircuitBreaker
+
+Search = Callable[[str], list[Hit]]
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "golden_set"
 TARGET_RECALL = 0.9
@@ -35,8 +44,8 @@ def read_jsonl(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8-sig").splitlines() if line.strip()]
 
 
-def top_hits(knowledge: KnowledgeBase, question: str) -> tuple[float, set[str]]:
-    hits = knowledge.search(clean_text(question))
+def top_hits(search: Search, question: str) -> tuple[float, set[str]]:
+    hits = search(clean_text(question))
     return (hits[0].score if hits else 0.0), {hit.passage.id for hit in hits}
 
 
@@ -50,7 +59,35 @@ def pick_threshold(results: list[tuple[float, bool]], target: float = TARGET_REC
     return math.floor(scores[needed - 1] * 10000) / 10000
 
 
-def calibrate(knowledge: KnowledgeBase, faq: list[dict], oos: list[dict], intent_model: IntentModel | None) -> dict:
+def dense_search(knowledge: KnowledgeBase) -> tuple[str, Search]:
+    settings = load_settings()
+    embedder = create_embedder(
+        settings.embed_provider, settings.embed_model, settings.ollama_url, settings.gemini_api_key
+    )
+    if embedder is None:
+        raise ValueError("--dense needs EMBED_PROVIDER")
+    index = DenseIndex(knowledge.passages, embedder, CircuitBreaker())
+    index.build()
+    if not index.ready:
+        raise ValueError(f"could not build the dense index with {embedder.model}")
+
+    def search(question: str) -> list[Hit]:
+        hits = index.search(question, None, timeout=60.0)
+        if hits is None:
+            raise ValueError(f"embedder {embedder.model} is not available")
+        return hits
+
+    return embedder.model, search
+
+
+def calibrate(
+    knowledge: KnowledgeBase,
+    faq: list[dict],
+    oos: list[dict],
+    intent_model: IntentModel | None,
+    search: Search | None = None,
+) -> dict:
+    search = search or knowledge.search
     known = {p.id for p in knowledge.passages}
     unknown = sorted({i for row in faq for i in row["passage_ids"]} - known)
     if unknown:
@@ -64,14 +101,14 @@ def calibrate(knowledge: KnowledgeBase, faq: list[dict], oos: list[dict], intent
 
     in_scope = []
     for row in faq:
-        score, ids = top_hits(knowledge, row["question"])
+        score, ids = top_hits(search, row["question"])
         in_scope.append((score, bool(ids & set(row["passage_ids"]))))
     t_ret = pick_threshold(in_scope)
 
     oos_answered = None
     if t_ret is not None:
         oos_answered = sum(
-            top_hits(knowledge, row["question"])[0] >= t_ret and not caught_by_intent(row["question"]) for row in oos
+            top_hits(search, row["question"])[0] >= t_ret and not caught_by_intent(row["question"]) for row in oos
         )
     return {
         "t_ret": t_ret,
@@ -88,6 +125,7 @@ def calibrate(knowledge: KnowledgeBase, faq: list[dict], oos: list[dict], intent
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--calibrate", action="store_true", required=True)
+    parser.add_argument("--dense", action="store_true", help="calibrate the embedding model, not lexical")
     parser.add_argument("--knowledge", type=Path, default=DEFAULT_KNOWLEDGE_DIR)
     parser.add_argument("--golden", type=Path, default=GOLDEN_DIR)
     parser.add_argument("--model-dir", type=Path, default=DEFAULT_MODEL_DIR)
@@ -98,7 +136,9 @@ def main(argv: list[str] | None = None) -> int:
     if not faq or not oos:
         print(f"need faq.jsonl and oos.jsonl in {args.golden}", file=sys.stderr)
         return 2
-    report = calibrate(build_knowledge_base(args.knowledge), faq, oos, load_intent_model(args.model_dir))
+    knowledge = build_knowledge_base(args.knowledge)
+    model, search = dense_search(knowledge) if args.dense else (LEXICAL, None)
+    report = {"model": model, **calibrate(knowledge, faq, oos, load_intent_model(args.model_dir), search)}
     print(json.dumps(report, indent=2))
     if report["t_ret"] is None:
         print("recall target not reachable: improve the knowledge, nothing written", file=sys.stderr)
@@ -107,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
     path = args.knowledge / THRESHOLDS_FILE
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     data.setdefault("t_oos", DEFAULT_T_OOS)
-    data.setdefault("models", {})[LEXICAL] = {
+    data.setdefault("models", {})[model] = {
         "t_ret": report["t_ret"],
         "knowledge_version": report["knowledge_version"],
     }

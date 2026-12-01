@@ -12,12 +12,16 @@ dependencies = [
   "uvicorn>=0.32,<1",
   # Same version as the DS team; a saved model only loads with the version that wrote it.
   "scikit-learn==1.9.1",
+  # LLM and embedding HTTP calls; no vendor SDK.
+  "httpx>=0.27,<1",
+  # Vector index for dense retrieval (D4).
+  "faiss-cpu>=1.9,<2",
+  "numpy>=1.26",
 ]
 
 [project.optional-dependencies]
 dev = [
   "pytest>=8,<10",
-  "httpx>=0.27,<1",
 ]
 
 [tool.setuptools.packages.find]

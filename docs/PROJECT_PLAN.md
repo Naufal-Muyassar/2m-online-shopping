@@ -79,13 +79,13 @@ Semua butir ❌ di Trello dan di repo. Kartu AI yang ada (Golden Set, LLM Cost C
 | AE-P2 | Peningkatan kinerja (augmentasi / tuning) + pengaruhnya | ❌ | WP-42 |
 | AE-P3 | Uji pada data uji tersisih, metrik sesuai, hasil di README | ❌ | WP-42 |
 | AE-P4 | Model tambahan (mis. sentimen) | ❌ | WP-52 (stretch) |
-| AE-G1 | RAG: generation + embedding + vector DB | ❌ | WP-14 |
+| AE-G1 | RAG: generation + embedding + vector DB | 🟡 | WP-14 (kode jadi; isi `knowledge/` dan 20 pertanyaan uji belum ada) |
 | AE-G2 | Klasifikasi intent ≥4 kelas, dipakai untuk routing | 🟡 | WP-12 (model 6 kelas jadi), WP-14a (routing `di_luar_konteks` di `/v1/chat`) |
-| AE-G3 | Prompt terstruktur (template, few-shot) | ❌ | WP-14 |
+| AE-G3 | Prompt terstruktur (template, few-shot) | 🟡 | WP-14 (`prompts/faq-v1.md` dengan 3 contoh; belum diuji pada golden set) |
 | AE-G4 | Tolak pertanyaan di luar konteks, uji ≥10 pertanyaan | ❌ | WP-41 |
 | AE-G5 | Bonus: SLM/LLM open-source lokal sebagai generation | ❌ | WP-53 (opsional) |
 | AE-S1 | Kontrak API disepakati dengan FS sebelum coding | ✅ | WP-02 |
-| AE-S2 | Tangani input tidak valid dan kegagalan/kuota AI | 🟡 | WP-14a (input tidak valid; kegagalan LLM menunggu 14b), WP-43 |
+| AE-S2 | Tangani input tidak valid dan kegagalan/kuota AI | 🟡 | WP-14a, WP-14b (input tidak valid, kegagalan dan kuota LLM); WP-43 |
 | AE-S3 | Integrasi ke kanal UMKM (Telegram/WhatsApp) | ❌ | WP-40 |
 | AE-S4 | Dokumentasi API yang bisa dicoba (Swagger/OpenAPI) | 🟡 | WP-10, WP-43 |
 
@@ -305,6 +305,7 @@ Spesifikasi dataset ETA (DS): `order_id, branch_id, distance_km, weight_kg, item
 | 2026-12-01 | **WP-12 selesai.** `services/ml-api/app/train.py` membandingkan A (TF-IDF karakter + LogReg), B (TF-IDF kata + LinearSVC), C (`nomic-embed-text` + LogReg, bukan embedding multilingual). Test macro-F1 0,800 / 0,767 / 0,617; dipilih A lewat CV pada train (0,809 vs 0,793, selisih dalam sebaran). Artefak dilatih saat `docker build`, tidak di-commit. Build image lokal lulus (558 MB, tanpa torch, puncak 136 MB saat memuat model), 31 pytest lulus; `pnpm test` tidak dijalankan (tidak ada kode TS yang berubah). AE-M2 dan AE-M6 → ✅, AE-G2 → 🟡. Kelas terlemah `info_umum` (F1 0,57), bahan WP-42. |
 | 2026-12-01 | **WP-14 desain ditulis** (`docs/design/wp-14-llm-rag.md`, tanpa kode; WP-14 belum dicentang). Inti: setiap kegagalan AI → 200 + fallback ekstraktif (bukan 5xx, agar Node tidak mengulang); retrieval leksikal selalu ada, FAISS dibangun di latar; breaker per provider; cache hanya jawaban LLM yang valid; ambang per model embedding di `knowledge/thresholds.json`. Terbuka: cap bulanan di kontrak tidak bisa ditegakkan ml-api tanpa penyimpanan (usul pindah ke Node, perlu persetujuan FS/DS); cold start berantai hampir pasti melewati timeout Node 8 s (belum diukur). |
 | 2026-12-01 | **WP-14a selesai** (WP-14 belum dicentang). `POST /v1/chat` ekstraktif tanpa LLM: pemecah `knowledge/*.md`, retriever TF-IDF karakter, penolakan di bawah ambang, 413/503, penyamaran PII, `python -m eval.run_eval --calibrate`. 76 pytest, `typecheck`, `lint`, dan build image lulus; `pnpm test` di stack lokal: 233 lulus, 8 gagal di order-tracking, payments, checkout-idempotency (tidak ada berkas TS yang diubah; penyebab belum diperiksa). Belum ada: isi `knowledge/*.md` (sampai ada, `/v1/chat` menjawab 503), golden set, dan ambang terkalibrasi (bawaan 0,15). |
+| 2026-12-01 | **WP-14b selesai di kode** (WP-14 belum dicentang, branch `feat/wp-14b-llm`). Provider `fake`/`ollama`/`gemini`, FAISS di latar, circuit breaker, batas laju, cache, `prompts/faq-v1.md`, validasi keluaran, heuristik injeksi; kontrak 0.2.2 (cap bulanan pindah ke Node, perlu ditandai ke FS/DS). 124 pytest, `typecheck`, `lint`, dan build image lulus (puncak 154 MB); `pnpm test` lokal: API 236 lulus, 5 gagal di order-tracking (tidak ada berkas di `apps/` yang diubah). Uji asap Ollama (`qwen2.5:14b` + `nomic-embed-text`, fixture fiktif, ambang sementara): hangat 0,5–3,2 s, muat pertama 28–62 s. Belum: `knowledge/*.md`, golden set 20 pertanyaan, kalibrasi, adapter Gemini terhadap API asli, cap bulanan di Node. |
 
 ## 10. Risiko
 

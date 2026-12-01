@@ -2,6 +2,10 @@
 
 Perubahan pada `contracts/` dicatat di sini dan ditandai ke FS (Alga) dan DS (Ida). Kontrak adalah sumber kebenaran: kode yang menyimpang mengikuti kontrak, atau kontrak diubah di commit yang sama.
 
+## ml-api 0.2.2 (2026-12-01, perlu ditandai ke FS dan DS)
+
+Bentuk request/response tidak berubah. Cap bulanan LLM **pindah ke Node** (dihitung dari `llm_usage`): ml-api tidak punya penyimpanan dan state-nya hilang tiap instance tidur, jadi hanya menegakkan batas permintaan per menit dan per hari per proses (`LLM_RPM`, `LLM_RPD`). Cap bulanan di Node belum dibuat. `usage.model` berisi nama model juga ketika `fallback_used: true` karena jawaban LLM ditolak validasi (token sudah terpakai).
+
 ## ml-api 0.2.1 (2026-11-26, perlu ditandai ke FS dan DS)
 
 Hanya penjelasan, bentuk request/response tidak berubah. Sebelum model intent dipasang (WP-13), `GET /health` menjawab 200 `ok` dengan `model_version: "none"` dan `llm: "down"`, supaya health check hosting lulus.
