@@ -22,6 +22,22 @@ $env:ML_API_KEY = "dev-key"; .venv\Scripts\python -m uvicorn app.main:app --port
 
 Swagger: http://localhost:8000/docs
 
+## Model intent
+
+Latih dan bandingkan (menyimpan model terpilih ke `models/`, yang tidak di-commit):
+
+```powershell
+.venv\Scripts\python -m app.train
+```
+
+Laporan lengkap, termasuk kandidat C (perlu Ollama dengan `nomic-embed-text`):
+
+```powershell
+.venv\Scripts\python -m app.train --embed-model nomic-embed-text --report eval/intent_report.md
+```
+
+Image Docker melatih model saat `docker build`, jadi tidak ada berkas model yang di-commit atau diunduh.
+
 | Env | Arti |
 |---|---|
 | `ML_API_KEY` | Nilai header `X-Internal-Key` untuk `/v1`. Kosong berarti semua `/v1` ditolak. |

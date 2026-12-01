@@ -12,6 +12,9 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 | [Uvicorn](https://github.com/encode/uvicorn) | >=0.32,<1 | BSD-3-Clause | `services/ml-api` | Server ASGI |
 | [pytest](https://github.com/pytest-dev/pytest) | >=8,<10 | MIT | `services/ml-api` (dev) | Tes |
 | [HTTPX](https://github.com/encode/httpx) | >=0.27,<1 | BSD-3-Clause | `services/ml-api` (dev) | Dipakai `TestClient` FastAPI |
+| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | 1.9.1 | BSD-3-Clause | `services/ml-api` | TF-IDF, Logistic Regression, LinearSVC, metrik. Membawa NumPy, SciPy, joblib, threadpoolctl (BSD-3-Clause) |
+| [Ollama](https://github.com/ollama/ollama) | lokal | MIT | `app/train.py` (hanya saat pengembangan) | Menjalankan model embedding untuk kandidat C |
+| [nomic-embed-text](https://ollama.com/library/nomic-embed-text) | v1.5 | Apache-2.0 | `app/train.py` (hanya saat pengembangan) | Embedding kandidat C; tidak ikut deploy |
 | [python:3.12-slim](https://hub.docker.com/_/python) | 3.12 | PSF (Python) dan lisensi paket Debian | `services/ml-api/Dockerfile` | Image dasar |
 
 ## API eksternal
