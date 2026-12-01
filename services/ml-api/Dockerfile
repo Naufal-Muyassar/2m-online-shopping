@@ -5,6 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
 WORKDIR /srv
 COPY services/ml-api/pyproject.toml ./
 COPY services/ml-api/app app
+COPY services/ml-api/knowledge knowledge
 COPY data-science/datasets/intent_v1.csv data/
 # The intent model is trained here, so no binary artifact is committed or downloaded.
 RUN pip install . \
