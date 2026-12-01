@@ -27,7 +27,7 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 |---|---|---|---|
 | [openrouteservice Directions](https://openrouteservice.org/dev/#/api-docs/v2/directions) (HeiGIT), profil `driving-car` | Paket Standard gratis dengan API key (kuota harian dan per menit); data © OpenStreetMap contributors (ODbL) | `apps/api` (`modules/routing`) | Rute jalan utama untuk jarak tersisa, ETA, dan garis rute di peta tracking. Hanya koordinat kurir dan tujuan yang dikirim |
 | [OSRM](https://project-osrm.org/) server demo `router.project-osrm.org` | Software BSD-2-Clause; server demo tanpa key, tanpa SLA, hanya untuk pemakaian ringan; data © OpenStreetMap contributors (ODbL) | `apps/api` (`modules/routing`) | Cadangan bila openrouteservice gagal, kena batas, atau tanpa key. Bisa diganti server OSRM sendiri lewat `OSRM_BASE_URL` |
-| [Gemini API](https://ai.google.dev/gemini-api/docs) | Ketentuan layanan Gemini API (belum ditinjau) | `services/ml-api` (`app/services/llm.py`), mati kecuali diisi env | LLM dan embedding saat deploy (D3, D4); belum pernah dipanggil |
+| [Gemini API](https://ai.google.dev/gemini-api/docs): `gemini-3.5-flash-lite`, `gemini-embedding-001` | [Ketentuan Gemini API](https://ai.google.dev/gemini-api/terms) (dibaca 2026-12-01); free tier: isi permintaan dan jawaban dipakai Google untuk mengembangkan produk dan bisa dibaca peninjau manusia | `services/ml-api` (`app/services/llm.py`), mati kecuali diisi env | LLM dan embedding saat deploy (D3, D4). Hanya pertanyaan yang sudah disamarkan, riwayat singkat, dan potongan `knowledge/` publik yang dikirim |
 
 ## Dataset
 
