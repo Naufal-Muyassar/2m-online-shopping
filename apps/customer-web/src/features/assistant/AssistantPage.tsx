@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useLocation, useNavigate } from "react-router-dom";
 import { ASSISTANT_MESSAGE_MAX, type AssistantAskResponse, type AssistantHistoryItem } from "@2m/shared";
 import { IconAlert, IconBack, IconChat, IconSend } from "../../components/Icons";
+import { AiAnswer, BotAvatar, Thinking } from "./AssistantMessage";
 import { ErrorCard } from "../../components/States";
 import { cn } from "../../lib/utils";
 import { assistantFailure, assistantFailureMessage, isNoAnswer, NO_ANSWER_MESSAGE, tooLongMessage, type AssistantFailure } from "./errors";
@@ -36,33 +37,16 @@ function AdminChatButton({ primary = false }: { primary?: boolean }) {
   );
 }
 
-function FaqLabel() {
-  return <span className="pill pill-info self-start">Ringkasan langsung dari FAQ</span>;
-}
-
-function Answer({ text, fallback, sources }: { text: string; fallback: boolean; sources?: AssistantAskResponse["sources"] }) {
-  return (
-    <div className="bubble bubble-other flex flex-col gap-2">
-      {fallback && <FaqLabel />}
-      <span>{text}</span>
-      {sources && sources.length > 0 && (
-        <span className="t-label">Sumber: {sources.map((s) => s.title).join(", ")}</span>
-      )}
-    </div>
-  );
-}
-
 function HistoryTurns({ items }: { items: AssistantHistoryItem[] }) {
   return (
     <>
       {items.map((m, i) => {
         const newDay = i === 0 || dayLabel(items[i - 1]!.created_at) !== dayLabel(m.created_at);
         return (
-          <div key={m.id} className="flex flex-col gap-1">
+          <div key={m.id} className="flex flex-col gap-3">
             {newDay && <p className="chat-day">{dayLabel(m.created_at)}</p>}
             <p className="bubble bubble-mine">{m.message}</p>
-            <Answer text={m.answer} fallback={m.fallback_used} />
-            <p className="t-label self-start tabular-nums">{fmtClock(m.created_at)}</p>
+            <AiAnswer text={m.answer} fallback={m.fallback_used} time={fmtClock(m.created_at)} />
           </div>
         );
       })}
@@ -74,7 +58,7 @@ function Failure({ turn, latest, onRetry }: { turn: Extract<Turn, { state: "fail
   const canRetry = turn.failure === "down" || turn.failure === "other";
   const offerAdmin = turn.failure === "down" || turn.failure === "quota";
   return (
-    <div role="alert" className="alert-box flex max-w-[min(90%,28rem)] flex-col items-start gap-3 self-start">
+    <div role="alert" className="alert-box ai-msg-aside flex flex-col items-start gap-3">
       <p className="flex items-start gap-2">
         <IconAlert className="mt-0.5 shrink-0 text-base" />
         {turn.message}
@@ -95,22 +79,14 @@ function Failure({ turn, latest, onRetry }: { turn: Extract<Turn, { state: "fail
 
 function SessionTurn({ turn, latest, onRetry }: { turn: Turn; latest: boolean; onRetry: () => void }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-3">
       <p className="bubble bubble-mine">{turn.question}</p>
-      {turn.state === "pending" && (
-        <div className="bubble bubble-other" role="status" aria-label="Asisten sedang mengetik">
-          <span className="typing-dots" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-        </div>
-      )}
+      {turn.state === "pending" && <Thinking />}
       {turn.state === "answered" && (
         <>
-          <Answer text={turn.res.answer} fallback={turn.res.fallback_used} sources={turn.res.sources} />
+          <AiAnswer text={turn.res.answer} fallback={turn.res.fallback_used} sources={turn.res.sources} animate />
           {isNoAnswer(turn.res) && (
-            <div className="notice flex max-w-[min(90%,28rem)] flex-col items-start gap-3 self-start">
+            <div className="notice ai-msg-aside flex flex-col items-start gap-3">
               <p>{NO_ANSWER_MESSAGE}</p>
               <AdminChatButton />
             </div>
@@ -132,6 +108,9 @@ export function AssistantPage() {
   const [threadId, setThreadId] = useState<string | undefined>();
   const [remaining, setRemaining] = useState<number | undefined>();
   const endRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  // True while the reader is at the bottom; then a reply being written keeps the view on its last line.
+  const stickRef = useRef(true);
 
   const pastItems = (history.data?.pages.flatMap((p) => p.items) ?? []).slice().reverse();
   const lastTurn = turns.at(-1);
@@ -142,6 +121,21 @@ export function AssistantPage() {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [turns, loadedOnce]);
+
+  useEffect(() => {
+    const main = mainRef.current;
+    if (!main) return;
+    const follow = new MutationObserver(() => {
+      if (stickRef.current) main.scrollTop = main.scrollHeight;
+    });
+    follow.observe(main, { childList: true, subtree: true, characterData: true });
+    return () => follow.disconnect();
+  }, []);
+
+  function onScroll() {
+    const main = mainRef.current;
+    if (main) stickRef.current = main.scrollHeight - main.scrollTop - main.clientHeight < 96;
+  }
 
   function back() {
     // Opened from a page in the app: go back to it. Opened directly: the catalogue entry.
@@ -198,15 +192,18 @@ export function AssistantPage() {
         <button type="button" onClick={back} aria-label="Kembali" className="icon-btn">
           <IconBack />
         </button>
+        <BotAvatar thinking={busy} />
         <div className="min-w-0 flex-1 leading-tight">
-          <h1 className="t-title truncate">Asisten 2M</h1>
+          <h1 className="t-title flex items-center gap-2 truncate">
+            Asisten 2M <span className="pill pill-primary">AI</span>
+          </h1>
           <p className="t-label mt-0.5 truncate">
-            {remaining === undefined ? "Jawaban dari FAQ toko" : `Jawaban dari FAQ toko · sisa ${remaining} pertanyaan hari ini`}
+            {busy ? "Sedang berpikir…" : remaining === undefined ? "Jawaban dari FAQ toko" : `Jawaban dari FAQ toko · sisa ${remaining} pertanyaan hari ini`}
           </p>
         </div>
       </header>
 
-      <main className="flex flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 md:px-6" aria-live="polite">
+      <main ref={mainRef} onScroll={onScroll} className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-3 md:px-6" aria-live="polite">
         {history.isLoading && (
           <div className="space-y-3 pt-2" aria-busy="true" aria-label="Memuat riwayat">
             <div className="skeleton ml-auto h-10 w-1/2" />
@@ -230,11 +227,9 @@ export function AssistantPage() {
 
         {empty && (
           <div className="empty-state my-auto animate-rise">
-            <span className="empty-state-icon">
-              <IconChat />
-            </span>
-            <p className="t-title text-foreground">Tanya seputar belanja di 2M.</p>
-            <p className="text-sm">Ongkir, jam buka, cara bayar, atau refund. Jawaban diambil dari FAQ toko.</p>
+            <BotAvatar size="lg" />
+            <p className="t-title text-foreground">Halo, aku Asisten 2M.</p>
+            <p className="text-sm">Asisten AI untuk pertanyaan seputar belanja: ongkir, jam buka, cara bayar, atau refund. Jawaban diambil dari FAQ toko.</p>
             <div className="mt-2 flex flex-wrap justify-center gap-2">
               {SUGGESTIONS.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)} className="btn btn-secondary btn-sm">
@@ -252,13 +247,13 @@ export function AssistantPage() {
         <div ref={endRef} />
       </main>
 
-      <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
+      <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border bg-background p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
         {tooLong && (
           <p role="alert" className="text-sm font-semibold text-destructive">
             {tooLong}
           </p>
         )}
-        <div className="flex items-end gap-2">
+        <div className="composer">
           <textarea
             rows={1}
             value={text}
@@ -267,17 +262,20 @@ export function AssistantPage() {
             placeholder="Tulis pertanyaan…"
             aria-label="Tulis pertanyaan"
             aria-invalid={tooLong ? true : undefined}
-            className="field max-h-32 resize-none"
+            className="composer-field"
           />
           <button type="submit" aria-label="Kirim pertanyaan" disabled={!text.trim() || busy || !!tooLong} className="send-btn">
             <IconSend />
           </button>
         </div>
-        {count > ASSISTANT_MESSAGE_MAX * 0.8 && (
-          <p className={cn("t-label self-end tabular-nums", tooLong && "text-destructive")}>
-            {count}/{ASSISTANT_MESSAGE_MAX}
-          </p>
-        )}
+        <div className="flex items-center justify-between gap-3">
+          <p className="t-label">Asisten AI bisa keliru. Untuk pesananmu, cek halaman Pesanan.</p>
+          {count > ASSISTANT_MESSAGE_MAX * 0.8 && (
+            <p className={cn("t-label shrink-0 tabular-nums", tooLong && "text-destructive")}>
+              {count}/{ASSISTANT_MESSAGE_MAX}
+            </p>
+          )}
+        </div>
       </form>
     </div>
   );

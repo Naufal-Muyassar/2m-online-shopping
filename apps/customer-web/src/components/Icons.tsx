@@ -157,6 +157,28 @@ export const IconChat = (p: IconProps) => (
   </Svg>
 );
 
+/** The AI assistant. Parts carry classes so `.bot-avatar` can animate the eyes and the antenna light. */
+export const IconBot = (p: IconProps) => (
+  <Svg {...p}>
+    <path className="bot-antenna" d="M12 7.5V4.5" />
+    <circle className="bot-light" cx="12" cy="3.4" r="1.1" fill="currentColor" stroke="none" />
+    <rect x="4" y="7.5" width="16" height="12" rx="3.5" />
+    <path d="M2 12.5v3M22 12.5v3" />
+    <g className="bot-eyes">
+      <circle cx="9.2" cy="13" r="1.25" fill="currentColor" stroke="none" />
+      <circle cx="14.8" cy="13" r="1.25" fill="currentColor" stroke="none" />
+    </g>
+    <path d="M10 16.5h4" />
+  </Svg>
+);
+
+export const IconCopy = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2" />
+    <path d="M15.5 8.5V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7.5a2 2 0 002 2h2.5" />
+  </Svg>
+);
+
 export const IconSend = (p: IconProps) => (
   <Svg {...p}>
     <path d="M21 3L10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z" />
