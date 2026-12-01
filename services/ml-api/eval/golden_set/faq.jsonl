@@ -23,3 +23,10 @@
 {"question": "produk tulisannya habis, kapan ada lagi", "passage_ids": ["layanan#stok-produk"]}
 {"question": "bikin akun perlu email nggak", "passage_ids": ["layanan#daftar-dan-masuk-akun"]}
 {"question": "mau ngobrol sama admin toko langsung", "passage_ids": ["layanan#hubungi-admin"]}
+{"question": "tokonya buka dari jam berapa sampai jam berapa?", "passage_ids": ["layanan#jam-operasional"]}
+{"question": "kalau aku order tengah malam kapan dikirimnya?", "passage_ids": ["layanan#jam-operasional"]}
+{"question": "hari minggu atau tanggal merah 2M tetap buka gak?", "passage_ids": ["layanan#jam-operasional"]}
+{"question": "sayurnya datang busuk, bisa ditukar atau balikin uang?", "passage_ids": ["refund#retur-barang"]}
+{"question": "barang yang dikirim beda sama yang aku pesan, gimana?", "passage_ids": ["refund#retur-barang"]}
+{"question": "komplain barang rusak paling lama kapan?", "passage_ids": ["refund#batas-waktu-retur"]}
+{"question": "udah 3 hari baru sadar telurnya pecah, masih bisa dikembalikan?", "passage_ids": ["refund#batas-waktu-retur", "refund#retur-barang"]}

@@ -1,5 +1,11 @@
 # Layanan dan akun
 
+## Jam operasional
+
+Toko 2M buka setiap hari pukul 07.00–19.00 WIB, termasuk hari libur. Pesanan yang dibuat malam hari atau di luar jam itu tetap bisa dibuat, tetapi baru diproses dan dikirim saat toko buka lagi pukul 07.00.
+
+Pengantaran juga hanya berjalan pada jam operasional itu.
+
 ## Area pengantaran
 
 Setiap cabang mengantar dalam radius tertentu dari lokasi cabang. Bila pin alamat berada di luar jangkauan, aplikasi menolak alamat itu untuk cabang tersebut.
