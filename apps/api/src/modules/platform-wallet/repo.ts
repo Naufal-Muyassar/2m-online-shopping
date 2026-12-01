@@ -13,10 +13,12 @@ import { FAILED_DELIVERY_REFUND_KEY } from "../refunds/service";
 type Db = Pool | Tx;
 
 // Called in the transaction that moves an order to DELIVERED or FAILED, after the courier pay and the failed-delivery
-// refund are set. One row per (order, type); a replay inserts nothing. Zero amounts leave no row.
+// refund are set, and again when a failed order's return is confirmed. One row per (order, type); a replay inserts
+// nothing. Zero amounts leave no row.
 //   ONGKIR_IN      + delivery_fee (gross ongkir charged)
 //   VOUCHER        − voucher_discount (ongkir voucher, borne by 2M)
-//   COURIER_PAY    − courier_pay_final (full wage, or the failed fraction)
+//   COURIER_PAY    − courier_pay_final (full wage, or the failed fraction). For a FAILED order it waits for the
+//                    return confirmation, the same moment the courier ledger credits it (earnings/repo.ts).
 //   ONGKIR_REFUND  − the ongkir part of the failed-delivery refund: what the customer paid for ongkir
 //                    (delivery_fee − voucher_discount), never more than the refund itself. The goods part of that
 //                    refund is the store's, not the wallet's.
@@ -28,7 +30,7 @@ export async function settleOrder(tx: Tx, orderId: string): Promise<void> {
      CROSS JOIN LATERAL (VALUES
        ('ONGKIR_IN', o.delivery_fee),
        ('VOUCHER', -o.voucher_discount),
-       ('COURIER_PAY', -COALESCE(o.courier_pay_final, 0)),
+       ('COURIER_PAY', CASE WHEN o.status = 'FAILED' AND o.return_pending THEN 0 ELSE -COALESCE(o.courier_pay_final, 0) END),
        ('ONGKIR_REFUND', -COALESCE(
          (SELECT LEAST(r.amount, GREATEST(o.delivery_fee - o.voucher_discount, 0))
           FROM refunds r WHERE r.order_id = o.id AND r.dedupe_key = $2), 0))

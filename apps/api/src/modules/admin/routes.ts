@@ -24,7 +24,7 @@ import {
   withdrawalSlipParamsSchema,
 } from "@2m/shared";
 import { asyncHandler, sendPdf, validate } from "../../shared/http";
-import { authenticate, branchScope, requireRole } from "../auth/middleware";
+import { authenticate, branchScope, requireActiveAccount, requireRole } from "../auth/middleware";
 import * as earnings from "../earnings/service";
 import { adminOrderRoute } from "../orders/tracking";
 import * as service from "./service";
@@ -125,6 +125,7 @@ adminRoutes.post(
   "/couriers/:id/withdrawals",
   authenticate,
   requireRole("branch_admin"),
+  requireActiveAccount,
   validate(courierIdParamsSchema, "params"),
   validate(courierWithdrawalRequestSchema),
   asyncHandler(async (req, res) => {
@@ -168,6 +169,7 @@ adminRoutes.post(
   "/orders/:id/confirm-return",
   authenticate,
   requireRole("branch_admin"),
+  requireActiveAccount,
   validate(orderIdParamsSchema, "params"),
   asyncHandler(async (req, res) => {
     res.json(

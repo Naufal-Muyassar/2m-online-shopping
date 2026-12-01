@@ -1,6 +1,8 @@
 import { FAILED_REASONS, findTransition, type Actor, type OrderStatus } from "@2m/shared";
+import { env } from "../../config/env";
 import type { Tx } from "../../shared/db";
 import { audit } from "../../shared/audit";
+import { haversineM } from "../../shared/geo";
 import { AppError } from "../../shared/errors";
 import { setCourierStatus } from "../courier/repo";
 import { creditOrder } from "../earnings/repo";
@@ -79,6 +81,7 @@ export async function transition(
   if (rule.requires.includes("proof") && !hasProof) {
     throw new AppError(409, "PROOF_REQUIRED", "Photo proof must be registered first");
   }
+  if (to === "DELIVERED") await assertAtAddress(tx, orderId, meta);
   if (meta.courier_id && !(await repo.courierInBranch(tx, meta.courier_id, order.branch_id))) {
     throw new AppError(400, "VALIDATION_ERROR", "Courier does not belong to the order's branch", {
       missing: ["courier_id"],
@@ -164,6 +167,24 @@ export async function transition(
   }
 
   return { order: updated, replayed: false };
+}
+
+// DELIVERED pays the full wage, so the courier must report a fix near the address. Reported accuracy (capped, so a
+// vague fix cannot widen the fence much) is added as slack.
+const MAX_ACCURACY_SLACK_M = 100;
+
+async function assertAtAddress(tx: Tx, orderId: string, meta: TransitionMeta): Promise<void> {
+  if (env.DELIVERY_GEOFENCE_M === 0) return;
+  const point = await repo.deliveryPoint(tx, orderId);
+  if (!point) return;
+  const distance = haversineM(point.lat, point.lng, meta.lat!, meta.lng!);
+  const slack = Math.min(Math.max(meta.accuracy ?? 0, 0), MAX_ACCURACY_SLACK_M);
+  if (distance > env.DELIVERY_GEOFENCE_M + slack) {
+    throw new AppError(409, "TOO_FAR_FROM_ADDRESS", "Courier is too far from the delivery address", {
+      distance_m: Math.round(distance),
+      limit_m: env.DELIVERY_GEOFENCE_M,
+    });
+  }
 }
 
 function auditAction(from: OrderStatus, to: OrderStatus, role: Actor): string | null {

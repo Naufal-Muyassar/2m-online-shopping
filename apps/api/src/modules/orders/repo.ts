@@ -41,6 +41,14 @@ export async function hasProof(tx: Tx, orderId: string): Promise<boolean> {
   return res.rowCount === 1;
 }
 
+export async function deliveryPoint(tx: Tx, orderId: string): Promise<{ lat: number; lng: number } | null> {
+  const res = await tx.query<{ lat: number; lng: number }>(
+    `SELECT a.lat::float8 AS lat, a.lng::float8 AS lng FROM orders o JOIN addresses a ON a.id = o.address_id WHERE o.id = $1`,
+    [orderId],
+  );
+  return res.rows[0] ?? null;
+}
+
 export async function courierInBranch(tx: Tx, courierId: string, branchId: string): Promise<boolean> {
   const res = await tx.query(`SELECT 1 FROM couriers WHERE user_id = $1 AND branch_id = $2`, [courierId, branchId]);
   return res.rowCount === 1;
