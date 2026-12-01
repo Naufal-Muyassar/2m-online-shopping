@@ -52,6 +52,22 @@ services:
     envVars:
       - key: ML_API_KEY
         sync: false
+      # Gemini free tier (D3). Without these, answers stay extractive.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: EMBED_PROVIDER
+        value: gemini
+      - key: EMBED_MODEL
+        value: gemini-embedding-001
+      # Keep below the limits shown for this project in Google AI Studio.
+      - key: LLM_RPM
+        value: "10"
+      - key: LLM_RPD
+        value: "400"
 
   - type: web
     name: 2m-courier-pwa

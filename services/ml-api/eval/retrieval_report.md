@@ -26,3 +26,28 @@ Catatan:
 - `nomic-embed-text` sebelumnya gagal kalibrasi (top-3 21/25).
 - Ambang `bge-m3` hanya berlaku untuk `bge-m3`. Gemini saat deploy perlu kalibrasi sendiri.
 - Muat ulang `bge-m3` di Ollama terukur 1,8 s, lebih lama daripada batas embedding 1,5 s di `/v1/chat`. Menurut kode, pertanyaan pertama sesudah model dilepas dari memori (bawaan Ollama: 5 menit diam) jatuh ke leksikal.
+
+## Gemini (konfigurasi deploy)
+
+Diukur 2026-12-01 dari laptop (bukan dari Render) lewat `POST /v1/chat`, LLM `gemini-3.5-flash-lite`, free tier, set pertanyaan dan pengetahuan yang sama, timeout bawaan 4 s, jeda 5 s antar panggilan.
+
+| | Leksikal | Dense `gemini-embedding-001` + FAISS |
+|---|---|---|
+| Ambang `t_ret` | 0,1909 | 0,7225 |
+| Potongan benar di top-3 | 24/25 | 25/25 |
+| FAQ benar | 22/25 | 22/25 |
+| FAQ ditolak | 3 | 3 |
+| FAQ sumber salah | 0 | 0 |
+| OOS ditolak | 12/12 | 12/12 |
+| Latensi pertanyaan yang memanggil LLM, median / p95 / maks | 0,84 / 1,03 / 1,16 s | 1,63 / 1,78 / 2,01 s |
+| Token rata-rata masuk / keluar | 843 / 51 | 852 / 58 |
+
+| Pertanyaan yang hasilnya gagal | Leksikal | Dense |
+|---|---|---|
+| "ada cod gak min" | ditolak LLM | ditolak, skor 0,703 di bawah ambang |
+| "kurirnya sekarang di mana ya, bisa dilacak?" | ditolak, skor 0,184 | benar |
+| "minimal order berapa rupiah?" | ditolak LLM | benar |
+| "aku telat bayar tapi saldo udah kepotong" | benar | ditolak, skor 0,721 di bawah ambang |
+| "produk tulisannya habis, kapan ada lagi" | benar | ditolak LLM |
+
+Catatan: ambang dipilih dari set yang sama (optimistis) dan sengaja tidak diturunkan. Jumlah benar kedua retriever sama; dense dipakai saat deploy karena potongan yang benar selalu masuk top-3 dan memenuhi RAG dengan embedding + vector DB (AE-G1). Model `gemini-2.5-*` tidak dipakai (sudah digantikan Google). Parameter thinking tidak diatur: pada uji coba, `gemini-3.5-flash-lite` tidak melaporkan token thinking.

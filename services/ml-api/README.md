@@ -89,7 +89,7 @@ Tanpa `LLM_PROVIDER`, atau bila LLM gagal, kuota habis, atau jawabannya tidak lo
 |---|---|
 | `LLM_PROVIDER` | `ollama`, `gemini`, `fake`, atau kosong (tanpa LLM). |
 | `LLM_MODEL` | Default Ollama `qwen2.5:14b`. Wajib untuk `gemini`. |
-| `EMBED_PROVIDER`, `EMBED_MODEL` | Retrieval dense; default Ollama `nomic-embed-text`. Baru dipakai setelah dikalibrasi (`knowledge/README.md`); yang sudah dikalibrasi hanya `bge-m3` (`eval/retrieval_report.md`). |
+| `EMBED_PROVIDER`, `EMBED_MODEL` | Retrieval dense; default Ollama `nomic-embed-text`. Baru dipakai setelah dikalibrasi (`knowledge/README.md`); yang sudah dikalibrasi `bge-m3` dan `gemini-embedding-001` (`eval/retrieval_report.md`). |
 | `OLLAMA_URL` | Default `http://localhost:11434`. |
 | `GEMINI_API_KEY` | Hanya di ml-api, jangan di frontend. |
 | `LLM_TIMEOUT_S`, `CHAT_DEADLINE_S` | Default 4 dan 6,5. Node menyerah setelah 8 detik. |
@@ -114,5 +114,9 @@ $env:ML_API_KEY = "dev-key"; $env:LLM_PROVIDER = "ollama"; $env:EMBED_PROVIDER =
 ```
 
 Pemuatan pertama model bisa memakan puluhan detik dan melewati timeout 4 detik, jadi jawaban pertama ekstraktif. Muat dulu dengan `ollama run qwen2.5:14b "halo"`.
+
+### Gemini (deploy)
+
+Isi env di service `2m-ml-api` (nilai bawaan ada di `render.yaml`): `GEMINI_API_KEY` dari [Google AI Studio](https://aistudio.google.com/apikey), `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`, `EMBED_PROVIDER=gemini`, `EMBED_MODEL=gemini-embedding-001`, `LLM_RPM`, `LLM_RPD`. Kosongkan `LLM_PROVIDER` untuk mematikan LLM. Di free tier, isi permintaan dipakai Google dan bisa dibaca peninjau manusia; billing jangan diaktifkan (D3).
 
 Docker (dijalankan dari root repo): `docker build -f services/ml-api/Dockerfile -t 2m-ml-api .`

@@ -8,6 +8,10 @@
     "bge-m3": {
       "t_ret": 0.5683,
       "knowledge_version": "7646f202a04e"
+    },
+    "gemini-embedding-001": {
+      "t_ret": 0.7225,
+      "knowledge_version": "7646f202a04e"
     }
   }
 }
