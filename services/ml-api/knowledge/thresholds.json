@@ -1,0 +1,9 @@
+{
+  "t_oos": 0.6,
+  "models": {
+    "lexical": {
+      "t_ret": 0.1909,
+      "knowledge_version": "7646f202a04e"
+    }
+  }
+}

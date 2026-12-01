@@ -1,0 +1,25 @@
+{"question": "gimana caranya liat pesananku udah sampai mana?", "passage_ids": ["pesanan#cara-cek-status-pesanan", "pesanan#lacak-posisi-kurir"]}
+{"question": "status sedang disiapkan itu maksudnya apa", "passage_ids": ["pesanan#arti-status-pesanan"]}
+{"question": "kurirnya sekarang di mana ya, bisa dilacak?", "passage_ids": ["pesanan#lacak-posisi-kurir"]}
+{"question": "kira2 berapa menit lagi barangnya datang", "passage_ids": ["pesanan#lacak-posisi-kurir"]}
+{"question": "aku mau batalin orderan yang udah kubayar", "passage_ids": ["pesanan#pesanan-dibatalkan"]}
+{"question": "kenapa orderan saya tiba-tiba dibatalkan padahal belum bayar", "passage_ids": ["pesanan#pesanan-dibatalkan", "pembayaran#batas-waktu-pembayaran"]}
+{"question": "paket gagal dikirim, uangku balik nggak?", "passage_ids": ["pesanan#pesanan-gagal-diantar", "refund#kapan-dapat-refund"]}
+{"question": "barang yang dateng kurang satu, gimana tuh", "passage_ids": ["pesanan#barang-kurang-saat-disiapkan", "refund#kapan-dapat-refund"]}
+{"question": "bisa bayar pakai qris atau transfer bank?", "passage_ids": ["pembayaran#metode-pembayaran"]}
+{"question": "ada cod gak min", "passage_ids": ["pembayaran#metode-pembayaran"]}
+{"question": "berapa lama waktu buat bayar sebelum hangus", "passage_ids": ["pembayaran#batas-waktu-pembayaran"]}
+{"question": "kok totalnya berubah waktu ganti metode bayar", "passage_ids": ["pembayaran#biaya-pembayaran"]}
+{"question": "aku telat bayar tapi saldo udah kepotong", "passage_ids": ["pembayaran#sudah-bayar-tapi-pesanan-dibatalkan"]}
+{"question": "ongkos kirim dihitungnya gimana sih", "passage_ids": ["ongkir#cara-hitung-ongkir"]}
+{"question": "beli beras 25 kg ongkirnya nambah ga?", "passage_ids": ["ongkir#ongkir-pesanan-berat"]}
+{"question": "minimal order berapa rupiah?", "passage_ids": ["ongkir#minimal-belanja"]}
+{"question": "kenapa gak bisa masukin banyak galon ke keranjang", "passage_ids": ["ongkir#batas-jumlah-per-produk"]}
+{"question": "ada kode promo atau voucher diskon?", "passage_ids": ["ongkir#voucher"]}
+{"question": "duit refund dikirim ke mana, harus isi apa?", "passage_ids": ["refund#cara-menerima-refund"]}
+{"question": "mau ganti nomor rekening buat pengembalian dana", "passage_ids": ["refund#cara-menerima-refund"]}
+{"question": "gimana tau refundnya udah ditransfer", "passage_ids": ["refund#cek-bukti-refund"]}
+{"question": "alamat rumahku kejauhan, bisa diantar ga?", "passage_ids": ["layanan#area-pengantaran"]}
+{"question": "produk tulisannya habis, kapan ada lagi", "passage_ids": ["layanan#stok-produk"]}
+{"question": "bikin akun perlu email nggak", "passage_ids": ["layanan#daftar-dan-masuk-akun"]}
+{"question": "mau ngobrol sama admin toko langsung", "passage_ids": ["layanan#hubungi-admin"]}
