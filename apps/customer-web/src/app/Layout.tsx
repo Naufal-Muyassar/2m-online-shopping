@@ -5,6 +5,7 @@ import { useBranches, useCart, useChatThreads } from "../lib/queries";
 import { cn } from "../lib/utils";
 import { IconCart, IconChat, IconChevron, IconPin, IconReceipt, IconSearch, IconStore, IconUser } from "../components/Icons";
 import { PageSkeleton } from "../components/States";
+import { AssistantFab } from "../features/assistant/AssistantFab";
 
 function CartCount({ branchId, className }: { branchId: string; className?: string }) {
   const { data } = useCart(branchId);
@@ -42,6 +43,9 @@ export function Layout() {
   const urlBranchId = useMatch("/b/:branchId/*")?.params.branchId;
   const onCatalog = useMatch({ path: "/b/:branchId", end: true }) !== null;
   const inChatRoom = useMatch("/chat/:threadId") !== null;
+  const inAssistant = useMatch("/asisten") !== null;
+  // Hidden where the page's own primary button sits low on a phone screen (cart, checkout, payment).
+  const showFab = !/^\/(b\/[^/]+\/(cart|checkout|address)|mock-pay\/)/.test(pathname);
 
   // Pages outside /b/:branchId (orders, order detail) keep the Katalog and Keranjang tabs of the last visited branch.
   useEffect(() => {
@@ -50,7 +54,7 @@ export function Layout() {
   const branchId = urlBranchId ?? localStorage.getItem(LAST_BRANCH_KEY) ?? undefined;
   const branch = useBranches().data?.find((b) => b.id === branchId);
 
-  if (inChatRoom) return <Outlet />;
+  if (inChatRoom || inAssistant) return <Outlet />;
 
   const catalogTo = branchId ? `/b/${branchId}` : "/";
   const tabs: Tab[] = [{ key: "catalog", to: catalogTo, label: "Katalog", icon: <IconStore />, active: pathname === catalogTo || pathname.startsWith(`${catalogTo}/p/`) }];
@@ -123,9 +127,19 @@ export function Layout() {
         </div>
       </header>
 
-      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col pb-[calc(var(--nav-height)+1rem+env(safe-area-inset-bottom))] md:px-4 md:pb-8">
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-6xl flex-1 flex-col md:px-4",
+          // Room under the last row so the floating assistant button never covers it.
+          showFab
+            ? "pb-[calc(var(--nav-height)+5rem+env(safe-area-inset-bottom))] md:pb-24"
+            : "pb-[calc(var(--nav-height)+1rem+env(safe-area-inset-bottom))] md:pb-8",
+        )}
+      >
         <Outlet />
       </div>
+
+      {showFab && <AssistantFab />}
 
       <nav className="tab-bar md:hidden" aria-label="Navigasi utama">
         <div className="tab-bar-inner">
