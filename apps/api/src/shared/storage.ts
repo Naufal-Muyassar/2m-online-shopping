@@ -23,6 +23,11 @@ export const refundProofKeyFor = (refundId: string): string => `refunds/${refund
 export const isRefundProofKeyFor = (refundId: string, key: string): boolean =>
   new RegExp(`^refunds/${refundId}/[0-9a-f-]{36}\\.jpg$`).test(key);
 
+// Chat photos: one fresh key per upload under the thread, checked again when the message is sent.
+export const chatImageKeyFor = (threadId: string): string => `chat/${threadId}/${randomUUID()}.jpg`;
+export const isChatImageKeyFor = (threadId: string, key: string): boolean =>
+  new RegExp(`^chat/${threadId}/[0-9a-f-]{36}\\.jpg$`).test(key);
+
 // Catalogue photos: one fresh key per upload, so a served image never changes and can be cached for good.
 const CATALOG_PREFIX = "catalog/";
 const CATALOG_URL_PREFIX = "/api/v1/catalog-images/";
@@ -68,6 +73,17 @@ export async function getObject(key: string): Promise<StoredObject | null> {
 
 export function presignGet(key: string): Promise<string> {
   return getSignedUrl(s3, new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }), { expiresIn: URL_TTL_SEC });
+}
+
+// Chat rooms poll every few seconds. Signing with a date rounded down to the hour keeps the URL the same between polls,
+// so the browser caches the photo instead of downloading it again; the URL stays valid for one to two hours.
+const STABLE_WINDOW_MS = 60 * 60 * 1000;
+export function presignGetStable(key: string, now: number = Date.now()): Promise<string> {
+  const signingDate = new Date(Math.floor(now / STABLE_WINDOW_MS) * STABLE_WINDOW_MS);
+  return getSignedUrl(s3, new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }), {
+    expiresIn: (2 * STABLE_WINDOW_MS) / 1000,
+    signingDate,
+  });
 }
 
 export async function objectExists(key: string): Promise<boolean> {

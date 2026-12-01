@@ -866,6 +866,41 @@ function designSystem({ addBase, addComponents }) {
       backgroundColor: c("surface"),
       border: `1px solid ${c("border")}`,
     },
+    // A message with a photo: the photo fills the bubble edge to edge (4px inset), any text sits under it.
+    ".bubble-has-photo": {
+      display: "flex",
+      flexDirection: "column",
+      gap: "0.25rem",
+      width: "min(80%, 17rem)",
+      padding: "0.25rem",
+    },
+    ".bubble-has-photo > p": { padding: "0.25rem 0.625rem 0.3125rem" },
+    ".bubble-photo": { display: "block", overflow: "hidden", borderRadius: "0.75rem" },
+    ".bubble-photo img": {
+      display: "block",
+      width: "100%",
+      maxHeight: "20rem",
+      objectFit: "cover",
+      backgroundColor: c("muted"),
+    },
+    // The photo picked in the composer, before it is sent: a thumbnail with a round remove button on its corner.
+    ".photo-draft": { position: "relative", width: "4.5rem", height: "4.5rem", flexShrink: "0" },
+    ".photo-draft img": {
+      width: "100%",
+      height: "100%",
+      objectFit: "cover",
+      borderRadius: "var(--radius)",
+      border: `1px solid ${c("border")}`,
+    },
+    ".photo-draft .icon-btn": {
+      position: "absolute",
+      top: "-0.5rem",
+      right: "-0.5rem",
+      width: "2rem",
+      height: "2rem",
+      borderRadius: "9999px",
+      fontSize: "0.875rem",
+    },
     ".chat-day": {
       alignSelf: "center",
       margin: "0.5rem 0",
