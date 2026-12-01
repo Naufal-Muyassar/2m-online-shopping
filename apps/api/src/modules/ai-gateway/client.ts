@@ -27,6 +27,14 @@ const chatResponseSchema = z.object({
 });
 export type MlChatResponse = z.infer<typeof chatResponseSchema>;
 
+// Mirrors POST /v1/intent in contracts/ml-api.openapi.json.
+const intentScoreSchema = z.object({ intent: z.enum(ASSISTANT_INTENTS), confidence: z.number().min(0).max(1) });
+const intentResponseSchema = intentScoreSchema.extend({
+  alternatives: z.array(intentScoreSchema).max(2),
+  model_version: z.string(),
+});
+export type MlIntentResponse = z.infer<typeof intentResponseSchema>;
+
 const RETRY_DELAY_MS = 200;
 
 export const unavailable = () => new AppError(503, "AI_UNAVAILABLE", "Assistant is unavailable");
@@ -42,8 +50,8 @@ function errorForStatus(status: number): AppError {
 }
 
 // One retry, only for network errors and 5xx. A timeout is not retried: it would double the wait and the LLM cost.
-export async function mlChat(body: MlChatRequest): Promise<MlChatResponse> {
-  const url = new URL("/v1/chat", env.ML_API_URL);
+async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+  const url = new URL(path, env.ML_API_URL);
   for (let attempt = 1; ; attempt++) {
     const last = attempt === 2;
     let status: number;
@@ -65,7 +73,7 @@ export async function mlChat(body: MlChatRequest): Promise<MlChatResponse> {
       continue;
     }
     if (status === 200) {
-      const parsed = chatResponseSchema.safeParse(payload);
+      const parsed = schema.safeParse(payload);
       if (parsed.success) return parsed.data;
       logger.error("ml-api answered outside the contract");
       throw unavailable();
@@ -75,3 +83,8 @@ export async function mlChat(body: MlChatRequest): Promise<MlChatResponse> {
     await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
   }
 }
+
+export const mlChat = (body: MlChatRequest) => mlPost("/v1/chat", body, chatResponseSchema);
+
+// `text` must already be masked (mask.ts), like every message that leaves for ml-api.
+export const mlIntent = (text: string) => mlPost("/v1/intent", { text }, intentResponseSchema);

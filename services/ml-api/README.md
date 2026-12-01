@@ -38,9 +38,47 @@ Laporan lengkap, termasuk kandidat C (perlu Ollama dengan `nomic-embed-text`):
 
 Image Docker melatih model saat `docker build`, jadi tidak ada berkas model yang di-commit atau diunduh.
 
+## `POST /v1/intent`
+
+Request (header `X-Internal-Key` wajib; `text` 1–500 karakter, sudah disamarkan oleh Node):
+
+```json
+{ "text": "pesanan saya udah sampai mana ya" }
+```
+
+Respons 200 (angka dibulatkan):
+
+```json
+{
+  "intent": "cek_pesanan",
+  "confidence": 0.791,
+  "alternatives": [
+    { "intent": "komplain", "confidence": 0.116 },
+    { "intent": "info_umum", "confidence": 0.032 }
+  ],
+  "model_version": "intent-v1-a-45ada3d9"
+}
+```
+
+| Status | `error.code` | Kapan |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | `text` kosong, bukan string, atau ada field lain |
+| 401 | `UNAUTHENTICATED` | `X-Internal-Key` tidak ada atau salah |
+| 413 | `AI_INPUT_TOO_LONG` | `text` lebih dari 500 karakter, atau body melebihi batas |
+| 503 | `AI_UNAVAILABLE` | model tidak termuat (`/health` melaporkan `model_version: "none"`) |
+
+Bentuk error sama dengan Node: `{ "error": { "code", "message", "details?" } }`.
+
+Menguji dari Node (dari root repo; memakai `mlIntent` di `apps/api/src/modules/ai-gateway/client.ts`, menunggu sampai 90 dtk karena instance gratis bisa tertidur). Isi `ML_API_URL` dan `ML_API_KEY` di shell:
+
+```powershell
+pnpm --filter api ml:check "ongkir ke daerah saya berapa"
+```
+
 | Env | Arti |
 |---|---|
 | `ML_API_KEY` | Nilai header `X-Internal-Key` untuk `/v1`. Kosong berarti semua `/v1` ditolak. |
 | `ML_API_MAX_BODY_BYTES` | Batas ukuran body request (default 65536). |
+| `ML_API_MODEL_DIR` | Folder berisi `intent.joblib` dan `intent_meta.json` (default `models/`). Hanya isi dari `app.train`: memuat joblib menjalankan kode di dalamnya. |
 
 Docker (dijalankan dari root repo): `docker build -f services/ml-api/Dockerfile -t 2m-ml-api .`

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -13,9 +15,9 @@ class Echo(BaseModel):
 
 
 def make_client(key: str = KEY, max_body_bytes: int = 200) -> TestClient:
-    app = create_app(Settings(internal_key=key, max_body_bytes=max_body_bytes))
+    app = create_app(Settings(internal_key=key, max_body_bytes=max_body_bytes, model_dir=Path("no-model-here")))
 
-    # Stand-ins for the /v1 routes that arrive in WP-13 and later.
+    # Stand-ins that exercise the guards without depending on a real route.
     @app.post("/v1/echo")
     def echo(body: Echo) -> Echo:
         return body
