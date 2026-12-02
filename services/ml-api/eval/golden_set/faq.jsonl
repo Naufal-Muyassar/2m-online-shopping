@@ -7,7 +7,7 @@
 {"question": "paket gagal dikirim, uangku balik nggak?", "passage_ids": ["pesanan#pesanan-gagal-diantar", "refund#kapan-dapat-refund"]}
 {"question": "barang yang dateng kurang satu, gimana tuh", "passage_ids": ["pesanan#barang-kurang-saat-disiapkan", "refund#kapan-dapat-refund"]}
 {"question": "bisa bayar pakai qris atau transfer bank?", "passage_ids": ["pembayaran#metode-pembayaran"]}
-{"question": "ada cod gak min", "passage_ids": ["pembayaran#metode-pembayaran"]}
+{"question": "ada cod gak min", "passage_ids": ["pembayaran#bayar-di-tempat-cod", "pembayaran#metode-pembayaran"]}
 {"question": "berapa lama waktu buat bayar sebelum hangus", "passage_ids": ["pembayaran#batas-waktu-pembayaran"]}
 {"question": "kok totalnya berubah waktu ganti metode bayar", "passage_ids": ["pembayaran#biaya-pembayaran"]}
 {"question": "aku telat bayar tapi saldo udah kepotong", "passage_ids": ["pembayaran#sudah-bayar-tapi-pesanan-dibatalkan"]}
@@ -30,3 +30,5 @@
 {"question": "barang yang dikirim beda sama yang aku pesan, gimana?", "passage_ids": ["refund#retur-barang"]}
 {"question": "komplain barang rusak paling lama kapan?", "passage_ids": ["refund#batas-waktu-retur"]}
 {"question": "udah 3 hari baru sadar telurnya pecah, masih bisa dikembalikan?", "passage_ids": ["refund#batas-waktu-retur", "refund#retur-barang"]}
+{"question": "bisa bayar pas barangnya nyampe aja nggak?", "passage_ids": ["pembayaran#bayar-di-tempat-cod", "pembayaran#metode-pembayaran"]}
+{"question": "kurirnya terima uang cash ga kak", "passage_ids": ["pembayaran#bayar-di-tempat-cod"]}

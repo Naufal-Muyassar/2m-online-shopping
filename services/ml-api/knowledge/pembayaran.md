@@ -4,7 +4,11 @@
 
 Pembayaran bisa memakai QRIS, virtual account (BCA, BNI, BRI, Mandiri), atau e-wallet. Metode dipilih di halaman checkout sebelum menekan Bayar.
 
-Belum ada pilihan bayar di tempat (COD), jadi pembayaran selalu dilakukan di aplikasi sebelum pesanan diproses. Transfer bank dilakukan lewat nomor virtual account yang muncul setelah menekan Bayar.
+Pembayaran selalu dilakukan di aplikasi sebelum pesanan diproses; 2M tidak menerima COD. Transfer bank dilakukan lewat nomor virtual account yang muncul setelah menekan Bayar.
+
+## Bayar di tempat (COD)
+
+2M tidak menerima COD (cash on delivery, bayar di tempat), jadi tidak bisa bayar tunai ke kurir saat barang sampai. Semua pesanan dibayar dulu di aplikasi lewat QRIS, virtual account, atau e-wallet, baru kemudian diproses dan diantar.
 
 ## Batas waktu pembayaran
 
