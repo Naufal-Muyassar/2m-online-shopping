@@ -23,6 +23,16 @@ dependencies = [
 dev = [
   "pytest>=8,<10",
 ]
+# Answer-quality evaluation (eval/collect.py, ragas_eval.py, deepeval_eval.py). Never installed in the
+# Docker image: it pulls langchain and friends, far past the 512 MB budget. Use its own venv, eval/.venv.
+eval = [
+  "ragas>=0.4.4,<0.5",
+  "deepeval>=4.3,<5",
+  "ollama>=0.6,<1",
+  "openai>=2",
+  # Ragas needs it for the test-set generator but does not declare it.
+  "rapidfuzz>=3,<4",
+]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

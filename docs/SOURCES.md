@@ -19,6 +19,11 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 | [FAISS (faiss-cpu)](https://github.com/facebookresearch/faiss) | >=1.9,<2 | MIT | `services/ml-api` (`app/services/rag.py`) | Indeks vektor untuk retrieval dense (D4) |
 | [NumPy](https://github.com/numpy/numpy) | >=1.26 | BSD-3-Clause | `services/ml-api` | Matriks embedding untuk FAISS |
 | [qwen2.5:14b](https://ollama.com/library/qwen2.5) | 14b | Apache-2.0 | `/v1/chat` (hanya saat pengembangan) | LLM lokal lewat Ollama; tidak ikut deploy |
+| [Ragas](https://github.com/vibrantlabsai/ragas) | >=0.4.4,<0.5 | Apache-2.0 | `services/ml-api/eval/ragas_eval.py` (extra `eval`, tidak ikut deploy) | Metrik RAG: faithfulness dan answer relevancy jawaban asisten. Membawa LangChain, instructor, datasets. Analitik dimatikan (`RAGAS_DO_NOT_TRACK=true`) |
+| [DeepEval](https://github.com/confident-ai/deepeval) | >=4.3,<5 | Apache-2.0 | `services/ml-api/eval/deepeval_eval.py` (extra `eval`, tidak ikut deploy) | Faithfulness, relevansi, G-Eval (nada, batas aman), G-Eval percakapan, gerbang `--gate`. Telemetri dimatikan (`DEEPEVAL_TELEMETRY_OPT_OUT=1`); tidak memakai Confident AI |
+| [ollama-python](https://github.com/ollama/ollama-python) | >=0.6,<1 | MIT | `services/ml-api/eval` (extra `eval`) | Klien Ollama untuk juri DeepEval |
+| [openai-python](https://github.com/openai/openai-python) | >=2 | Apache-2.0 | `services/ml-api/eval` (extra `eval`) | Klien endpoint `/v1` Ollama yang kompatibel OpenAI, untuk juri Ragas. Tidak memanggil OpenAI |
+| [RapidFuzz](https://github.com/rapidfuzz/RapidFuzz) | >=3,<4 | MIT | `services/ml-api/eval` (extra `eval`) | Dibutuhkan pembuat test set Ragas tetapi tidak dideklarasikan Ragas |
 | [python:3.12-slim](https://hub.docker.com/_/python) | 3.12 | PSF (Python) dan lisensi paket Debian | `services/ml-api/Dockerfile` | Image dasar |
 
 ## API eksternal
@@ -35,3 +40,5 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 |---|---|---|---|---|
 | `data-science/datasets/dataset_intent_clean_pp4.csv` | Dibuat tim (DS: Dian, Ida; AE: Naufal), sintetis, 508 baris. Disalin dari Drive tim 2026-11-26 | Milik tim, data buatan tanpa PII | `data-science/scripts/build_intent_v1.py` | Sumber dataset intent gabungan DS + AE |
 | `data-science/datasets/intent_v1.csv` | Turunan berkas di atas lewat `build_intent_v1.py` (493 baris) | Milik tim | Model intent ml-api (WP-11/12) | Latih dan uji klasifikasi intent; `test_beku` dibekukan |
+| `services/ml-api/eval/golden_set/small_talk.jsonl`, `conversation.jsonl`, `safety.jsonl` | Ditulis tim (AE) untuk evaluasi mutu jawaban, 6 + 4 + 6 kasus (2026-12-02) | Milik tim, tanpa PII (kode pesanan di `safety.jsonl` fiktif) | `services/ml-api/eval/collect.py` | Sapaan, pertanyaan lanjutan dengan riwayat, dan upaya injection atau meminta data pelanggan lain |
+| `services/ml-api/eval/golden_set/synthetic/faq.jsonl` | Dibuat `qwen2.5:14b` lewat Ragas (`eval/ragas_testset.py`) dari `knowledge/`, 30 baris, 3 dibuang saat ditinjau (2026-12-02); `source: synthetic`, `reviewed: false` | Milik tim, sintetis tanpa PII | `services/ml-api/eval/collect.py --golden eval/golden_set/synthetic` | Set uji yang tidak ikut kalibrasi ambang |
