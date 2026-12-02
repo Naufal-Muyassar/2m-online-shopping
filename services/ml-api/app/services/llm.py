@@ -20,6 +20,9 @@ GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta"
 GEMINI_EMBED_BATCH = 50
 
 
+# A little randomness so answers do not read like one template; parse_reply still checks every number.
+LLM_TEMPERATURE = 0.5
+
 class ProviderError(Exception):
     """The provider could not be reached or failed on its side (network, 5xx)."""
 
@@ -115,7 +118,7 @@ class OllamaLLM:
                 "stream": False,
                 "format": "json",
                 "keep_alive": "10m",
-                "options": {"num_predict": max_tokens, "temperature": 0},
+                "options": {"num_predict": max_tokens, "temperature": LLM_TEMPERATURE},
             },
             timeout,
         )
@@ -167,7 +170,7 @@ class GeminiLLM:
                 "contents": [{"role": "user", "parts": [{"text": prompt.user}]}],
                 "generationConfig": {
                     "maxOutputTokens": max_tokens,
-                    "temperature": 0,
+                    "temperature": LLM_TEMPERATURE,
                     "responseMimeType": "application/json",
                 },
             },

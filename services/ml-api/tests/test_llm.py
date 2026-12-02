@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings
 from app.main import create_app
-from app.services.chat import PROMPT_VERSION, REFUSAL, parse_reply
+from app.services.chat import PROMPT_VERSION, REFUSALS, parse_reply
 from app.services.llm import (
     FakeEmbedder,
     FakeLLM,
@@ -149,14 +149,15 @@ def test_the_prompt_gets_masked_text_without_ids_or_tags():
 
 def test_refusals_never_reach_the_llm():
     client, llm, _ = make()
-    assert ask(client, "zzzz qqqq xxxx")["answer"] == REFUSAL
+    assert ask(client, "zzzz qqqq xxxx")["answer"] in REFUSALS
     assert llm.calls == 0
 
 
 def test_the_llm_can_say_it_cannot_answer():
     client, llm, _ = make(FakeLLM([reply("", [], False), reply("", [], False)]))
     body = ask(client)
-    assert (body["answer"], body["intent"], body["sources"]) == (REFUSAL, "di_luar_konteks", [])
+    assert body["answer"] in REFUSALS
+    assert (body["intent"], body["sources"]) == ("di_luar_konteks", [])
     assert body["fallback_used"] is False
     assert body["usage"]["input_tokens"] == 10
     ask(client)
@@ -355,8 +356,19 @@ def test_dense_retrieval_is_used_once_ready_and_falls_back_to_lexical(tmp_path, 
 
 
 def test_dense_has_its_own_threshold(tmp_path):
+    knowledge = dense_knowledge(tmp_path, t_ret=1.01)
+    data = json.loads((knowledge / "thresholds.json").read_text(encoding="utf-8"))
+    data["models"]["lexical"]["t_ret"] = 1.01
+    (knowledge / "thresholds.json").write_text(json.dumps(data), encoding="utf-8")
+    _, client, _ = dense_app(knowledge)
+    assert ask(client)["answer"] in REFUSALS
+
+
+def test_lexical_rescues_a_question_the_embedding_scores_too_low(tmp_path):
+    # Stands in for a typo: the embedding misses it, character n-grams still find the passage.
     _, client, _ = dense_app(dense_knowledge(tmp_path, t_ret=1.01))
-    assert ask(client)["answer"] == REFUSAL
+    body = ask(client)
+    assert_extractive(body)
 
 
 def test_dense_respects_the_branch(tmp_path):

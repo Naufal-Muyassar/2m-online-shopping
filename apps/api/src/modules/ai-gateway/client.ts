@@ -86,5 +86,19 @@ async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Pro
 
 export const mlChat = (body: MlChatRequest) => mlPost("/v1/chat", body, chatResponseSchema);
 
+// Render's free plan puts ml-api to sleep when idle, and waking it takes longer than ML_API_TIMEOUT_MS.
+// Opening the assistant wakes it while the customer is still typing. /health never calls the LLM.
+const WARMUP_EVERY_MS = 5 * 60_000;
+const WARMUP_TIMEOUT_MS = 90_000;
+let lastWarmup = 0;
+
+export function mlWarmup(): void {
+  if (!mlConfigured() || Date.now() - lastWarmup < WARMUP_EVERY_MS) return;
+  lastWarmup = Date.now();
+  fetch(new URL("/health", env.ML_API_URL), { signal: AbortSignal.timeout(WARMUP_TIMEOUT_MS) }).catch(() => {
+    lastWarmup = 0;
+  });
+}
+
 // `text` must already be masked (mask.ts), like every message that leaves for ml-api.
 export const mlIntent = (text: string) => mlPost("/v1/intent", { text }, intentResponseSchema);

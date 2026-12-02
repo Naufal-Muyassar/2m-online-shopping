@@ -9,7 +9,7 @@ import {
 import { env } from "../../config/env";
 import { withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
-import { mlChat, mlConfigured, unavailable, type MlChatResponse } from "./client";
+import { mlChat, mlConfigured, mlWarmup, unavailable, type MlChatResponse } from "./client";
 import { maskPii } from "./mask";
 import * as repo from "./repo";
 
@@ -68,6 +68,8 @@ export async function ask(userId: string, req: AssistantAskRequest): Promise<Ass
 }
 
 export async function history(userId: string, query: AssistantHistoryQuery): Promise<AssistantHistoryResponse> {
+  // The assistant page loads its history first, so this is where a sleeping ml-api gets woken.
+  if (!query.cursor) mlWarmup();
   const rows = await repo.history(userId, query.limit + 1, query.cursor);
   const page = rows.slice(0, query.limit);
   return {

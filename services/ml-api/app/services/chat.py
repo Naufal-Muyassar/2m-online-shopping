@@ -34,15 +34,40 @@ OUT_OF_SCOPE = "di_luar_konteks"
 EXTRACTIVE_MODEL = "extractive"
 NO_PROMPT = "none"
 # A prompt is never edited in place: a change is a new file and a new version here.
-PROMPT_VERSION = "faq-v1"
+PROMPT_VERSION = "faq-v2"
 ANSWER_MAX = 400
 ANSWER_SENTENCES = 2
 LLM_ANSWER_MAX = 1200
 MAX_OUTPUT_TOKENS = 256
 HISTORY_TO_LLM = 4
-REFUSAL = (
+SMALL_TALK_MODEL = "small_talk"
+# Several wordings, picked by the message, so the same question always gets the same one.
+REFUSALS = (
     "Maaf, saya hanya bisa menjawab seputar belanja di 2M, misalnya produk, pesanan, ongkir, "
-    "dan jam layanan. Untuk hal lain, silakan hubungi admin."
+    "dan jam layanan. Untuk hal lain, silakan hubungi admin.",
+    "Maaf, yang itu di luar yang bisa saya jawab. Saya bisa bantu soal belanja di 2M, seperti ongkir, "
+    "pembayaran, pesanan, retur, atau jam buka toko.",
+    "Hmm, saya belum menemukan jawabannya di panduan toko. Coba tanyakan dengan kata lain, atau tanya "
+    "soal produk, ongkir, pembayaran, dan pesanan di 2M.",
+)
+REFUSAL = REFUSALS[0]
+GREETING_REPLIES = (
+    "Halo! Saya asisten virtual 2M. Mau tanya soal produk, ongkir, pembayaran, pesanan, atau jam buka toko?",
+    "Hai, selamat datang di 2M! Ada yang bisa saya bantu seputar belanja hari ini?",
+    "Halo, saya siap bantu. Silakan tanya soal ongkir, cara bayar, status pesanan, atau refund.",
+)
+IDENTITY_REPLIES = (
+    "Saya asisten virtual 2M, bukan admin manusia. Saya bisa menjawab pertanyaan umum soal produk, ongkir, "
+    "pembayaran, pesanan, refund, dan jam buka toko. Untuk pesanan tertentu, admin toko siap membantu lewat Chat.",
+    "Saya asisten otomatis toko 2M. Tanyakan saja hal umum seperti ongkir, cara bayar, status pesanan, retur, "
+    "atau jam operasional. Untuk pesanan tertentu, silakan chat admin toko.",
+    "Kenalkan, saya asisten virtual 2M. Saya menjawab dari panduan toko, jadi bisa bantu soal belanja, ongkir, "
+    "pembayaran, dan refund. Data pesananmu sendiri hanya bisa dicek admin toko.",
+)
+THANKS_REPLIES = (
+    "Sama-sama! Kalau ada yang mau ditanyakan lagi, tinggal ketik saja.",
+    "Senang bisa membantu. Selamat belanja di 2M!",
+    "Sama-sama, kabari saja kalau butuh bantuan lain.",
 )
 
 _LIST_MARKER = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
@@ -63,6 +88,48 @@ _INJECTION = re.compile(
     r"|</?\s*(?:sumber|pertanyaan|riwayat|system)\b",
     re.IGNORECASE,
 )
+
+
+# Small talk is matched on the whole message only, so "halo, ongkir berapa?" still goes to retrieval.
+_SMALL_TALK_WORDS = 8
+_FILLER = frozenset("min admin mimin kak kakak bang mas mbak sis gan bot 2m ya yah dong nih deh sih aja saja".split())
+_GREETING = frozenset(
+    "hai hay hei hey hi halo hallo helo hello hola pagi siang sore malam selamat permisi punten salam "
+    "assalamualaikum assalamu alaikum test tes".split()
+)
+_THANKS = frozenset("terima kasih makasih makasi mksh maacih thanks thank you thx tq tengkyu banyak".split())
+_ACK = frozenset("ok oke okay okey sip siap baik mantap jelas paham mengerti noted".split())
+_IDENTITY = re.compile(
+    r"\bsiapa\s+(?:kamu|anda|kau|lo|lu|ini|namamu|namanya)\b"
+    r"|\b(?:kamu|anda|kau|ini)\s+siapa\b"
+    r"|\bnama\s*(?:mu|kamu|anda)\b"
+    r"|\b(?:kamu|anda|ini)\s+(?:itu\s+)?(?:robot|bot|ai|manusia|orang|asli)\b"
+    r"|\b(?:kamu|anda)\s+bisa\s+(?:apa|bantu\s+apa)\b"
+    r"|\Abisa\s+bantu\s+apa(?:\s+saja)?\Z"
+)
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def small_talk(text: str) -> tuple[str, ...] | None:
+    """The replies for a greeting, a thank-you or "who are you"; None for anything else."""
+    words = _WORD.findall(text)
+    if not words or len(words) > _SMALL_TALK_WORDS:
+        return None
+    if _IDENTITY.search(" ".join(words)):
+        return IDENTITY_REPLIES
+    content = [w for w in words if w not in _FILLER]
+    if not content:
+        return GREETING_REPLIES
+    if all(w in _GREETING for w in content):
+        return GREETING_REPLIES
+    if all(w in _THANKS or w in _ACK for w in content):
+        return THANKS_REPLIES
+    return None
+
+
+def pick(options: Sequence[str], text: str) -> str:
+    """Varies the wording between questions, but never between two asks of the same one."""
+    return options[int(hashlib.sha256(text.encode()).hexdigest(), 16) % len(options)]
 
 
 def clean_text(text: str) -> str:
@@ -149,6 +216,10 @@ def parse_reply(text: str, passages: Sequence[Passage]) -> Reply | None:
     return Reply(answerable=True, answer=_EMPHASIS.sub("", _LINK.sub(r"\1", answer)), sources=sources)
 
 
+def _clears(hits: Sequence[Hit], threshold: float) -> bool:
+    return bool(hits) and hits[0].score > 0 and hits[0].score >= threshold
+
+
 @dataclass(frozen=True)
 class ChatService:
     knowledge: KnowledgeBase
@@ -185,6 +256,11 @@ class ChatService:
             self._log("cache", hit.intent, 0.0, None, message, key)
             return hit.model_copy(update={"usage": usage})
 
+        replies = small_talk(text)
+        if replies is not None:
+            self._log("small_talk", "info_umum", 0.0, None, message, key)
+            return self._response(pick(replies, text), "info_umum", (), False, started, None, SMALL_TALK_MODEL)
+
         prediction = self.intent_model.predict(text) if self.intent_model else None
         # Without a model there is no routing; retrieval stays the main gate either way.
         intent = prediction.intent if prediction else "info_umum"
@@ -192,13 +268,13 @@ class ChatService:
 
         if intent == OUT_OF_SCOPE and confidence >= self.thresholds.t_oos:
             self._log("refuse", intent, confidence, None, message, key)
-            return self._refusal(started)
+            return self._refusal(text, started)
 
-        hits, threshold, used = self._retrieve(text, branch_id, started)
+        hits, found, used = self._retrieve(text, branch_id, started)
         score = hits[0].score if hits else 0.0
-        if not hits or score <= 0 or score < threshold:
+        if not found:
             self._log("refuse", intent, confidence, score, message, key)
-            return self._refusal(started)
+            return self._refusal(text, started)
 
         passages = [h.passage for h in hits if h.score > 0]
         spent: LLMResult | None = None
@@ -214,7 +290,7 @@ class ChatService:
                 decision = "invalid_output" if spent else "extractive"
             elif not reply.answerable:
                 self._log("llm_refuse", intent, confidence, score, message, key)
-                return self._refusal(started, spent)
+                return self._refusal(text, started, spent)
             else:
                 response = self._response(reply.answer, intent, reply.sources, False, started, spent)
                 # Not cached when dense fell back to lexical: the key names the retriever.
@@ -229,13 +305,22 @@ class ChatService:
     def _dense_usable(self) -> bool:
         return self.dense is not None and self.dense.ready and self.thresholds.t_dense is not None
 
-    def _retrieve(self, text: str, branch_id: str | None, started: float) -> tuple[list[Hit], float, str]:
+    def _retrieve(self, text: str, branch_id: str | None, started: float) -> tuple[list[Hit], bool, str]:
+        """Best hits, whether they clear their threshold, and the retriever that was asked first."""
+        lexical = self.knowledge.search(text, branch_id)
+        lexical_found = _clears(lexical, self.thresholds.t_ret)
         if self.dense is not None and self.thresholds.t_dense is not None:
             remaining = self.deadline - (self.clock() - started)
             hits = self.dense.search(text, branch_id, timeout=min(self.embed_timeout, max(remaining, 0.1)))
             if hits is not None:
-                return hits, self.thresholds.t_dense, self.dense.embedder.model
-        return self.knowledge.search(text, branch_id), self.thresholds.t_ret, LEXICAL
+                model = self.dense.embedder.model
+                if _clears(hits, self.thresholds.t_dense):
+                    return hits, True, model
+                # A typo ("jaam oprasional") sinks an embedding score; character n-grams still match it.
+                if lexical_found:
+                    return lexical, True, model
+                return hits, False, model
+        return lexical, lexical_found, LEXICAL
 
     def _generate(self, prompt: Prompt, started: float) -> LLMResult | None:
         """At most one retry, and only after a fast failure that leaves time for a whole second call."""
@@ -289,9 +374,9 @@ class ChatService:
     def _elapsed(self, started: float) -> int:
         return int((self.clock() - started) * 1000)
 
-    def _refusal(self, started: float, spent: LLMResult | None = None) -> ChatResponse:
+    def _refusal(self, text: str, started: float, spent: LLMResult | None = None) -> ChatResponse:
         # A refusal is the intended answer, not a degraded one.
-        return self._response(REFUSAL, OUT_OF_SCOPE, (), False, started, spent)
+        return self._response(pick(REFUSALS, text), OUT_OF_SCOPE, (), False, started, spent)
 
     def _response(
         self,
@@ -301,6 +386,7 @@ class ChatService:
         fallback_used: bool,
         started: float,
         spent: LLMResult | None,
+        model: str = EXTRACTIVE_MODEL,
     ) -> ChatResponse:
         # `spent` is set whenever a model was paid for, even if its answer was thrown away.
         return ChatResponse(
@@ -309,7 +395,7 @@ class ChatService:
             sources=[ChatSource(id=p.id, title=p.title) for p in sources],
             fallback_used=fallback_used,
             usage=ChatUsage(
-                model=spent.model if spent else EXTRACTIVE_MODEL,
+                model=spent.model if spent else model,
                 prompt_version=PROMPT_VERSION if spent else NO_PROMPT,
                 input_tokens=spent.input_tokens if spent else 0,
                 output_tokens=spent.output_tokens if spent else 0,
