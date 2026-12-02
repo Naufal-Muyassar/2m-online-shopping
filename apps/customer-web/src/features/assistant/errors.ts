@@ -28,8 +28,9 @@ export function assistantFailureMessage(err: unknown): string {
   return errorMessage(err);
 }
 
-/** A refusal: ml-api found nothing in the FAQ to answer from, so the answer carries no source. */
-export const isNoAnswer = (res: Pick<AssistantAskResponse, "sources">) => res.sources.length === 0;
+/** A refusal: ml-api found nothing in the FAQ to answer from. A greeting also has no source, but is not one. */
+export const isNoAnswer = (res: Pick<AssistantAskResponse, "sources" | "intent">) =>
+  res.intent === "di_luar_konteks" && res.sources.length === 0;
 
 export const NO_ANSWER_MESSAGE = "Asisten belum menemukan jawabannya di FAQ toko. Tanyakan langsung ke admin toko.";
 

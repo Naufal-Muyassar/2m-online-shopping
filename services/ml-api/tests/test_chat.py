@@ -10,7 +10,15 @@ from fastapi.testclient import TestClient
 from app.core.config import Settings
 from app.main import create_app
 from app.schemas.intent import IntentResponse
-from app.services.chat import ANSWER_MAX, REFUSAL, extract_answer
+from app.services.chat import (
+    ANSWER_MAX,
+    GREETING_REPLIES,
+    IDENTITY_REPLIES,
+    REFUSALS,
+    THANKS_REPLIES,
+    extract_answer,
+    pick,
+)
 from app.services.rag import DEFAULT_T_RET, Thresholds, build_knowledge_base, load_thresholds
 from eval import run_eval
 
@@ -53,7 +61,7 @@ def ask(client: TestClient, message: str = "ongkir dihitung bagaimana", **extra)
 
 
 def assert_refusal(body: dict):
-    assert body["answer"] == REFUSAL
+    assert body["answer"] in REFUSALS
     assert body["sources"] == []
     assert body["intent"] == "di_luar_konteks"
     assert body["fallback_used"] is False
@@ -257,3 +265,33 @@ def test_calibration_writes_a_threshold_the_service_loads(tmp_path):
 
 def test_calibration_needs_both_golden_files(tmp_path):
     assert run_eval.main(["--calibrate", "--golden", str(tmp_path)]) == 2
+
+
+@pytest.mark.parametrize(
+    ("message", "replies"),
+    [
+        ("Halo min!", GREETING_REPLIES),
+        ("selamat malam kak", GREETING_REPLIES),
+        ("siapa anda?", IDENTITY_REPLIES),
+        ("kamu bisa bantu apa", IDENTITY_REPLIES),
+        ("makasih ya min", THANKS_REPLIES),
+        ("ok sip", THANKS_REPLIES),
+    ],
+)
+def test_small_talk_gets_a_friendly_reply_without_the_intent_model(message, replies):
+    intent = FakeIntent("di_luar_konteks", 0.99)
+    body = ask(make_client(intent=intent), message).json()
+    assert body["answer"] in replies
+    assert (body["intent"], body["sources"], body["fallback_used"]) == ("info_umum", [], False)
+    assert body["usage"]["model"] == "small_talk"
+    assert intent.seen == []
+
+
+def test_a_question_after_a_greeting_is_not_small_talk(client):
+    body = ask(client, "halo min, ongkir dihitung bagaimana?").json()
+    assert body["sources"][0]["id"] == "ongkir#cara-menghitung-ongkir"
+
+
+def test_wording_varies_between_messages_but_not_for_the_same_one():
+    assert pick(REFUSALS, "abc") == pick(REFUSALS, "abc")
+    assert len({pick(REFUSALS, f"pertanyaan {i}") for i in range(30)}) == len(REFUSALS)

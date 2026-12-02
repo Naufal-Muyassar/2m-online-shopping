@@ -42,9 +42,10 @@ describe("assistant failures", () => {
     expect(assistantFailureMessage(new AxiosError("Network Error", "ERR_NETWORK"))).toBe(messages[0]);
   });
 
-  it("reads an answer without sources as no answer", () => {
-    expect(isNoAnswer({ sources: [] })).toBe(true);
-    expect(isNoAnswer({ sources: [{ id: "ongkir", title: "Ongkos kirim" }] })).toBe(false);
+  it("reads a refusal without sources as no answer, but not a greeting", () => {
+    expect(isNoAnswer({ intent: "di_luar_konteks", sources: [] })).toBe(true);
+    expect(isNoAnswer({ intent: "info_umum", sources: [] })).toBe(false);
+    expect(isNoAnswer({ intent: "tanya_ongkir", sources: [{ id: "ongkir", title: "Ongkos kirim" }] })).toBe(false);
   });
 
   it("stops an over-long question before it is sent", () => {

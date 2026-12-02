@@ -16,6 +16,7 @@ type AskBody = AssistantAskResponse & { error: { code: string; details?: { scope
 type Reply = { status: number; body?: unknown; delayMs?: number };
 let replies: Reply[] = [];
 let calls: { key: string | undefined; body: Record<string, unknown> }[] = [];
+let healthChecks = 0;
 
 const answer = {
   answer: "Ongkir dihitung dari jarak.",
@@ -39,6 +40,11 @@ const listen = (server: Server) =>
 
 beforeAll(async () => {
   ml = createServer((req, res) => {
+    if (req.method === "GET" && req.url === "/health") {
+      healthChecks++;
+      res.writeHead(200, { "Content-Type": "application/json" }).end('{"status":"ok"}');
+      return;
+    }
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
@@ -235,6 +241,15 @@ describe("daily limits", () => {
 });
 
 describe("history", () => {
+  it("wakes ml-api when the assistant opens, at most once every few minutes", async () => {
+    const before = healthChecks;
+    await history();
+    await history();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(healthChecks).toBe(before + 1);
+    expect(calls).toHaveLength(0);
+  });
+
   it("pages the caller's answered questions, newest first", async () => {
     await ask("satu");
     await ask("dua");
