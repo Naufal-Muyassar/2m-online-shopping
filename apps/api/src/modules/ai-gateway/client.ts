@@ -52,6 +52,8 @@ function errorForStatus(status: number): AppError {
 // One retry, only for network errors and 5xx. A timeout is not retried: it would double the wait and the LLM cost.
 async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
   const url = new URL(path, env.ML_API_URL);
+  // A sleeping instance needs far longer than ML_API_TIMEOUT_MS to boot; wait for that here, not in the call.
+  if (asleep()) await wake();
   for (let attempt = 1; ; attempt++) {
     const last = attempt === 2;
     let status: number;
@@ -64,6 +66,7 @@ async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Pro
         signal: AbortSignal.timeout(env.ML_API_TIMEOUT_MS),
       });
       status = res.status;
+      lastContact = Date.now();
       payload = res.ok ? await res.json() : await res.text();
     } catch (err) {
       if (err instanceof Error && err.name === "TimeoutError") throw timedOut();
@@ -86,18 +89,38 @@ async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Pro
 
 export const mlChat = (body: MlChatRequest) => mlPost("/v1/chat", body, chatResponseSchema);
 
-// Render's free plan puts ml-api to sleep when idle, and waking it takes longer than ML_API_TIMEOUT_MS.
-// Opening the assistant wakes it while the customer is still typing. /health never calls the LLM.
-const WARMUP_EVERY_MS = 5 * 60_000;
-const WARMUP_TIMEOUT_MS = 90_000;
-let lastWarmup = 0;
+// Render's free plan puts ml-api to sleep after 15 idle minutes, and booting it takes far longer than
+// ML_API_TIMEOUT_MS. Before a call to an instance that may be asleep, /health (which never calls the LLM)
+// is awaited first, so the question waits for the boot instead of timing out. Opening the assistant starts
+// the same wake-up early, while the customer is still typing. One wake-up at a time is shared by every caller.
+const IDLE_SLEEP_MS = 10 * 60_000;
+const WAKE_TIMEOUT_MS = 60_000;
+let lastContact = 0;
+let waking: Promise<void> | undefined;
+
+const asleep = () => Date.now() - lastContact > IDLE_SLEEP_MS;
+
+function wake(): Promise<void> {
+  waking ??= fetch(new URL("/health", env.ML_API_URL), { signal: AbortSignal.timeout(WAKE_TIMEOUT_MS) })
+    .then(() => {
+      lastContact = Date.now();
+    })
+    .catch(() => {
+      logger.warn("ml-api did not wake up");
+    })
+    .finally(() => {
+      waking = undefined;
+    });
+  return waking;
+}
 
 export function mlWarmup(): void {
-  if (!mlConfigured() || Date.now() - lastWarmup < WARMUP_EVERY_MS) return;
-  lastWarmup = Date.now();
-  fetch(new URL("/health", env.ML_API_URL), { signal: AbortSignal.timeout(WARMUP_TIMEOUT_MS) }).catch(() => {
-    lastWarmup = 0;
-  });
+  if (mlConfigured() && asleep()) void wake();
+}
+
+/** Tests only: makes the next call treat ml-api as asleep again. */
+export function forgetMlContact(): void {
+  lastContact = 0;
 }
 
 // `text` must already be masked (mask.ts), like every message that leaves for ml-api.

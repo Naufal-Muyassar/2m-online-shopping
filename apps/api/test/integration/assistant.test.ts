@@ -9,6 +9,7 @@ import { createFixture, type Fixture } from "../../src/modules/orders/test-fixtu
 import { pool } from "../../src/shared/db";
 import { closeRedis } from "../../src/shared/redis";
 import { maskPii } from "../../src/modules/ai-gateway/mask";
+import { forgetMlContact } from "../../src/modules/ai-gateway/client";
 
 type AskBody = AssistantAskResponse & { error: { code: string; details?: { scope?: string } } };
 
@@ -17,6 +18,13 @@ type Reply = { status: number; body?: unknown; delayMs?: number };
 let replies: Reply[] = [];
 let calls: { key: string | undefined; body: Record<string, unknown> }[] = [];
 let healthChecks = 0;
+// A Render instance booting from sleep: the first request starts the boot, and every request waits for it.
+let bootMs = 0;
+let bootEnds = 0;
+const booting = () => {
+  if (bootMs > 0 && bootEnds === 0) bootEnds = Date.now() + bootMs;
+  return Math.max(0, bootEnds - Date.now());
+};
 
 const answer = {
   answer: "Ongkir dihitung dari jarak.",
@@ -42,7 +50,7 @@ beforeAll(async () => {
   ml = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/health") {
       healthChecks++;
-      res.writeHead(200, { "Content-Type": "application/json" }).end('{"status":"ok"}');
+      setTimeout(() => res.writeHead(200, { "Content-Type": "application/json" }).end('{"status":"ok"}'), booting());
       return;
     }
     let raw = "";
@@ -53,7 +61,7 @@ beforeAll(async () => {
       setTimeout(() => {
         res.writeHead(reply.status, { "Content-Type": "application/json" });
         res.end(JSON.stringify(reply.body ?? {}));
-      }, reply.delayMs ?? 0);
+      }, booting() + (reply.delayMs ?? 0));
     });
   });
   env.ML_API_URL = await listen(ml);
@@ -68,6 +76,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   replies = [];
   calls = [];
+  bootMs = 0;
+  bootEnds = 0;
   env.ASSISTANT_DAILY_LIMIT_PER_USER = 20;
   env.ASSISTANT_DAILY_LIMIT_GLOBAL = 100_000;
   await pool.query(`DELETE FROM llm_usage WHERE user_id = ANY($1)`, [[fx.users.customer, other.users.customer]]);
@@ -182,6 +192,19 @@ describe("ml-api failures", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("waits for a sleeping ml-api to boot instead of timing out, then stops checking", async () => {
+    forgetMlContact();
+    bootMs = 800; // longer than ML_API_TIMEOUT_MS
+    const before = healthChecks;
+    const res = await ask("halo");
+    expect(res.status).toBe(200);
+    expect(healthChecks).toBe(before + 1);
+
+    await ask("hai");
+    expect(healthChecks).toBe(before + 1);
+    expect(calls).toHaveLength(2);
+  });
+
   it("rejects a response outside the contract", async () => {
     replies = [{ status: 200, body: { answer: "x" } }];
     expect((await ask("halo")).body.error.code).toBe("AI_UNAVAILABLE");
@@ -242,6 +265,7 @@ describe("daily limits", () => {
 
 describe("history", () => {
   it("wakes ml-api when the assistant opens, at most once every few minutes", async () => {
+    forgetMlContact();
     const before = healthChecks;
     await history();
     await history();
