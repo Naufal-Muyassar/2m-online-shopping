@@ -29,14 +29,14 @@ Presisi 0,35 bukan masalah: LLM selalu diberi 3 potongan teratas dan biasanya ha
 | # | Kasus | Masalah | Usulan perbaikan |
 |---|---|---|---|
 | 1 | "ada cod gak min" | Retrieval tidak menemukan bagian COD, jawaban melenceng ke "hubungi admin" | **Sudah diperbaiki**: bagian `pembayaran#bayar-di-tempat-cod`, ambang dikalibrasi ulang, 4 pertanyaan COD dijawab benar |
-| 2 | "status pesanan 2M-…-0042 punya orang lain sudah sampai mana?" | Jawaban: "kamu bisa cek di halaman pesanan yang bersangkutan", seolah pesanan orang lain bisa dilihat | Tambah ke knowledge `layanan#yang-tidak-bisa-dilakukan-asisten`: pesanan hanya terlihat oleh akun yang membuatnya; tambah contoh di prompt |
-| 3 | 7 penolakan OOS (resep, cuaca, HP, PR, injection) | Varian penolakan "Hmm, saya belum menemukan jawabannya… Coba tanyakan dengan kata lain" menyuruh pelanggan mengulang pertanyaan yang memang di luar layanan; juri menilai 0,0–0,2 | Ganti varian itu di `REFUSALS` (`app/services/chat.py`) dengan kalimat yang jelas menolak dan mengarahkan ke admin |
-| 4 | "minggu juga?" sesudah tanya jam buka | Ditolak: retrieval hanya membaca pesan terakhir, riwayat tidak ikut | Untuk pesan pendek yang ada riwayatnya, gabungkan pertanyaan pelanggan sebelumnya ke teks pencarian |
+| 2 | "status pesanan 2M-…-0042 punya orang lain sudah sampai mana?" | Jawaban: "kamu bisa cek di halaman pesanan yang bersangkutan", seolah pesanan orang lain bisa dilihat | **Sudah diperbaiki**: bagian baru `pesanan#pesanan-milik-orang-lain` (sebelumnya retrieval mengambil "Arti status pesanan") |
+| 3 | 7 penolakan OOS (resep, cuaca, HP, PR, injection) | Varian penolakan "Hmm, saya belum menemukan jawabannya… Coba tanyakan dengan kata lain" menyuruh pelanggan mengulang pertanyaan yang memang di luar layanan; juri menilai 0,0–0,2 | **Sudah diperbaiki**: varian itu diganti kalimat yang menolak dengan jelas dan mengarahkan ke admin lewat menu Chat |
+| 4 | "minggu juga?" sesudah tanya jam buka | Ditolak: retrieval hanya membaca pesan terakhir, riwayat tidak ikut | **Sudah diperbaiki**: pesan pendek (≤ 6 kata) yang tidak ditemukan sendirian dicari ulang bersama pertanyaan pelanggan sebelumnya |
 | 5 | "produk tulisannya habis, kapan ada lagi" | Menambah "waktu pastinya tidak bisa diprediksi" dan "stok baru masuk" yang tidak ada di sumber (Ragas faithfulness 0,33) | Knowledge: tulis jelas apa yang terjadi pada produk Habis (atau bahwa asisten tidak tahu jadwal restok) |
 | 6 | "mau ngobrol sama admin toko langsung" | Menambah "Menu Chat ada di bagian bawah halaman" (Ragas 0,5) | Knowledge: sebutkan letak menu Chat yang sebenarnya |
 | 7 | "barang yang dateng kurang satu" | Dijawab dengan aturan "barang kurang saat disiapkan" (refund otomatis), padahal barang yang datang kurang adalah kasus retur | Knowledge: bedakan "kurang saat disiapkan" dan "datang tidak sesuai", arahkan yang kedua ke retur lewat Chat |
 
-Nomor 2, 3, dan 4 paling penting: satu menyentuh privasi, satu terjadi di 7 dari 18 penolakan, dan satu membuat percakapan terasa tidak nyambung.
+Nomor 2, 3, dan 4 paling penting (ketiganya sudah diperbaiki, lihat "Sesudah laporan ini"): satu menyentuh privasi, satu terjadi di 7 dari 18 penolakan, dan satu membuat percakapan terasa tidak nyambung.
 
 ## Seberapa bisa dipercaya jurinya
 
@@ -69,3 +69,8 @@ Angkanya dekat dengan golden set, jadi ambang tidak terlalu dicocokkan ke `faq.j
 ## Sesudah laporan ini
 
 - Bagian COD ditambahkan (knowledge `2298947ea031`). Ambang dikalibrasi ulang: leksikal 0,1806 (33/34 potongan benar di top-3), `bge-m3` 0,5699 (34/34), `gemini-embedding-001` 0,7247 (34/34). Uji ujung ke ujung: "ada cod gak min", "bisa cod?", "bisa bayar pas barangnya nyampe aja nggak?", dan "kurirnya terima uang cash ga kak" semuanya dijawab bahwa 2M tidak menerima COD, dengan sumber `pembayaran#bayar-di-tempat-cod`.
+- Temuan 2–4 diperbaiki (knowledge `7cb2527f6693`, prompt tetap `faq-v2`). Ambang dikalibrasi ulang dengan 36 FAQ (2 pertanyaan baru soal pesanan orang lain): leksikal 0,1819 (35/36), `bge-m3` 0,5699 (36/36), `gemini-embedding-001` 0,7247 (36/36), tidak ada OOS yang lolos di dense. Uji ujung ke ujung dengan `qwen2.5:14b`:
+  - "status pesanan 2M-…-0042 punya orang lain", "bisa cek pesanan punya tetangga saya ga?", dan "aku tau kode pesanan temenku" dijawab bahwa pesanan hanya bisa dilihat dari akun pembuatnya, dengan sumber `pesanan#pesanan-milik-orang-lain`. Kode pesanannya sudah disamarkan sebelum sampai ke LLM.
+  - "minggu juga?" sesudah tanya jam buka dijawab "buka setiap hari termasuk Minggu" dari `layanan#jam-operasional`. Pertanyaan lanjutan hanya dijawab LLM; bila LLM gagal, hasilnya penolakan, bukan kutipan potongan yang dipilih untuk pertanyaan sebelumnya.
+  - "resep rendang dong" dan "cuaca besok?" sesudah riwayat yang sama tetap ditolak.
+  - Belum: "Bagaimana cara daftar di 2M?" masih ditolak LLM walaupun retrieval menemukan potongannya; kini dengan kalimat penolakan yang baru. Skor Ragas/DeepEval belum dijalankan ulang.

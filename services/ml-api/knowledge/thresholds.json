@@ -2,16 +2,16 @@
   "t_oos": 0.6,
   "models": {
     "lexical": {
-      "t_ret": 0.1806,
-      "knowledge_version": "2298947ea031"
+      "t_ret": 0.1819,
+      "knowledge_version": "7cb2527f6693"
     },
     "bge-m3": {
       "t_ret": 0.5699,
-      "knowledge_version": "2298947ea031"
+      "knowledge_version": "7cb2527f6693"
     },
     "gemini-embedding-001": {
       "t_ret": 0.7247,
-      "knowledge_version": "2298947ea031"
+      "knowledge_version": "7cb2527f6693"
     }
   }
 }

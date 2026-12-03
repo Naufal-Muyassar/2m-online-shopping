@@ -22,7 +22,7 @@ from pathlib import Path
 
 from app.core.config import load_settings
 from app.schemas.chat import ChatTurn
-from app.services.chat import PROMPT_VERSION, ChatService, clean_text
+from app.services.chat import PROMPT_VERSION, ChatService, clean_text, follow_up_query
 from app.services.llm import Prompt
 from app.services.resilience import CircuitBreaker, ResponseCache
 
@@ -61,9 +61,13 @@ def load_service(prompt: str) -> ChatService:
     return replace(service, system_prompt=system_prompt, cache=ResponseCache(), breaker=CircuitBreaker())
 
 
-def contexts(service: ChatService, question: str) -> list[dict]:
+def contexts(service: ChatService, question: str, history: list[dict]) -> list[dict]:
     """The passages the LLM was shown: the same retrieval ChatService.answer runs."""
-    hits, found, _ = service._retrieve(" ".join(clean_text(question).split()), None, service.clock())
+    text = " ".join(clean_text(question).split())
+    hits, found, _ = service._retrieve(text, None, service.clock())
+    turns = [(turn["role"], clean_text(turn["text"])) for turn in history]
+    if not found and (follow_up := follow_up_query(text, turns)):
+        hits, found, _ = service._retrieve(follow_up, None, service.clock())
     if not found:
         return []
     return [{"id": h.passage.id, "title": h.passage.title, "body": h.passage.body} for h in hits if h.score > 0]
@@ -81,7 +85,7 @@ def run(service: ChatService, cases: list[dict], prompt: str) -> list[dict]:
                 "answer": response.answer,
                 "intent": response.intent,
                 "source_ids": [s.id for s in response.sources],
-                "contexts": contexts(service, case["question"]) if response.sources else [],
+                "contexts": contexts(service, case["question"], case.get("history", [])) if response.sources else [],
                 "fallback_used": response.fallback_used,
                 "model": response.usage.model,
                 # usage.prompt_version names the constant, not the file this run swapped in.

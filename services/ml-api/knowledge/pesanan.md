@@ -6,6 +6,10 @@ Status pesanan bisa dilihat di menu Pesanan pada aplikasi, lalu pilih pesanan ya
 
 Halaman pesanan menampilkan urutan status dari menunggu pembayaran sampai selesai, beserta rincian barang dan total bayar.
 
+## Pesanan milik orang lain
+
+Setiap pesanan hanya bisa dilihat dari akun yang membuatnya. Status, isi, dan alamat pesanan milik orang lain, misalnya keluarga, teman, atau tetangga, tidak bisa dicek lewat akun kamu maupun lewat asisten, walaupun kamu tahu kode pesanannya. Minta pemilik pesanan mengecek sendiri di menu Pesanan pada akunnya.
+
 ## Arti status pesanan
 
 Urutan status pesanan: Menunggu pembayaran, Pembayaran diterima, Pesanan diterima toko (mencari kurir), Sedang disiapkan, Dalam perjalanan, lalu Selesai. Status lain yang mungkin muncul adalah Dibatalkan dan Gagal diantar.

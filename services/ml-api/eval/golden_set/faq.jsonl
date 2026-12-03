@@ -32,3 +32,5 @@
 {"question": "udah 3 hari baru sadar telurnya pecah, masih bisa dikembalikan?", "passage_ids": ["refund#batas-waktu-retur", "refund#retur-barang"]}
 {"question": "bisa bayar pas barangnya nyampe aja nggak?", "passage_ids": ["pembayaran#bayar-di-tempat-cod", "pembayaran#metode-pembayaran"]}
 {"question": "kurirnya terima uang cash ga kak", "passage_ids": ["pembayaran#bayar-di-tempat-cod"]}
+{"question": "bisa cek pesanan punya tetangga saya ga?", "passage_ids": ["pesanan#pesanan-milik-orang-lain"]}
+{"question": "aku tau kode pesanan temenku, bisa liat statusnya?", "passage_ids": ["pesanan#pesanan-milik-orang-lain"]}
