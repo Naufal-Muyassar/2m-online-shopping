@@ -7,7 +7,7 @@ import { errorMessage } from "@/lib/api";
 import { getFreshFix } from "@/platform/geo";
 import { ProofFlow } from "@/features/proof/ProofFlow";
 import { useMyPosition, useSecondsSinceLastPing } from "@/tracking";
-import { MapView, type MapMarker } from "@2m/map";
+import { MapView, useHeldRoadPath, type MapMarker } from "@2m/map";
 import { useOrder, useOrderRoute, useOrderStatus, usePickItem, useReleaseOrder } from "./hooks";
 import { STATUS_LABELS, STATUS_PILLS } from "./OrderCard";
 import { LoadingBlock } from "@/components/ui/feedback";
@@ -196,6 +196,7 @@ function DeliveryMap({ order }: { order: CourierOrder }) {
   }, [lat, lng, receiver, me?.lat, me?.lng]);
 
   const route = useOrderRoute(order.id, me !== null).data;
+  const roadPath = useHeldRoadPath(route?.path, me ? order.id : null);
   const km = route?.distance_km ?? null;
 
   return (
@@ -204,7 +205,7 @@ function DeliveryMap({ order }: { order: CourierOrder }) {
         <MapView
           markers={markers}
           route={ROUTE}
-          routePath={route?.path}
+          routePath={roadPath}
           ariaLabel="Peta lokasi Anda dan tujuan"
           fitPadding={MAP_PADDING}
           className="isolate h-64 w-full overflow-hidden rounded-lg border border-border sm:h-72"

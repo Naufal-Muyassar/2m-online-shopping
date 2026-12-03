@@ -68,6 +68,27 @@ function pinIcon(k: MapMarker): L.DivIcon {
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const iconKey = (k: MapMarker) => `${k.kind}|${k.label ?? ""}|${k.live ? 1 : 0}`;
 
+// How long the last road line stays on the map while a poll comes back without one (Redis or routing hiccup).
+// Short, because the held line starts where the courier was when it was measured.
+export const ROAD_HOLD_MS = 45_000;
+type RoadPath = [number, number][];
+
+/**
+ * The road path to draw: the latest one, or, while a refresh briefly has none, the last one for the same `key`
+ * (an order, plus where its line starts). Without this, one failed poll flips the solid road line to the
+ * straight dashed one until the next poll.
+ */
+export function useHeldRoadPath(path: RoadPath | null | undefined, key: string | null): RoadPath | null {
+  const held = useRef<{ key: string; path: RoadPath; at: number } | null>(null);
+  if (key === null) return null;
+  if (path && path.length >= 2) {
+    if (held.current?.path !== path) held.current = { key, path, at: Date.now() };
+    return path;
+  }
+  const last = held.current;
+  return last && last.key === key && Date.now() - last.at < ROAD_HOLD_MS ? last.path : null;
+}
+
 export function MapView({
   markers,
   route,

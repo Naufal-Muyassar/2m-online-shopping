@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { cumulativeM, projectOnPath, simplify, type LatLng } from "./geometry";
 import { ProviderError, type RoutingProvider } from "./providers";
-import { createRouteService, MIN_REROUTE_MS, type RouteStore } from "./service";
+import { createRouteService, MIN_REROUTE_MS, TRANSIENT_FAILS_BEFORE_DOWN, type RouteStore } from "./service";
 
 // About 111 m per 0.001° of latitude; ~110 m per 0.001° of longitude at 6°S.
 const L: LatLng[] = [
@@ -51,6 +51,12 @@ function memoryStore(): RouteStore & { data: Map<string, string> } {
     get: async (k) => data.get(k) ?? null,
     set: async (k, v) => void data.set(k, v),
     setNx: async (k, v) => (data.has(k) ? false : (data.set(k, v), true)),
+    incr: async (k) => {
+      const n = Number(data.get(k) ?? 0) + 1;
+      data.set(k, String(n));
+      return n;
+    },
+    del: async (k) => void data.delete(k),
   };
 }
 
@@ -88,6 +94,39 @@ describe("route service", () => {
     expect((await svc.roadRemaining("o2", L[0]!, TO))!.provider).toBe("osrm");
     expect(ors.route).toHaveBeenCalledTimes(1);
     expect(osrm.route).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps using a provider after one timeout, and skips it only after several in a row", async () => {
+    const store = memoryStore();
+    const timeout = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+    const osrm = provider("osrm", async () => {
+      throw timeout;
+    });
+    const svc = createRouteService({ store, providers: [osrm] });
+
+    expect(await svc.roadRemaining("o1", L[0]!, TO)).toBeNull();
+    expect(store.data.has("route:down:osrm")).toBe(false);
+    for (let i = 2; i <= TRANSIENT_FAILS_BEFORE_DOWN; i++) await svc.roadRemaining(`o${i}`, L[0]!, TO);
+    expect(store.data.has("route:down:osrm")).toBe(true);
+    await svc.roadRemaining("o-next", L[0]!, TO);
+    expect(osrm.route).toHaveBeenCalledTimes(TRANSIENT_FAILS_BEFORE_DOWN);
+  });
+
+  it("forgets earlier timeouts once the provider answers again", async () => {
+    const store = memoryStore();
+    let fail = true;
+    const osrm = provider("osrm", async () => {
+      if (fail) throw new ProviderError("osrm", 502, "HTTP 502");
+      return L;
+    });
+    const svc = createRouteService({ store, providers: [osrm] });
+
+    for (let i = 1; i < TRANSIENT_FAILS_BEFORE_DOWN; i++) await svc.roadRemaining(`o${i}`, L[0]!, TO);
+    fail = false;
+    expect(await svc.roadRemaining("ok", L[0]!, TO)).not.toBeNull();
+    fail = true;
+    await svc.roadRemaining("again", L[0]!, TO);
+    expect(store.data.has("route:down:osrm")).toBe(false);
   });
 
   it("returns null when every provider fails, and does not retry the same order at once", async () => {

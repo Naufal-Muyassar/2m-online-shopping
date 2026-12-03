@@ -11,11 +11,17 @@ import { orsProvider, osrmProvider, ProviderError, type RoutingProvider } from "
 export const REROUTE_OFF_ROUTE_M = 150;
 // At most one new route per order in this window, however far off the route the courier is (GPS spikes, detours).
 export const MIN_REROUTE_MS = 120_000;
-// Only one request per order may call a provider at a time; it is not released, so it also spaces out retries
-// after every provider failed.
+// Only one request per order may call a provider at a time. It is not released after a success; after every
+// provider failed it is shortened, so the next poll (15 s) may try again instead of waiting out the whole lock.
 const LOCK_TTL_SEC = 30;
-// A provider that timed out, rate-limited or errored is skipped for this long, for every order.
+const RETRY_AFTER_FAIL_SEC = 10;
+// A provider that refused us (429 rate limit, 401/403 key) is skipped at once for this long, for every order.
 const PROVIDER_DOWN_SEC = 300;
+// A timeout, a network error or a 5xx is often a one-off on the free/public servers. Only this many in a row,
+// each within the window of the previous one, mark the provider down, and then for a shorter time.
+export const TRANSIENT_FAILS_BEFORE_DOWN = 3;
+const TRANSIENT_WINDOW_SEC = 120;
+const TRANSIENT_DOWN_SEC = 120;
 const ROUTE_TTL_SEC = 6 * 3600;
 const PROVIDER_TIMEOUT_MS = 3000;
 // The destination pin moved further than this (address edited): the stored route is for somewhere else.
@@ -27,6 +33,9 @@ export interface RouteStore {
   set(key: string, value: string, ttlSec: number): Promise<void>;
   // true when the key did not exist and is now set.
   setNx(key: string, value: string, ttlSec: number): Promise<boolean>;
+  // Adds one and (re)sets the TTL; returns the new count.
+  incr(key: string, ttlSec: number): Promise<number>;
+  del(key: string): Promise<void>;
 }
 
 export const redisRouteStore: RouteStore = {
@@ -35,6 +44,13 @@ export const redisRouteStore: RouteStore = {
     await getRedis().set(key, value, "EX", ttlSec);
   },
   setNx: async (key, value, ttlSec) => (await getRedis().set(key, value, "EX", ttlSec, "NX")) === "OK",
+  incr: async (key, ttlSec) => {
+    const res = await getRedis().multi().incr(key).expire(key, ttlSec).exec();
+    return Number(res?.[0]?.[1] ?? 0);
+  },
+  del: async (key) => {
+    await getRedis().del(key);
+  },
 };
 
 interface StoredRoute {
@@ -56,6 +72,20 @@ export interface RoadRemaining {
 const routeKey = (orderId: string) => `route:v1:${orderId}`;
 const lockKey = (orderId: string) => `route:lock:${orderId}`;
 const downKey = (provider: string) => `route:down:${provider}`;
+const failKey = (provider: string) => `route:fail:${provider}`;
+
+type Failure = "no_route" | "refused" | "transient";
+
+function classify(err: unknown): Failure {
+  if (err instanceof ProviderError) {
+    // "No route" for these two points says nothing about the provider's health.
+    if (err.status === null) return "no_route";
+    if (err.status === 429 || err.status === 401 || err.status === 403) return "refused";
+    return err.status >= 500 ? "transient" : "refused";
+  }
+  // AbortSignal timeout, DNS, connection reset: fetch throws something that is not a ProviderError.
+  return "transient";
+}
 
 function parse(raw: string | null): StoredRoute | null {
   if (!raw) return null;
@@ -86,15 +116,24 @@ export function createRouteService(opts: { store: RouteStore; providers: Routing
   async function fetchRoute(from: LatLng, to: LatLng): Promise<{ path: LatLng[]; provider: string } | null> {
     for (const p of providers) {
       if (await store.get(downKey(p.name))) continue;
+      let path: LatLng[];
       try {
-        const path = await p.route(from, to, AbortSignal.timeout(PROVIDER_TIMEOUT_MS));
-        return { path, provider: p.name };
+        path = await p.route(from, to, AbortSignal.timeout(PROVIDER_TIMEOUT_MS));
       } catch (err) {
-        // "No route" for these two points says nothing about the provider's health.
-        const noRoute = err instanceof ProviderError && err.status === null;
-        logger.warn({ provider: p.name, status: err instanceof ProviderError ? err.status : null, err: String(err) }, "routing provider failed");
-        if (!noRoute) await store.set(downKey(p.name), "1", PROVIDER_DOWN_SEC);
+        const kind = classify(err);
+        logger.warn(
+          { provider: p.name, kind, status: err instanceof ProviderError ? err.status : null, err: String(err) },
+          "routing provider failed",
+        );
+        if (kind === "refused") await store.set(downKey(p.name), "1", PROVIDER_DOWN_SEC);
+        if (kind === "transient" && (await store.incr(failKey(p.name), TRANSIENT_WINDOW_SEC)) >= TRANSIENT_FAILS_BEFORE_DOWN) {
+          await store.set(downKey(p.name), "1", TRANSIENT_DOWN_SEC);
+          await store.del(failKey(p.name));
+        }
+        continue;
       }
+      await store.del(failKey(p.name));
+      return { path, provider: p.name };
     }
     return null;
   }
@@ -112,7 +151,10 @@ export function createRouteService(opts: { store: RouteStore; providers: Routing
     if (!(await store.setNx(lockKey(orderId), "1", LOCK_TTL_SEC))) return stored ? measure(stored, from) : null;
 
     const fresh = await fetchRoute(from, to);
-    if (!fresh) return stored ? measure(stored, from) : null;
+    if (!fresh) {
+      await store.set(lockKey(orderId), "1", RETRY_AFTER_FAIL_SEC);
+      return stored ? measure(stored, from) : null;
+    }
     const next: StoredRoute = { v: 1, to, path: roundPath(simplify(fresh.path, SIMPLIFY_M)), provider: fresh.provider, at: now() };
     await store.set(routeKey(orderId), JSON.stringify(next), ROUTE_TTL_SEC);
     return measure(next, from);

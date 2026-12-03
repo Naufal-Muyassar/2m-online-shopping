@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { MapView, type MapMarker } from "@2m/map";
+import { MapView, useHeldRoadPath, type MapMarker } from "@2m/map";
 import type { OrderStatus, TrackingResponse } from "@2m/shared";
 import { useTracking } from "../../lib/queries";
 import { cn } from "../../lib/utils";
@@ -85,9 +85,10 @@ function FullscreenTracking({
   t,
   age,
   markers,
+  roadPath,
   onClose,
   ...order
-}: Props & { t: ActiveTracking; age: number; markers: MapMarker[]; onClose: () => void }) {
+}: Props & { t: ActiveTracking; age: number; markers: MapMarker[]; roadPath: [number, number][] | null; onClose: () => void }) {
   const wide = useWide();
   const back = useRef<HTMLButtonElement>(null);
   const [fit, setFit] = useState(0);
@@ -112,7 +113,7 @@ function FullscreenTracking({
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Lacak kurir" className="map-fullscreen">
-      <MapView markers={markers} route={ROUTE} routePath={t.route_path} ariaLabel="Peta lokasi kurir" className="absolute inset-0 isolate" fitKey={`full-${fit}`} fitPadding={padding} />
+      <MapView markers={markers} route={ROUTE} routePath={roadPath} ariaLabel="Peta lokasi kurir" className="absolute inset-0 isolate" fitKey={`full-${fit}`} fitPadding={padding} />
 
       <div className="map-fullscreen-bar">
         <button ref={back} type="button" onClick={onClose} className="material-chip map-chip-btn">
@@ -189,6 +190,9 @@ export function TrackingCard(props: Props) {
     return out;
   }, [destination?.lat, destination?.lng, courier?.lat, courier?.lng, live]);
 
+  // The road line starts at the courier pin, so it only holds while there is one.
+  const roadPath = useHeldRoadPath(active?.route_path, courier ? orderId : null);
+
   const full = params.get(FULL_PARAM) === "1";
   const openFull = () => {
     const next = new URLSearchParams(params);
@@ -216,7 +220,7 @@ export function TrackingCard(props: Props) {
   return (
     <section className="card animate-rise overflow-hidden p-0 text-sm md:p-0">
       <div className="relative">
-        <MapView markers={markers} route={ROUTE} routePath={active.route_path} ariaLabel="Peta lokasi kurir" className="isolate h-64 w-full sm:h-80" />
+        <MapView markers={markers} route={ROUTE} routePath={roadPath} ariaLabel="Peta lokasi kurir" className="isolate h-64 w-full sm:h-80" />
         <button type="button" onClick={openFull} className="material-chip map-chip-btn absolute right-3 top-3 z-10">
           <IconExpand />
           Layar penuh
@@ -232,7 +236,7 @@ export function TrackingCard(props: Props) {
       </div>
 
       {/* Portalled: the card's entry animation leaves a transform, which would trap a fixed child inside the card. */}
-      {full && createPortal(<FullscreenTracking {...props} t={active} age={age} markers={markers} onClose={closeFull} />, document.body)}
+      {full && createPortal(<FullscreenTracking {...props} t={active} age={age} markers={markers} roadPath={roadPath} onClose={closeFull} />, document.body)}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore, type CSSProperties } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { MapView, type MapMarker } from "@2m/map";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { MapView, useHeldRoadPath, type MapMarker } from "@2m/map";
 import { TRACKING_STALE_SEC, type AdminCourier, type AdminOrder, type BranchesResponse, type DeliveryRoute } from "@2m/shared";
 import { api } from "../../lib/api";
 import { useBranch } from "../branch-config/BranchProvider";
@@ -34,10 +34,14 @@ const ROUTED = new Set(["PAID", "ACCEPTED", "PICKING", "READY", "ASSIGNED", "ON_
 const ROUTE_POLL_MS = 15_000;
 
 // Same stored road route the courier and the customer see; polling only re-measures it on the server.
-function useOrderRoute(orderId: string | null, enabled: boolean) {
+// `origin` is the pin the map starts the line at. It is part of the key, so the moment a courier pin appears the
+// route is fetched again from the courier instead of waiting for the next poll, which kept the branch route (and a
+// straight line) on screen for up to 15 s.
+function useOrderRoute(orderId: string | null, origin: "courier" | "branch", enabled: boolean) {
   const { branchId } = useBranch();
   return useQuery({
-    queryKey: ["admin-order-route", branchId, orderId],
+    queryKey: ["admin-order-route", branchId, orderId, origin],
+    placeholderData: keepPreviousData,
     enabled: enabled && !!orderId && !!branchId,
     queryFn: async () =>
       (await api.get<DeliveryRoute>(`/admin/orders/${orderId}/route`, { params: { branch_id: branchId } })).data,
@@ -103,9 +107,11 @@ export function TrackingMap({ order, couriers, branch, panelWidth }: Props) {
 
   const online = couriers.filter(isOnline).length;
   const routed = !!order && ROUTED.has(order.status);
-  const route = useOrderRoute(order?.id ?? null, routed).data;
+  const origin = courierPos ? "courier" : "branch";
+  const route = useOrderRoute(order?.id ?? null, origin, routed).data;
   // The road line only fits between the pins the map draws: courier → destination, or branch → destination.
-  const fits = !!route && route.origin === (courierPos ? "courier" : "branch");
+  const fits = !!route && route.origin === origin;
+  const roadPath = useHeldRoadPath(routed && fits ? route?.path : null, routed && order ? `${order.id}:${origin}` : null);
   const distance = routed && fits ? distanceText(route) : null;
 
   return (
@@ -113,7 +119,7 @@ export function TrackingMap({ order, couriers, branch, panelWidth }: Props) {
       <MapView
         markers={markers}
         route={!order ? undefined : courierPos ? COURIER_ROUTE : BRANCH_ROUTE}
-        routePath={routed && fits ? route?.path : null}
+        routePath={roadPath}
         fitKey={order?.id ?? "fleet"}
         fitPadding={padding}
         ariaLabel={order ? `Peta order ${order.code}` : "Peta kurir cabang"}

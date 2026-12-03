@@ -40,6 +40,10 @@ services:
         sync: false
       - key: ML_API_KEY
         sync: false
+      # Road routing for tracking (openrouteservice free key). Without it only the public OSRM demo is used,
+      # which has no uptime promise, and the maps fall back to a straight line more often.
+      - key: ORS_API_KEY
+        sync: false
 
   # Internal: only 2m-api calls it. The free plan has no private network, so /v1 is guarded by X-Internal-Key.
   - type: web
