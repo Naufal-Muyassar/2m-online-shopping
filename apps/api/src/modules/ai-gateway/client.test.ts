@@ -20,6 +20,12 @@ beforeAll(async () => {
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
+      // The client checks /health first when ml-api may be asleep (the first call here).
+      if (req.url === "/health") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ status: "ok" }));
+        return;
+      }
       call = { path: req.url, key: req.headers["x-internal-key"] as string, body: JSON.parse(raw) };
       res.writeHead(reply.status, { "Content-Type": "application/json" });
       res.end(JSON.stringify(reply.body));
