@@ -120,3 +120,40 @@ Pemuatan pertama model bisa memakan puluhan detik dan melewati timeout 4 detik, 
 Isi env di service `2m-ml-api` (nilai bawaan ada di `render.yaml`): `GEMINI_API_KEY` dari [Google AI Studio](https://aistudio.google.com/apikey), `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`, `EMBED_PROVIDER=gemini`, `EMBED_MODEL=gemini-embedding-001`, `LLM_RPM`, `LLM_RPD`. Kosongkan `LLM_PROVIDER` untuk mematikan LLM. Di free tier, isi permintaan dipakai Google dan bisa dibaca peninjau manusia; billing jangan diaktifkan (D3).
 
 Docker (dijalankan dari root repo): `docker build -f services/ml-api/Dockerfile -t 2m-ml-api .`
+
+## Evaluasi mutu jawaban (Ragas + DeepEval)
+
+`eval/run_eval.py` mengukur retrieval (sumbernya benar atau tidak). Mutu kalimat jawaban diukur terpisah, dengan juri LLM lokal (`qwen2.5:14b` lewat Ollama), tanpa kuota Gemini. Hasil terakhir: `eval/quality_report.md`.
+
+| Berkas | Isi |
+|---|---|
+| `eval/collect.py` | Menanyakan semua kasus golden set ke `ChatService` yang sama dengan produksi, menyimpan jawaban dan potongan yang dilihat LLM ke `eval/results/answers-<tag>.jsonl` |
+| `eval/ragas_eval.py` | Ragas: faithfulness, answer relevancy, precision/recall potongan per id |
+| `eval/deepeval_eval.py` | DeepEval: faithfulness, relevansi, G-Eval nada, G-Eval batas aman (OOS + safety), G-Eval percakapan untuk pertanyaan lanjutan; `--gate` keluar 1 bila di bawah ambang |
+| `eval/ragas_testset.py` | Ragas: membuat pertanyaan baru dari `knowledge/` ke `eval/golden_set/synthetic/faq.jsonl` untuk ditinjau manusia (set uji yang tidak ikut kalibrasi) |
+
+Dependensinya berat (LangChain dan lainnya), jadi dipasang di venv sendiri dan tidak pernah masuk image Docker:
+
+```powershell
+py -3.12 -m venv eval\.venv; eval\.venv\Scripts\python -m pip install -e ".[dev,eval]"
+```
+
+Menjalankan (Ollama menyala, model sudah di-pull):
+
+```powershell
+$env:LLM_PROVIDER = "ollama"; $env:LLM_MODEL = "qwen2.5:14b"; $env:EMBED_PROVIDER = "ollama"; $env:EMBED_MODEL = "bge-m3"; eval\.venv\Scripts\python -m eval.collect --prompt faq-v2
+```
+
+```powershell
+eval\.venv\Scripts\python -m eval.ragas_eval --run faq-v2
+```
+
+```powershell
+eval\.venv\Scripts\python -m eval.deepeval_eval --run faq-v2 --gate
+```
+
+Catatan:
+
+- Juri dan model yang dinilai sama (`qwen2.5:14b`), jadi skornya cenderung lunak, dan model 14B kadang salah menilai (contoh di laporan). Angka dipakai untuk membandingkan konfigurasi, bukan sebagai nilai mutlak; baca alasan (`reason`) di `eval/results/deepeval-*.json` untuk kasus yang gagal. Juri lain bisa dipilih lewat `EVAL_JUDGE_MODEL`.
+- Telemetri dimatikan di kode (`RAGAS_DO_NOT_TRACK`, `DEEPEVAL_TELEMETRY_OPT_OUT`). Tidak ada data yang dikirim ke Confident AI atau OpenAI; klien `openai` hanya dipakai untuk endpoint `/v1` Ollama.
+- Golden set hanya berisi pertanyaan buatan tim, tanpa data pelanggan. Jangan menambahkan percakapan asli dari `llm_usage`.

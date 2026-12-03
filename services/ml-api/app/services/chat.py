@@ -40,6 +40,8 @@ ANSWER_SENTENCES = 2
 LLM_ANSWER_MAX = 1200
 MAX_OUTPUT_TOKENS = 256
 HISTORY_TO_LLM = 4
+# A follow-up ("minggu juga?", "paling lambat kapan?") is short; a longer message stands on its own.
+FOLLOW_UP_WORDS = 6
 SMALL_TALK_MODEL = "small_talk"
 # Several wordings, picked by the message, so the same question always gets the same one.
 REFUSALS = (
@@ -47,8 +49,9 @@ REFUSALS = (
     "dan jam layanan. Untuk hal lain, silakan hubungi admin.",
     "Maaf, yang itu di luar yang bisa saya jawab. Saya bisa bantu soal belanja di 2M, seperti ongkir, "
     "pembayaran, pesanan, retur, atau jam buka toko.",
-    "Hmm, saya belum menemukan jawabannya di panduan toko. Coba tanyakan dengan kata lain, atau tanya "
-    "soal produk, ongkir, pembayaran, dan pesanan di 2M.",
+    # Never "ask it another way": most refusals are questions outside the shop, and rewording will not help.
+    "Maaf, pertanyaan itu belum bisa saya jawab. Saya membantu seputar belanja di 2M seperti ongkir, "
+    "pembayaran, pesanan, dan refund; untuk hal lain, admin toko siap membantu lewat menu Chat.",
 )
 REFUSAL = REFUSALS[0]
 GREETING_REPLIES = (
@@ -125,6 +128,16 @@ def small_talk(text: str) -> tuple[str, ...] | None:
     if all(w in _THANKS or w in _ACK for w in content):
         return THANKS_REPLIES
     return None
+
+
+def follow_up_query(text: str, turns: Sequence[tuple[str, str]]) -> str | None:
+    """A short message joined to the customer's previous question, or None when it cannot be a follow-up."""
+    if len(_WORD.findall(text)) > FOLLOW_UP_WORDS:
+        return None
+    previous = next((said for role, said in reversed(turns) if role == "user"), None)
+    if previous is None or looks_like_injection(previous):
+        return None
+    return f"{previous} {text}"
 
 
 def pick(options: Sequence[str], text: str) -> str:
@@ -261,16 +274,18 @@ class ChatService:
             self._log("small_talk", "info_umum", 0.0, None, message, key)
             return self._response(pick(replies, text), "info_umum", (), False, started, None, SMALL_TALK_MODEL)
 
-        prediction = self.intent_model.predict(text) if self.intent_model else None
-        # Without a model there is no routing; retrieval stays the main gate either way.
-        intent = prediction.intent if prediction else "info_umum"
-        confidence = prediction.confidence if prediction else 0.0
-
-        if intent == OUT_OF_SCOPE and confidence >= self.thresholds.t_oos:
+        intent, confidence = self._intent(text)
+        if self._out_of_scope(intent, confidence):
             self._log("refuse", intent, confidence, None, message, key)
             return self._refusal(text, started)
 
         hits, found, used = self._retrieve(text, branch_id, started)
+        # "minggu juga?" means nothing alone; read after the customer's previous question it does.
+        follow_up = None if found else follow_up_query(text, turns)
+        if follow_up:
+            intent, confidence = self._intent(follow_up)
+            if not self._out_of_scope(intent, confidence):
+                hits, found, used = self._retrieve(follow_up, branch_id, started)
         score = hits[0].score if hits else 0.0
         if not found:
             self._log("refuse", intent, confidence, score, message, key)
@@ -299,8 +314,20 @@ class ChatService:
                 self._log("llm", intent, confidence, score, message, key)
                 return response
 
+        if follow_up:
+            # Only an LLM reading the history can answer a follow-up; a quote would answer the earlier question.
+            self._log("follow_up_refuse", intent, confidence, score, message, key)
+            return self._refusal(text, started, spent)
         self._log(decision, intent, confidence, score, message, key)
         return self._response(extract_answer(passages[0].body), intent, passages[:1], True, started, spent)
+
+    def _intent(self, text: str) -> tuple[str, float]:
+        prediction = self.intent_model.predict(text) if self.intent_model else None
+        # Without a model there is no routing; retrieval stays the main gate either way.
+        return (prediction.intent, prediction.confidence) if prediction else ("info_umum", 0.0)
+
+    def _out_of_scope(self, intent: str, confidence: float) -> bool:
+        return intent == OUT_OF_SCOPE and confidence >= self.thresholds.t_oos
 
     def _dense_usable(self) -> bool:
         return self.dense is not None and self.dense.ready and self.thresholds.t_dense is not None

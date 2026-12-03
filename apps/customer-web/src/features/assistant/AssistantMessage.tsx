@@ -14,20 +14,28 @@ export function BotAvatar({ thinking = false, size = "md" }: { thinking?: boolea
 }
 
 const THINKING_STEPS = ["Membaca FAQ toko…", "Mencari jawaban yang pas…", "Menyusun jawaban…"];
+// After a long quiet spell the assistant server is asleep and the first answer can take up to a minute.
+const SLOW_AFTER_MS = 8000;
+const SLOW_LABEL = "Asisten sedang bersiap, mohon tunggu sebentar…";
 
 /** Shown while the answer is on its way: the robot thinking and a line that says what it is doing. */
 export function Thinking() {
   const [step, setStep] = useState(0);
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
     const id = window.setInterval(() => setStep((s) => Math.min(s + 1, THINKING_STEPS.length - 1)), 1600);
-    return () => window.clearInterval(id);
+    const late = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => {
+      window.clearInterval(id);
+      window.clearTimeout(late);
+    };
   }, []);
   return (
     <div className="ai-msg" role="status" aria-label="Asisten sedang berpikir">
       <BotAvatar thinking />
       <div className="ai-msg-body">
-        <p className="thinking-label" key={step} aria-hidden="true">
-          {THINKING_STEPS[step]}
+        <p className="thinking-label" key={slow ? "slow" : step} aria-hidden="true">
+          {slow ? SLOW_LABEL : THINKING_STEPS[step]}
         </p>
       </div>
     </div>
