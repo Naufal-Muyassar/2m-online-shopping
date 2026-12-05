@@ -1,0 +1,200 @@
+ulasan_id,teks_ulasan,rating_lama,sentimen_lama,rating_baru,sentimen_baru
+ulas_001,Kurir terkesan tergesa-gesa dan kurang komunikatif saat tiba.,2,positif,2,negatif
+ulas_003,Admin sulit dihubungi saat pesanan mengalami kendala di tengah jalan.,4,positif,2,negatif
+ulas_004,Kualitas pelayanan 2M Sembako konsisten bagus di beberapa kali order.,2,negatif,5,positif
+ulas_005,Stok sirup dan minuman kemasan ready buat persiapan acara keluarga.,3,positif,4,positif
+ulas_009,Barang tiba terlambat sehingga kurang maksimal untuk kebutuhan harian.,1,positif,1,negatif
+ulas_011,Waktu tunggu pengiriman cukup singkat untuk area sekitar cabang.,1,negatif,4,positif
+ulas_012,Kurir salah arah dan susah dihubungi pas mau mengantar.,5,negatif,2,negatif
+ulas_013,"Sangat membantu pas lagi mager keluar rumah, ongkir kurir tokonya masuk akal.",1,positif,5,positif
+ulas_015,Tarif pengiriman dirasa kurang sesuai untuk pesanan jarak menengah.,5,positif,2,negatif
+ulas_017,Sangat recomended buat belanja sembako harian maupun stok warung.,2,positif,5,positif
+ulas_019,Belanja beberapa item sekaligus tetap terasa hemat di ongkos kirim.,3,positif,4,positif
+ulas_020,Pemesanan untuk keperluan hajatan kecil berjalan lancar dan tepat waktu.,1,positif,4,positif
+ulas_021,Tidak ada pemberitahuan saat kurir tertahan macet di jalan.,1,positif,1,negatif
+ulas_023,Waktu tunggu pengiriman cukup lama melewati perkiraan awal.,4,positif,2,negatif
+ulas_024,"Susu UHT dan teh celup ready stok, pas buat kebutuhan rumah.",3,positif,4,positif
+ulas_025,Tidak ada informasi pengganti ketika stok barang ternyata kosong.,5,positif,2,negatif
+ulas_027,Paket sembako tersusun rapi di dalam tas pengantaran kurir.,4,negatif,4,positif
+ulas_028,"Sangat puas belanja di sini, tarif kirimnya jauh lebih ringan.",5,negatif,5,positif
+ulas_029,Barang yang dikirim beda merek dengan yang ada di pesanan.,3,positif,2,negatif
+ulas_031,Barang yang dikirim tidak sesuai catatan tambahan yang sudah saya tulis.,3,positif,2,negatif
+ulas_032,Respon admin saat ada kendala pesanan terasa kurang cepat.,4,positif,2,negatif
+ulas_035,"Pelayanan memuaskan, stok di aplikasi sinkron dengan barang yang datang.",3,positif,5,positif
+ulas_036,Kurir tidak menelepon saat sudah berada di depan alamat tujuan.,4,positif,2,negatif
+ulas_038,Kurir kurang informatif terkait kendala rute selama perjalanan.,5,negatif,2,negatif
+ulas_039,Ongkir kurir mandiri sangat bersahabat untuk jarak dekat dari toko.,1,positif,5,positif
+ulas_040,Admin cabang Kecapi membantu mengecek ketersediaan stok dengan ramah.,5,negatif,5,positif
+ulas_041,Kurir kurang teliti saat menyerahkan pesanan ke rumah pelanggan.,4,negatif,2,negatif
+ulas_042,Sangat mendukung usaha sembako lokal yang pelayanannya sigap.,4,negatif,4,positif
+ulas_043,Informasi di tracking kurang akurat dibanding kondisi sebenarnya di lapangan.,4,positif,2,negatif
+ulas_044,Kemasan produk tampak kurang rapi dan tertekan barang berat.,5,positif,2,negatif
+ulas_045,"Estimasi waktu sampai sesuai janji, kurirnya juga komunikatif.",2,negatif,4,positif
+ulas_046,Sangat puas dengan kemudahan pesan antar sembako di 2M Sembako.,1,negatif,5,positif
+ulas_047,Mohon perbaiki kecepatan proses dan ketelitian pengecekan barang.,4,negatif,3,netral
+ulas_048,Jumlah telur yang datang kurang dari rincian pesanan di aplikasi.,3,negatif,2,negatif
+ulas_049,Kerupuk mentah sampai utuh dan tidak remuk sedikit pun.,5,negatif,5,positif
+ulas_050,Susu kaleng penyok cukup parah di bagian pinggirnya.,3,negatif,2,negatif
+ulas_051,Beras yang diterima kurang timbangannya saat dicek di rumah.,2,positif,2,negatif
+ulas_054,Pesanan warung terlambat datang sehingga mengganggu penjualan pagi.,4,positif,2,negatif
+ulas_055,Proses checkout sampai konfirmasi pembayaran berjalan mulus tanpa kendala.,3,positif,4,positif
+ulas_056,Barang kering terkena cipratan air karena kurang terlindungi saat hujan.,1,positif,1,negatif
+ulas_058,"Barang kering seperti terigu, gula, dan garam aman dari kelembapan.",5,negatif,5,positif
+ulas_059,Kurir sopan saat menyerahkan paket beras 10 kg ke depan pintu.,5,negatif,5,positif
+ulas_060,Stok gas LPG 3 kg di cabang terdekat cukup membantu kebutuhan rumah.,5,negatif,5,positif
+ulas_061,Estimasi tiba di aplikasi meleset jauh dari waktu kedatangan nyata.,3,negatif,2,negatif
+ulas_062,"Varian produk yang datang salah, tidak sesuai pilihan saat checkout.",4,positif,2,negatif
+ulas_063,Beras dan mie instan sampai tepat waktu untuk stok warung pagi.,5,negatif,5,positif
+ulas_065,Cabang Villa Nusa Indah pengantarannya tertib dan sesuai jadwal.,2,negatif,4,positif
+ulas_066,Beberapa item pesanan tidak lengkap saat dicek bersama kurir.,5,positif,2,negatif
+ulas_067,"Kurir hafal lokasi rumah di Jatibening, pengantaran lancar.",4,negatif,4,positif
+ulas_070,Sangat memudahkan belanja kebutuhan pokok tanpa macet di jalan.,3,negatif,5,positif
+ulas_071,Kurir mengabari dulu lewat chat sebelum tiba di depan rumah.,5,negatif,5,positif
+ulas_072,Kurir membantu menurunkan galon dan karung beras dengan ramah.,5,negatif,5,positif
+ulas_073,Kemasan plastik pembungkus tipis sehingga mudah sobek saat dibawa.,3,negatif,2,negatif
+ulas_074,Stok habis baru diinfokan setelah pesanan lama menunggu diproses.,2,positif,2,negatif
+ulas_075,"Pelayanan admin cabang Pekayon responsif, pesanan cepat diproses.",5,negatif,5,positif
+ulas_076,"Status pesanan gampang dipantau, dari diproses sampai diantar kelihatan jelas.",5,negatif,5,positif
+ulas_078,Admin merespons sangat lambat ketika saya tanya progres order.,1,positif,1,negatif
+ulas_079,"Cabang Tambun kirimnya gesit, pagi pesan siang sudah sampai.",2,positif,5,positif
+ulas_080,Cabang Kecapi merespons orderan dengan cepat dan rapi.,5,negatif,5,positif
+ulas_081,Pengantaran pesanan pagi hari berjalan lancar tanpa hambatan.,2,negatif,4,positif
+ulas_082,Kurir datang tepat waktu sesuai estimasi yang tertera di layar.,2,negatif,4,positif
+ulas_083,Barang datang tidak sesuai harapan dan perlu perbaikan layanan.,5,positif,2,negatif
+ulas_084,"Pilihan sembako variatif, dari bumbu dapur sampai mie instan tersedia.",1,positif,4,positif
+ulas_085,"Harga sembako terjangkau, nggak kalah murah sama belanja langsung ke toko.",1,negatif,4,positif
+ulas_086,Terima kasih atas layanan pengiriman sembako yang cepat dan ramah.,3,positif,5,positif
+ulas_087,Beli kebutuhan warung jadi lebih praktis tanpa harus antre di toko.,2,negatif,4,positif
+ulas_088,Kacang tanah dan kacang hijau dikemas bersih dan tidak bau apek.,1,positif,4,positif
+ulas_089,"Cabang Jonggol pelayanannya ramah, orderan sore tetap dikirim rapi.",3,positif,4,positif
+ulas_091,Pengiriman lewat kurir toko terasa lebih personal dan terpercaya.,1,positif,4,positif
+ulas_092,Paket diletakkan begitu saja tanpa konfirmasi ke rumah.,5,negatif,2,negatif
+ulas_094,Cabang Pekayon dan Tambun sama-sama cepat dalam memproses pesanan.,1,negatif,4,positif
+ulas_097,Sangat disayangkan pengiriman kali ini terlambat dan kurang terkoordinasi.,2,positif,2,negatif
+ulas_098,"Santan instan dan mentega sachet lengkap, memudahkan masak harian.",4,negatif,4,positif
+ulas_099,Alamat sudah jelas tertulis tapi kurir sempat mutar-mutar terlalu lama.,4,negatif,2,negatif
+ulas_100,Kurir kurang tepat membaca titik alamat pada peta aplikasi.,4,negatif,2,negatif
+ulas_101,Gula pasir kemasannya lembap dan agak menggumpal.,1,positif,1,negatif
+ulas_103,Stok minyak goreng dan gula pasir selalu tersedia saat dibutuhkan.,1,negatif,4,positif
+ulas_104,Pesanan tidak kunjung jalan padahal sudah lama berstatus diproses.,5,positif,2,negatif
+ulas_106,Bumbu penyedap dan merica bubuk tersedia lengkap dalam satu keranjang.,1,positif,4,positif
+ulas_107,Kemasan garam sobek sehingga isinya berceceran di dalam tas.,5,negatif,2,negatif
+ulas_108,Mohon tingkatkan kecepatan respon admin dan ketepatan pengiriman kurir.,4,positif,3,netral
+ulas_110,Beras Ramos Setra 5 kg kualitasnya bagus dan butirannya bersih.,1,negatif,4,positif
+ulas_111,"Kopi sachet dan gula aren tersedia lengkap, kualitas oke.",1,negatif,4,positif
+ulas_112,Harga dan ongkir sebanding dengan kenyamanan belanja dari rumah.,4,negatif,3,netral
+ulas_114,Harga paket sembako cukup hemat untuk kebutuhan bulanan keluarga.,4,negatif,4,positif
+ulas_115,Tarif ongkir dihitung otomatis berdasarkan jarak sehingga terasa adil.,5,negatif,5,positif
+ulas_116,Notifikasi status pesanan membantu saya memperkirakan waktu tiba kurir.,4,negatif,4,positif
+ulas_117,"Barang sampai dalam keadaan baik, bersih, dan siap dipakai.",3,positif,4,positif
+ulas_118,Susu kental manis kaleng tiba tanpa penyok sama sekali.,5,negatif,5,positif
+ulas_119,Cabang Jatibening cepat memproses orderan yang masuk di jam pagi.,3,negatif,4,positif
+ulas_120,Belanja jadi lebih tenang karena barang diantar langsung oleh kurir toko.,3,positif,4,positif
+ulas_122,Air mineral galon dan kemasan botol tersedia dengan stok yang aman.,2,negatif,4,positif
+ulas_123,Biaya pengiriman transparan sejak awal sebelum saya menyelesaikan order.,3,positif,4,positif
+ulas_124,Senang bisa belanja sembako lokal multi-cabang dengan layanan cepat.,3,negatif,4,positif
+ulas_125,Kurir tidak mengecek kelengkapan item sebelum berangkat dari toko.,4,negatif,2,negatif
+ulas_126,Perlu perbaikan pada ketepatan waktu antar dan pengecekan stok.,4,positif,3,netral
+ulas_127,Konfirmasi pembayaran memakan waktu lama sebelum pesanan diproses.,4,negatif,2,negatif
+ulas_128,Pengiriman terasa aman karena kurir membawa barang dengan tertib.,3,negatif,4,positif
+ulas_130,Kurir kurang hati-hati meletakkan belanjaan yang cukup berat.,3,negatif,2,negatif
+ulas_132,"Barang sesuai pesanan, gula pasir dan tepung terigu kemasannya rapi.",4,negatif,4,positif
+ulas_133,Pengalaman kali ini kurang memuaskan karena pengiriman cukup molor.,5,positif,2,negatif
+ulas_134,Pengalaman belanja online sembako yang praktis dan dapat diandalkan.,3,positif,4,positif
+ulas_135,Admin memberikan info yang jelas saat ada produk yang baru restock.,3,negatif,4,positif
+ulas_136,Kurir konfirmasi lewat chat sebelum belok masuk ke perumahan.,4,negatif,4,positif
+ulas_137,Semua produk sembako dikemas dengan rapi dan aman selama perjalanan.,3,positif,4,positif
+ulas_138,Pesanan saya sempat tertahan lama di status menunggu proses.,2,positif,2,negatif
+ulas_139,Kecap botol plastik agak tertekan dan menetes sedikit di kantong.,2,positif,2,negatif
+ulas_140,Kualitas produk yang diterima kurang sesuai dengan harapan saya.,3,negatif,2,negatif
+ulas_141,Pengiriman lambat dan barang yang datang kurang sesuai pesanan.,5,positif,1,negatif
+ulas_142,Sangat terbantu dengan adanya layanan antar kurir mandiri dari 2M Sembako.,2,positif,5,positif
+ulas_143,Kendala pada pesanan tidak segera mendapat tindak lanjut dari admin.,4,positif,2,negatif
+ulas_144,Kemasan sarden kaleng penyok di bagian atas dan bawah.,1,positif,1,negatif
+ulas_147,Kemasan tepung terigu robek dan isinya tumpah di kantong.,5,positif,2,negatif
+ulas_148,"Sarden kaleng dan bumbu instan lengkap, nggak perlu muter-muter pasar.",3,negatif,4,positif
+ulas_149,Belanja stok mingguan jadi jauh lebih efisien dan terukur biayanya.,5,negatif,5,positif
+ulas_151,Pelayanan cabang perlu lebih sigap menangani pesanan yang menumpuk.,2,negatif,3,netral
+ulas_152,Pesanan lama diproses admin padahal pembayaran sudah masuk.,5,positif,2,negatif
+ulas_154,Kurir terlambat datang dan tidak memberi kabar sebelumnya.,4,negatif,2,negatif
+ulas_155,Stok di katalog tertulis ada tapi ternyata bermasalah saat diproses.,4,negatif,2,negatif
+ulas_156,"Belanja di 2M Sembako hemat waktu dan tenaga, mantap.",2,positif,5,positif
+ulas_157,Pilihan cabangnya banyak jadi gampang pilih yang paling dekat.,1,positif,4,positif
+ulas_158,Minyak goreng pouch dan gula pasir dikemas aman di dalam tas.,2,negatif,4,positif
+ulas_159,Pesanan molor jauh dari estimasi awal tanpa kabar yang jelas.,4,positif,2,negatif
+ulas_160,Alur komplain terasa kurang cepat saat ada barang yang tertinggal.,3,positif,2,negatif
+ulas_161,Kurir kurang ramah saat menyerahkan pesanan.,3,positif,2,negatif
+ulas_162,Cabang Jatibening Baru cepat merespons konfirmasi alamat pengiriman.,2,negatif,4,positif
+ulas_164,Item promo yang sudah di-checkout ternyata tidak ikut terkirim.,1,positif,1,negatif
+ulas_167,Pelayanan perlu ditingkatkan lagi karena pengiriman sering molor.,3,negatif,2,negatif
+ulas_168,Kurir salah mengira nomor rumah sehingga pengantaran jadi terlambat.,3,positif,2,negatif
+ulas_169,Kurir kurang ramah saat ditanya soal perkiraan waktu tiba.,5,positif,2,negatif
+ulas_170,Belanja kebutuhan pokok lewat web 2M Sembako sangat praktis.,2,negatif,5,positif
+ulas_171,Pengantaran saat hujan tidak ada kabar estimasi keterlambatan.,3,positif,2,negatif
+ulas_172,Produk yang dikirim tidak sesuai ukuran kemasan yang saya pilih.,2,positif,2,negatif
+ulas_173,"Harga minyak goreng promo pas checkout, lumayan banget buat hemat.",3,positif,4,positif
+ulas_174,"Jumlah barang tidak sesuai catatan order, mengecewakan.",3,negatif,1,negatif
+ulas_175,Tarif ongkir di peta terasa kurang pas dengan jarak sebenarnya.,2,positif,2,negatif
+ulas_177,Proses pemesanan online terasa cepat dan tidak membuang waktu.,1,positif,4,positif
+ulas_178,Mie instan satu dus dan kecap manis sampai lengkap tanpa kurang.,3,positif,4,positif
+ulas_179,Kebutuhan pokok keluarga terpenuhi tanpa harus keluar rumah.,3,positif,4,positif
+ulas_180,Item minyak goreng kurang satu dari yang saya pesan dan bayar.,3,negatif,2,negatif
+ulas_181,Sangat cocok untuk langganan belanja sembako rutin setiap bulan.,1,negatif,5,positif
+ulas_182,Pelayanan admin dan kurir saling terkoordinasi dengan baik.,3,negatif,4,positif
+ulas_183,Pengiriman lambat saat jam sibuk dan tidak ada pembaruan info.,1,positif,1,negatif
+ulas_184,"Telur sampai utuh nggak ada yang pecah, packing-nya aman.",1,negatif,4,positif
+ulas_186,Pesanan diproses terlalu lama padahal antrean tidak terlihat ramai.,3,negatif,2,negatif
+ulas_187,Kurir menaruh paket di luar tanpa memastikan ada yang menerima.,2,positif,2,negatif
+ulas_188,Barang yang datang ada bagian kemasan yang sudah terbuka.,3,negatif,2,negatif
+ulas_189,Pesanan lama menunggu konfirmasi proses dari admin cabang.,2,positif,2,negatif
+ulas_190,Order pagi menjelang siang sudah sampai di rumah dengan selamat.,1,positif,4,positif
+ulas_191,Ada beberapa telur yang pecah saat sampai di rumah.,2,positif,2,negatif
+ulas_192,Kurir kurang jelas memberi kabar saat paket sudah sampai di lokasi.,3,positif,2,negatif
+ulas_193,Ketersediaan barang pokok sangat membantu menjaga stok warung saya.,4,negatif,4,positif
+ulas_194,Pesanan dibatalkan tanpa kejelasan alasan yang memadai.,3,positif,2,negatif
+ulas_195,Tarif ongkir kurir mandiri terasa cukup ringan untuk pesanan harian.,3,negatif,4,positif
+ulas_196,"Kurir menghubungi dulu sebelum sampai rumah, pelayanannya bagus.",4,negatif,4,positif
+ulas_197,Pilihan metode pembayaran dan alur ordernya sederhana serta mudah dipahami.,3,negatif,4,positif
+ulas_198,Kualitas gula aren kurang bagus karena sudah melunak saat sampai.,5,negatif,2,negatif
+ulas_199,"Respon cepat dan barang lengkap, terima kasih 2M Sembako.",5,negatif,5,positif
+ulas_200,Pesanan masuk kloter sore tapi baru dikirim keesokan harinya.,4,positif,2,negatif
+ulas_202,Ada selisih item antara daftar checkout dan barang yang tiba.,1,positif,1,negatif
+ulas_203,Rincian ongkir dan total belanja jelas sehingga tidak bikin bingung.,2,negatif,4,positif
+ulas_204,Stok kebutuhan dapur harian selalu mudah ditemukan di katalog.,1,negatif,4,positif
+ulas_205,"Barang pesanan diterima lengkap, segar, dan sesuai ekspektasi.",3,positif,5,positif
+ulas_207,Kurir sangat membantu saat membawa pesanan dengan jumlah item banyak.,2,negatif,5,positif
+ulas_209,Kualitas minyak goreng kemasan pouch bagus dan tidak ada rembesan.,1,negatif,4,positif
+ulas_211,Ada kekurangan item pada orderan dan responnya agak lambat.,2,positif,2,negatif
+ulas_212,Kemasan kopi sachet penyok dan terlipat cukup parah.,5,negatif,2,negatif
+ulas_213,Pelayanan pengiriman hari ini jauh dari kata tepat waktu.,3,negatif,1,negatif
+ulas_214,"Kurir ramah dan sopan, paket ditaruh rapi di teras rumah.",4,negatif,4,positif
+ulas_215,"Pengiriman telat hampir dua jam, padahal saya butuh bahannya buat masak.",4,positif,1,negatif
+ulas_216,"Gula pasir dan garam kemasannya utuh, tidak ada yang sobek.",4,negatif,4,positif
+ulas_217,Ada barang yang kurang dan proses penyelesaiannya memakan waktu.,3,positif,2,negatif
+ulas_218,Kurir mengantarkan pesanan dengan hati-hati sampai ke halaman rumah.,5,negatif,5,positif
+ulas_219,"Pengantaran aman meski cuaca agak mendung, kurir tetap hati-hati.",3,positif,4,positif
+ulas_220,"Beras Pandan Wangi-nya wangi dan pulen, sesuai deskripsi katalog.",3,positif,4,positif
+ulas_222,"Pengiriman cepat banget, beras dan minyak sampai dengan aman.",1,negatif,5,positif
+ulas_223,Produk yang datang persis seperti foto dan rincian di aplikasi.,2,positif,4,positif
+ulas_224,Belanja grosir kecil untuk warung jadi lebih praktis lewat aplikasi.,5,negatif,5,positif
+ulas_225,Halaman tracking sempat sulit dibuka saat sedang menunggu kurir.,4,positif,2,negatif
+ulas_226,Tarif ongkir berubah saat titik lokasi digeser sedikit di peta.,3,positif,3,netral
+ulas_228,"Komplain lambat ditanggapi, padahal ada barang yang rusak.",4,negatif,1,negatif
+ulas_230,Pengantaran terlalu sore padahal pesanan dibuat sejak pagi hari.,5,negatif,2,negatif
+ulas_231,Barang pecah belah tidak diberi pelindung tambahan saat diantar.,3,negatif,2,negatif
+ulas_233,Mie instan dus-annya penyok dan basah kena rembesan cairan.,1,positif,1,negatif
+ulas_234,Kemasan gula merah pecah dan lengket di dalam plastik.,3,negatif,2,negatif
+ulas_235,Beberapa item terlewat dikirim sehingga harus menunggu pengiriman susulan.,3,negatif,2,negatif
+ulas_236,Kurir komunikatif dan memastikan paket diterima orang yang tepat.,3,positif,4,positif
+ulas_237,Barang yang dikirim sudah mendekati tanggal kedaluwarsa.,3,negatif,2,negatif
+ulas_238,Tepung tapioka kemasannya bocor halus dan mengotori barang lain.,4,positif,2,negatif
+ulas_239,Respons admin cabang lambat saat saya menanyakan kendala order.,5,positif,2,negatif
+ulas_240,Kurir kurang berhati-hati saat membawa kantong belanjaan berisi sembako.,3,negatif,2,negatif
+ulas_241,Kurir tetap senyum dan ramah meski sedang mengantar banyak pesanan.,2,negatif,4,positif
+ulas_242,Pelayanan admin dan pengiriman perlu ditingkatkan agar lebih rapi.,5,negatif,3,netral
+ulas_244,Tarif kirim terasa kurang ekonomis untuk jarak yang dekat.,5,positif,2,negatif
+ulas_245,Beberapa bungkus mie instan hancur remuk saat diterima.,1,positif,1,negatif
+ulas_247,Kemasan minyak goreng agak rembes sehingga membasahi kantong.,2,positif,2,negatif
+ulas_248,Minyak goreng rembes dan mengotori belanjaan lainnya.,4,positif,2,negatif
+ulas_249,Pelayanan ramah dari proses pemesanan sampai barang tiba di tangan.,1,positif,5,positif
+ulas_250,"Admin cepat konfirmasi pembayaran, langsung masuk proses kemas.",1,positif,4,positif

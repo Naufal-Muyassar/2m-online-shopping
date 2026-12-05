@@ -1,0 +1,7 @@
+Set_fitur,Model,CV_MAE_train,param_terbaik
+dasar,Ridge,2.9069970706412347,"{""alpha"": 100}"
+dasar,RandomForest,2.9409927135881406,"{""max_depth"": 8, ""min_samples_leaf"": 10}"
+dasar,GradientBoosting,2.935495345466328,"{""learning_rate"": 0.03, ""max_depth"": 2, ""n_estimators"": 150}"
+dasar+waktu,Ridge,2.897037747573909,"{""alpha"": 100}"
+dasar+waktu,RandomForest,2.9379419040323067,"{""max_depth"": 8, ""min_samples_leaf"": 10}"
+dasar+waktu,GradientBoosting,2.933245651268539,"{""learning_rate"": 0.03, ""max_depth"": 2, ""n_estimators"": 150}"

@@ -1,0 +1,3 @@
+order_id,sku_id,sku_nama,kategori,qty,harga_satuan_rp,hpp_satuan_rp,sumber_data
+CONTOH-001,SKU001,Beras medium 5 kg,Beras,1,68000,63000,CONTOH
+CONTOH-001,SKU004,Minyak goreng 1 L,Minyak,2,18000,16500,CONTOH
