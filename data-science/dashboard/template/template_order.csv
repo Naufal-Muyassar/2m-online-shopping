@@ -1,0 +1,3 @@
+order_id,ditugaskan_at,tiba_at,kembali_at,cabang_id,status_order,jarak_rute_km,jumlah_item,ongkir_diterima_rp,bayar_kurir_rp,sumber_data
+CONTOH-001,2027-02-01 09:00:00,2027-02-01 09:20:00,2027-02-01 09:45:00,C01,berhasil,2.4,8,8000,6500,CONTOH
+CONTOH-002,2027-02-01 10:10:00,2027-02-01 10:35:00,2027-02-01 11:05:00,C01,gagal_pelanggan_tidak_ada,3.1,5,0,3250,CONTOH

@@ -1,0 +1,251 @@
+ulasan_id,cabang,teks_ulasan,rating,sentimen,sumber_data
+ulas_001,Pekayon,Kurir terkesan tergesa-gesa dan kurang komunikatif saat tiba.,2,negatif,data_ulasan
+ulas_002,Villa Nusa Indah,"Tampilan katalog produk jelas, mudah cari ukuran dan merek sembako.",5,positif,data_ulasan
+ulas_003,Jatibening,Admin sulit dihubungi saat pesanan mengalami kendala di tengah jalan.,2,negatif,data_ulasan
+ulas_004,Jonggol,Kualitas pelayanan 2M Sembako konsisten bagus di beberapa kali order.,5,positif,data_ulasan
+ulas_005,Pekayon,Stok sirup dan minuman kemasan ready buat persiapan acara keluarga.,4,positif,data_ulasan
+ulas_006,Tambun,Kondisi barang saat sampai kurang memuaskan untuk kebutuhan rumah.,1,negatif,data_ulasan
+ulas_007,Tambun,Sangat kecewa karena belanjaan penting buat warung datang terlambat.,1,negatif,data_ulasan
+ulas_008,Jatibening Baru,Waktu tunggu kurir berangkat dari cabang terlalu lama.,1,negatif,data_ulasan
+ulas_009,Jatibening,Barang tiba terlambat sehingga kurang maksimal untuk kebutuhan harian.,1,negatif,data_ulasan
+ulas_010,Jatibening Baru,"Kurir menghubungi saat sudah tiba di depan rumah, sangat membantu.",5,positif,data_ulasan
+ulas_011,Villa Nusa Indah,Waktu tunggu pengiriman cukup singkat untuk area sekitar cabang.,4,positif,data_ulasan
+ulas_012,Tambun,Kurir salah arah dan susah dihubungi pas mau mengantar.,2,negatif,data_ulasan
+ulas_013,Villa Nusa Indah,"Sangat membantu pas lagi mager keluar rumah, ongkir kurir tokonya masuk akal.",5,positif,data_ulasan
+ulas_014,Pekayon,Waktu antar terlalu lama dan membuat rencana masak jadi terganggu.,1,negatif,data_ulasan
+ulas_015,Villa Nusa Indah,Tarif pengiriman dirasa kurang sesuai untuk pesanan jarak menengah.,2,negatif,data_ulasan
+ulas_016,Villa Nusa Indah,"Minyak goreng tidak bocor sama sekali, terbungkus rapi.",5,positif,data_ulasan
+ulas_017,Tambun,Sangat recomended buat belanja sembako harian maupun stok warung.,5,positif,data_ulasan
+ulas_018,Jatibening Baru,Kurir kebingungan membaca titik pin lokasi di aplikasi.,2,negatif,data_ulasan
+ulas_019,Villa Nusa Indah,Belanja beberapa item sekaligus tetap terasa hemat di ongkos kirim.,4,positif,data_ulasan
+ulas_020,Villa Nusa Indah,Pemesanan untuk keperluan hajatan kecil berjalan lancar dan tepat waktu.,4,positif,data_ulasan
+ulas_021,Jatibening,Tidak ada pemberitahuan saat kurir tertahan macet di jalan.,1,negatif,data_ulasan
+ulas_022,Jatibening Baru,Sabun cuci piring dan deterjen sampai dalam kondisi tersegel baik.,5,positif,data_ulasan
+ulas_023,Jonggol,Waktu tunggu pengiriman cukup lama melewati perkiraan awal.,2,negatif,data_ulasan
+ulas_024,Kecapi,"Susu UHT dan teh celup ready stok, pas buat kebutuhan rumah.",4,positif,data_ulasan
+ulas_025,Villa Nusa Indah,Tidak ada informasi pengganti ketika stok barang ternyata kosong.,2,negatif,data_ulasan
+ulas_026,Tambun,Kualitas kemasan produk kurang terjaga selama proses pengantaran.,1,negatif,data_ulasan
+ulas_027,Pekayon,Paket sembako tersusun rapi di dalam tas pengantaran kurir.,4,positif,data_ulasan
+ulas_028,Kecapi,"Sangat puas belanja di sini, tarif kirimnya jauh lebih ringan.",5,positif,data_ulasan
+ulas_029,Jatibening Baru,Barang yang dikirim beda merek dengan yang ada di pesanan.,2,negatif,data_ulasan
+ulas_030,Kecapi,"Ongkir ke rumah cuma beberapa ribu, jauh lebih hemat dibanding ojek online.",5,positif,data_ulasan
+ulas_031,Kecapi,Barang yang dikirim tidak sesuai catatan tambahan yang sudah saya tulis.,2,negatif,data_ulasan
+ulas_032,Pekayon,Respon admin saat ada kendala pesanan terasa kurang cepat.,2,negatif,data_ulasan
+ulas_033,Jatibening,Kecap manis Bango dan saus sambal dikemas terpisah sehingga aman.,5,positif,data_ulasan
+ulas_034,Jatibening,Pengiriman lancar dan tidak ada kendala dari awal sampai akhir.,5,positif,data_ulasan
+ulas_035,Pekayon,"Pelayanan memuaskan, stok di aplikasi sinkron dengan barang yang datang.",5,positif,data_ulasan
+ulas_036,Kecapi,Kurir tidak menelepon saat sudah berada di depan alamat tujuan.,2,negatif,data_ulasan
+ulas_037,Tambun,"Stok beras 5 kg sama minyak goreng 2 liter lengkap, pas banget buat stok bulanan.",4,positif,data_ulasan
+ulas_038,Jatibening Baru,Kurir kurang informatif terkait kendala rute selama perjalanan.,2,negatif,data_ulasan
+ulas_039,Pekayon,Ongkir kurir mandiri sangat bersahabat untuk jarak dekat dari toko.,5,positif,data_ulasan
+ulas_040,Pekayon,Admin cabang Kecapi membantu mengecek ketersediaan stok dengan ramah.,5,positif,data_ulasan
+ulas_041,Tambun,Kurir kurang teliti saat menyerahkan pesanan ke rumah pelanggan.,2,negatif,data_ulasan
+ulas_042,Pekayon,Sangat mendukung usaha sembako lokal yang pelayanannya sigap.,4,positif,data_ulasan
+ulas_043,Tambun,Informasi di tracking kurang akurat dibanding kondisi sebenarnya di lapangan.,2,negatif,data_ulasan
+ulas_044,Villa Nusa Indah,Kemasan produk tampak kurang rapi dan tertekan barang berat.,2,negatif,data_ulasan
+ulas_045,Pekayon,"Estimasi waktu sampai sesuai janji, kurirnya juga komunikatif.",4,positif,data_ulasan
+ulas_046,Villa Nusa Indah,Sangat puas dengan kemudahan pesan antar sembako di 2M Sembako.,5,positif,data_ulasan
+ulas_047,Jatibening,Mohon perbaiki kecepatan proses dan ketelitian pengecekan barang.,3,netral,data_ulasan
+ulas_048,Kecapi,Jumlah telur yang datang kurang dari rincian pesanan di aplikasi.,2,negatif,data_ulasan
+ulas_049,Villa Nusa Indah,Kerupuk mentah sampai utuh dan tidak remuk sedikit pun.,5,positif,data_ulasan
+ulas_050,Villa Nusa Indah,Susu kaleng penyok cukup parah di bagian pinggirnya.,2,negatif,data_ulasan
+ulas_051,Jonggol,Beras yang diterima kurang timbangannya saat dicek di rumah.,2,negatif,data_ulasan
+ulas_052,Jatibening Baru,Harga gula pasir 1 kg cukup bersaing dibanding toko kelontong sekitar.,5,positif,data_ulasan
+ulas_053,Tambun,Ongkos kirim terasa cukup berat untuk total belanja yang kecil.,2,negatif,data_ulasan
+ulas_054,Kecapi,Pesanan warung terlambat datang sehingga mengganggu penjualan pagi.,2,negatif,data_ulasan
+ulas_055,Jonggol,Proses checkout sampai konfirmasi pembayaran berjalan mulus tanpa kendala.,4,positif,data_ulasan
+ulas_056,Jonggol,Barang kering terkena cipratan air karena kurang terlindungi saat hujan.,1,negatif,data_ulasan
+ulas_057,Villa Nusa Indah,Stok produk di aplikasi tidak sesuai dengan kondisi nyata di cabang.,2,negatif,data_ulasan
+ulas_058,Kecapi,"Barang kering seperti terigu, gula, dan garam aman dari kelembapan.",5,positif,data_ulasan
+ulas_059,Tambun,Kurir sopan saat menyerahkan paket beras 10 kg ke depan pintu.,5,positif,data_ulasan
+ulas_060,Jatibening Baru,Stok gas LPG 3 kg di cabang terdekat cukup membantu kebutuhan rumah.,5,positif,data_ulasan
+ulas_061,Kecapi,Estimasi tiba di aplikasi meleset jauh dari waktu kedatangan nyata.,2,negatif,data_ulasan
+ulas_062,Jonggol,"Varian produk yang datang salah, tidak sesuai pilihan saat checkout.",2,negatif,data_ulasan
+ulas_063,Tambun,Beras dan mie instan sampai tepat waktu untuk stok warung pagi.,5,positif,data_ulasan
+ulas_064,Pekayon,"Kualitas barang bagus dan segar, layak jadi langganan keluarga.",5,positif,data_ulasan
+ulas_065,Jatibening,Cabang Villa Nusa Indah pengantarannya tertib dan sesuai jadwal.,4,positif,data_ulasan
+ulas_066,Kecapi,Beberapa item pesanan tidak lengkap saat dicek bersama kurir.,2,negatif,data_ulasan
+ulas_067,Villa Nusa Indah,"Kurir hafal lokasi rumah di Jatibening, pengantaran lancar.",4,positif,data_ulasan
+ulas_068,Kecapi,Kurir tidak memberi tahu kalau paket sudah ditaruh di pagar.,1,negatif,data_ulasan
+ulas_069,Kecapi,Kurir terburu-buru dan kurang berhati-hati membawa barang pecah belah.,1,negatif,data_ulasan
+ulas_070,Jatibening Baru,Sangat memudahkan belanja kebutuhan pokok tanpa macet di jalan.,5,positif,data_ulasan
+ulas_071,Tambun,Kurir mengabari dulu lewat chat sebelum tiba di depan rumah.,5,positif,data_ulasan
+ulas_072,Jonggol,Kurir membantu menurunkan galon dan karung beras dengan ramah.,5,positif,data_ulasan
+ulas_073,Jonggol,Kemasan plastik pembungkus tipis sehingga mudah sobek saat dibawa.,2,negatif,data_ulasan
+ulas_074,Jatibening Baru,Stok habis baru diinfokan setelah pesanan lama menunggu diproses.,2,negatif,data_ulasan
+ulas_075,Villa Nusa Indah,"Pelayanan admin cabang Pekayon responsif, pesanan cepat diproses.",5,positif,data_ulasan
+ulas_076,Villa Nusa Indah,"Status pesanan gampang dipantau, dari diproses sampai diantar kelihatan jelas.",5,positif,data_ulasan
+ulas_077,Jonggol,Status pesanan tertulis selesai padahal barang belum sampai ke rumah.,2,negatif,data_ulasan
+ulas_078,Jatibening,Admin merespons sangat lambat ketika saya tanya progres order.,1,negatif,data_ulasan
+ulas_079,Tambun,"Cabang Tambun kirimnya gesit, pagi pesan siang sudah sampai.",5,positif,data_ulasan
+ulas_080,Villa Nusa Indah,Cabang Kecapi merespons orderan dengan cepat dan rapi.,5,positif,data_ulasan
+ulas_081,Villa Nusa Indah,Pengantaran pesanan pagi hari berjalan lancar tanpa hambatan.,4,positif,data_ulasan
+ulas_082,Jatibening Baru,Kurir datang tepat waktu sesuai estimasi yang tertera di layar.,4,positif,data_ulasan
+ulas_083,Pekayon,Barang datang tidak sesuai harapan dan perlu perbaikan layanan.,2,negatif,data_ulasan
+ulas_084,Pekayon,"Pilihan sembako variatif, dari bumbu dapur sampai mie instan tersedia.",4,positif,data_ulasan
+ulas_085,Villa Nusa Indah,"Harga sembako terjangkau, nggak kalah murah sama belanja langsung ke toko.",4,positif,data_ulasan
+ulas_086,Jatibening Baru,Terima kasih atas layanan pengiriman sembako yang cepat dan ramah.,5,positif,data_ulasan
+ulas_087,Villa Nusa Indah,Beli kebutuhan warung jadi lebih praktis tanpa harus antre di toko.,4,positif,data_ulasan
+ulas_088,Jatibening,Kacang tanah dan kacang hijau dikemas bersih dan tidak bau apek.,4,positif,data_ulasan
+ulas_089,Pekayon,"Cabang Jonggol pelayanannya ramah, orderan sore tetap dikirim rapi.",4,positif,data_ulasan
+ulas_090,Villa Nusa Indah,Respon cepat saat saya menanyakan ketersediaan stok sebelum checkout.,4,positif,data_ulasan
+ulas_091,Kecapi,Pengiriman lewat kurir toko terasa lebih personal dan terpercaya.,4,positif,data_ulasan
+ulas_092,Jonggol,Paket diletakkan begitu saja tanpa konfirmasi ke rumah.,2,negatif,data_ulasan
+ulas_093,Jatibening,Tepung terigu dan tepung tapioka sampai dalam kondisi kering dan aman.,5,positif,data_ulasan
+ulas_094,Pekayon,Cabang Pekayon dan Tambun sama-sama cepat dalam memproses pesanan.,4,positif,data_ulasan
+ulas_095,Tambun,Waktu pengiriman melewati batas jam operasional yang dijanjikan.,2,negatif,data_ulasan
+ulas_096,Villa Nusa Indah,Proses dari checkout sampai kurir berangkat terasa terlalu lambat.,1,negatif,data_ulasan
+ulas_097,Jonggol,Sangat disayangkan pengiriman kali ini terlambat dan kurang terkoordinasi.,2,negatif,data_ulasan
+ulas_098,Pekayon,"Santan instan dan mentega sachet lengkap, memudahkan masak harian.",4,positif,data_ulasan
+ulas_099,Pekayon,Alamat sudah jelas tertulis tapi kurir sempat mutar-mutar terlalu lama.,2,negatif,data_ulasan
+ulas_100,Pekayon,Kurir kurang tepat membaca titik alamat pada peta aplikasi.,2,negatif,data_ulasan
+ulas_101,Jatibening,Gula pasir kemasannya lembap dan agak menggumpal.,1,negatif,data_ulasan
+ulas_102,Villa Nusa Indah,Komunikasi kurir kurang jelas saat menanyakan patokan alamat.,2,negatif,data_ulasan
+ulas_103,Kecapi,Stok minyak goreng dan gula pasir selalu tersedia saat dibutuhkan.,4,positif,data_ulasan
+ulas_104,Kecapi,Pesanan tidak kunjung jalan padahal sudah lama berstatus diproses.,2,negatif,data_ulasan
+ulas_105,Villa Nusa Indah,Belanjaan datang terlambat saat hujan dan kemasannya agak basah.,1,negatif,data_ulasan
+ulas_106,Tambun,Bumbu penyedap dan merica bubuk tersedia lengkap dalam satu keranjang.,4,positif,data_ulasan
+ulas_107,Jatibening Baru,Kemasan garam sobek sehingga isinya berceceran di dalam tas.,2,negatif,data_ulasan
+ulas_108,Jatibening,Mohon tingkatkan kecepatan respon admin dan ketepatan pengiriman kurir.,3,netral,data_ulasan
+ulas_109,Kecapi,Salah kirim alamat tujuan sehingga barang sampai terlambat sekali.,2,negatif,data_ulasan
+ulas_110,Jonggol,Beras Ramos Setra 5 kg kualitasnya bagus dan butirannya bersih.,4,positif,data_ulasan
+ulas_111,Kecapi,"Kopi sachet dan gula aren tersedia lengkap, kualitas oke.",4,positif,data_ulasan
+ulas_112,Jatibening,Harga dan ongkir sebanding dengan kenyamanan belanja dari rumah.,3,netral,data_ulasan
+ulas_113,Tambun,"Aplikasi gampang dipakai, cek ongkirnya jelas sebelum checkout.",5,positif,data_ulasan
+ulas_114,Jatibening Baru,Harga paket sembako cukup hemat untuk kebutuhan bulanan keluarga.,4,positif,data_ulasan
+ulas_115,Pekayon,Tarif ongkir dihitung otomatis berdasarkan jarak sehingga terasa adil.,5,positif,data_ulasan
+ulas_116,Jatibening Baru,Notifikasi status pesanan membantu saya memperkirakan waktu tiba kurir.,4,positif,data_ulasan
+ulas_117,Villa Nusa Indah,"Barang sampai dalam keadaan baik, bersih, dan siap dipakai.",4,positif,data_ulasan
+ulas_118,Kecapi,Susu kental manis kaleng tiba tanpa penyok sama sekali.,5,positif,data_ulasan
+ulas_119,Tambun,Cabang Jatibening cepat memproses orderan yang masuk di jam pagi.,4,positif,data_ulasan
+ulas_120,Jatibening,Belanja jadi lebih tenang karena barang diantar langsung oleh kurir toko.,4,positif,data_ulasan
+ulas_121,Jonggol,"Bihun dan soun kering terbungkus rapi, tidak hancur di perjalanan.",5,positif,data_ulasan
+ulas_122,Pekayon,Air mineral galon dan kemasan botol tersedia dengan stok yang aman.,4,positif,data_ulasan
+ulas_123,Kecapi,Biaya pengiriman transparan sejak awal sebelum saya menyelesaikan order.,4,positif,data_ulasan
+ulas_124,Kecapi,Senang bisa belanja sembako lokal multi-cabang dengan layanan cepat.,4,positif,data_ulasan
+ulas_125,Kecapi,Kurir tidak mengecek kelengkapan item sebelum berangkat dari toko.,2,negatif,data_ulasan
+ulas_126,Jatibening Baru,Perlu perbaikan pada ketepatan waktu antar dan pengecekan stok.,3,netral,data_ulasan
+ulas_127,Jatibening,Konfirmasi pembayaran memakan waktu lama sebelum pesanan diproses.,2,negatif,data_ulasan
+ulas_128,Jatibening Baru,Pengiriman terasa aman karena kurir membawa barang dengan tertib.,4,positif,data_ulasan
+ulas_129,Jatibening,Pengantaran molor cukup lama tanpa pemberitahuan status yang jelas.,1,negatif,data_ulasan
+ulas_130,Villa Nusa Indah,Kurir kurang hati-hati meletakkan belanjaan yang cukup berat.,2,negatif,data_ulasan
+ulas_131,Jonggol,Kurir cepat tanggap saat mencari titik patokan rumah di gang.,4,positif,data_ulasan
+ulas_132,Jatibening,"Barang sesuai pesanan, gula pasir dan tepung terigu kemasannya rapi.",4,positif,data_ulasan
+ulas_133,Pekayon,Pengalaman kali ini kurang memuaskan karena pengiriman cukup molor.,2,negatif,data_ulasan
+ulas_134,Jonggol,Pengalaman belanja online sembako yang praktis dan dapat diandalkan.,4,positif,data_ulasan
+ulas_135,Pekayon,Admin memberikan info yang jelas saat ada produk yang baru restock.,4,positif,data_ulasan
+ulas_136,Jatibening,Kurir konfirmasi lewat chat sebelum belok masuk ke perumahan.,4,positif,data_ulasan
+ulas_137,Jonggol,Semua produk sembako dikemas dengan rapi dan aman selama perjalanan.,4,positif,data_ulasan
+ulas_138,Tambun,Pesanan saya sempat tertahan lama di status menunggu proses.,2,negatif,data_ulasan
+ulas_139,Pekayon,Kecap botol plastik agak tertekan dan menetes sedikit di kantong.,2,negatif,data_ulasan
+ulas_140,Pekayon,Kualitas produk yang diterima kurang sesuai dengan harapan saya.,2,negatif,data_ulasan
+ulas_141,Pekayon,Pengiriman lambat dan barang yang datang kurang sesuai pesanan.,1,negatif,data_ulasan
+ulas_142,Jatibening,Sangat terbantu dengan adanya layanan antar kurir mandiri dari 2M Sembako.,5,positif,data_ulasan
+ulas_143,Jonggol,Kendala pada pesanan tidak segera mendapat tindak lanjut dari admin.,2,negatif,data_ulasan
+ulas_144,Pekayon,Kemasan sarden kaleng penyok di bagian atas dan bawah.,1,negatif,data_ulasan
+ulas_145,Jonggol,Admin telat merespons chat padahal orderan sudah lewat estimasi.,1,negatif,data_ulasan
+ulas_146,Pekayon,Saus botol pecah di perjalanan dan tidak ada info penggantian.,2,negatif,data_ulasan
+ulas_147,Jonggol,Kemasan tepung terigu robek dan isinya tumpah di kantong.,2,negatif,data_ulasan
+ulas_148,Jonggol,"Sarden kaleng dan bumbu instan lengkap, nggak perlu muter-muter pasar.",4,positif,data_ulasan
+ulas_149,Jatibening,Belanja stok mingguan jadi jauh lebih efisien dan terukur biayanya.,5,positif,data_ulasan
+ulas_150,Tambun,Status tracking tidak berubah-ubah padahal sudah lama menunggu.,1,negatif,data_ulasan
+ulas_151,Jatibening,Pelayanan cabang perlu lebih sigap menangani pesanan yang menumpuk.,3,netral,data_ulasan
+ulas_152,Kecapi,Pesanan lama diproses admin padahal pembayaran sudah masuk.,2,negatif,data_ulasan
+ulas_153,Jatibening Baru,Layanan kurir mandiri bikin ongkir lebih masuk akal untuk pelanggan.,4,positif,data_ulasan
+ulas_154,Pekayon,Kurir terlambat datang dan tidak memberi kabar sebelumnya.,2,negatif,data_ulasan
+ulas_155,Jonggol,Stok di katalog tertulis ada tapi ternyata bermasalah saat diproses.,2,negatif,data_ulasan
+ulas_156,Kecapi,"Belanja di 2M Sembako hemat waktu dan tenaga, mantap.",5,positif,data_ulasan
+ulas_157,Jatibening,Pilihan cabangnya banyak jadi gampang pilih yang paling dekat.,4,positif,data_ulasan
+ulas_158,Villa Nusa Indah,Minyak goreng pouch dan gula pasir dikemas aman di dalam tas.,4,positif,data_ulasan
+ulas_159,Kecapi,Pesanan molor jauh dari estimasi awal tanpa kabar yang jelas.,2,negatif,data_ulasan
+ulas_160,Tambun,Alur komplain terasa kurang cepat saat ada barang yang tertinggal.,2,negatif,data_ulasan
+ulas_161,Jonggol,Kurir kurang ramah saat menyerahkan pesanan.,2,negatif,data_ulasan
+ulas_162,Pekayon,Cabang Jatibening Baru cepat merespons konfirmasi alamat pengiriman.,4,positif,data_ulasan
+ulas_163,Villa Nusa Indah,Ongkir terasa mahal untuk jarak yang sebenarnya tidak terlalu jauh.,1,negatif,data_ulasan
+ulas_164,Villa Nusa Indah,Item promo yang sudah di-checkout ternyata tidak ikut terkirim.,1,negatif,data_ulasan
+ulas_165,Jatibening,Beras 5 kg sampai dengan kemasan utuh dan tidak sobek.,5,positif,data_ulasan
+ulas_166,Jatibening,Kurir paham rute alternatif saat jalan utama sedang ramai.,5,positif,data_ulasan
+ulas_167,Tambun,Pelayanan perlu ditingkatkan lagi karena pengiriman sering molor.,2,negatif,data_ulasan
+ulas_168,Pekayon,Kurir salah mengira nomor rumah sehingga pengantaran jadi terlambat.,2,negatif,data_ulasan
+ulas_169,Jonggol,Kurir kurang ramah saat ditanya soal perkiraan waktu tiba.,2,negatif,data_ulasan
+ulas_170,Kecapi,Belanja kebutuhan pokok lewat web 2M Sembako sangat praktis.,5,positif,data_ulasan
+ulas_171,Jatibening Baru,Pengantaran saat hujan tidak ada kabar estimasi keterlambatan.,2,negatif,data_ulasan
+ulas_172,Tambun,Produk yang dikirim tidak sesuai ukuran kemasan yang saya pilih.,2,negatif,data_ulasan
+ulas_173,Jatibening Baru,"Harga minyak goreng promo pas checkout, lumayan banget buat hemat.",4,positif,data_ulasan
+ulas_174,Villa Nusa Indah,"Jumlah barang tidak sesuai catatan order, mengecewakan.",1,negatif,data_ulasan
+ulas_175,Jatibening,Tarif ongkir di peta terasa kurang pas dengan jarak sebenarnya.,2,negatif,data_ulasan
+ulas_176,Jonggol,Kualitas beras kali ini kurang bagus dan banyak kutunya.,2,negatif,data_ulasan
+ulas_177,Villa Nusa Indah,Proses pemesanan online terasa cepat dan tidak membuang waktu.,4,positif,data_ulasan
+ulas_178,Jatibening Baru,Mie instan satu dus dan kecap manis sampai lengkap tanpa kurang.,4,positif,data_ulasan
+ulas_179,Jatibening Baru,Kebutuhan pokok keluarga terpenuhi tanpa harus keluar rumah.,4,positif,data_ulasan
+ulas_180,Kecapi,Item minyak goreng kurang satu dari yang saya pesan dan bayar.,2,negatif,data_ulasan
+ulas_181,Kecapi,Sangat cocok untuk langganan belanja sembako rutin setiap bulan.,5,positif,data_ulasan
+ulas_182,Tambun,Pelayanan admin dan kurir saling terkoordinasi dengan baik.,4,positif,data_ulasan
+ulas_183,Villa Nusa Indah,Pengiriman lambat saat jam sibuk dan tidak ada pembaruan info.,1,negatif,data_ulasan
+ulas_184,Jatibening,"Telur sampai utuh nggak ada yang pecah, packing-nya aman.",4,positif,data_ulasan
+ulas_185,Kecapi,Semua item terceklist lengkap sesuai nota belanja saat diterima.,4,positif,data_ulasan
+ulas_186,Villa Nusa Indah,Pesanan diproses terlalu lama padahal antrean tidak terlihat ramai.,2,negatif,data_ulasan
+ulas_187,Jatibening,Kurir menaruh paket di luar tanpa memastikan ada yang menerima.,2,negatif,data_ulasan
+ulas_188,Pekayon,Barang yang datang ada bagian kemasan yang sudah terbuka.,2,negatif,data_ulasan
+ulas_189,Pekayon,Pesanan lama menunggu konfirmasi proses dari admin cabang.,2,negatif,data_ulasan
+ulas_190,Jatibening Baru,Order pagi menjelang siang sudah sampai di rumah dengan selamat.,4,positif,data_ulasan
+ulas_191,Jatibening,Ada beberapa telur yang pecah saat sampai di rumah.,2,negatif,data_ulasan
+ulas_192,Kecapi,Kurir kurang jelas memberi kabar saat paket sudah sampai di lokasi.,2,negatif,data_ulasan
+ulas_193,Jatibening,Ketersediaan barang pokok sangat membantu menjaga stok warung saya.,4,positif,data_ulasan
+ulas_194,Kecapi,Pesanan dibatalkan tanpa kejelasan alasan yang memadai.,2,negatif,data_ulasan
+ulas_195,Pekayon,Tarif ongkir kurir mandiri terasa cukup ringan untuk pesanan harian.,4,positif,data_ulasan
+ulas_196,Kecapi,"Kurir menghubungi dulu sebelum sampai rumah, pelayanannya bagus.",4,positif,data_ulasan
+ulas_197,Pekayon,Pilihan metode pembayaran dan alur ordernya sederhana serta mudah dipahami.,4,positif,data_ulasan
+ulas_198,Tambun,Kualitas gula aren kurang bagus karena sudah melunak saat sampai.,2,negatif,data_ulasan
+ulas_199,Jatibening Baru,"Respon cepat dan barang lengkap, terima kasih 2M Sembako.",5,positif,data_ulasan
+ulas_200,Jonggol,Pesanan masuk kloter sore tapi baru dikirim keesokan harinya.,2,negatif,data_ulasan
+ulas_201,Kecapi,Ada barang yang kurang saat paket sembako dibuka di rumah.,1,negatif,data_ulasan
+ulas_202,Villa Nusa Indah,Ada selisih item antara daftar checkout dan barang yang tiba.,1,negatif,data_ulasan
+ulas_203,Villa Nusa Indah,Rincian ongkir dan total belanja jelas sehingga tidak bikin bingung.,4,positif,data_ulasan
+ulas_204,Villa Nusa Indah,Stok kebutuhan dapur harian selalu mudah ditemukan di katalog.,4,positif,data_ulasan
+ulas_205,Pekayon,"Barang pesanan diterima lengkap, segar, dan sesuai ekspektasi.",5,positif,data_ulasan
+ulas_206,Tambun,Pelayanan 2M Sembako sangat membantu ibu rumah tangga yang sibuk.,4,positif,data_ulasan
+ulas_207,Kecapi,Kurir sangat membantu saat membawa pesanan dengan jumlah item banyak.,5,positif,data_ulasan
+ulas_208,Tambun,Pelayanan cabang Jatibening Baru cepat dan tidak berbelit-belit.,4,positif,data_ulasan
+ulas_209,Pekayon,Kualitas minyak goreng kemasan pouch bagus dan tidak ada rembesan.,4,positif,data_ulasan
+ulas_210,Jatibening,Kualitas produk yang datang tidak sebagus pesanan saya sebelumnya.,2,negatif,data_ulasan
+ulas_211,Jonggol,Ada kekurangan item pada orderan dan responnya agak lambat.,2,negatif,data_ulasan
+ulas_212,Kecapi,Kemasan kopi sachet penyok dan terlipat cukup parah.,2,negatif,data_ulasan
+ulas_213,Tambun,Pelayanan pengiriman hari ini jauh dari kata tepat waktu.,1,negatif,data_ulasan
+ulas_214,Jatibening,"Kurir ramah dan sopan, paket ditaruh rapi di teras rumah.",4,positif,data_ulasan
+ulas_215,Jatibening Baru,"Pengiriman telat hampir dua jam, padahal saya butuh bahannya buat masak.",1,negatif,data_ulasan
+ulas_216,Pekayon,"Gula pasir dan garam kemasannya utuh, tidak ada yang sobek.",4,positif,data_ulasan
+ulas_217,Jonggol,Ada barang yang kurang dan proses penyelesaiannya memakan waktu.,2,negatif,data_ulasan
+ulas_218,Jatibening Baru,Kurir mengantarkan pesanan dengan hati-hati sampai ke halaman rumah.,5,positif,data_ulasan
+ulas_219,Jatibening,"Pengantaran aman meski cuaca agak mendung, kurir tetap hati-hati.",4,positif,data_ulasan
+ulas_220,Kecapi,"Beras Pandan Wangi-nya wangi dan pulen, sesuai deskripsi katalog.",4,positif,data_ulasan
+ulas_221,Jonggol,Ongkir di cabang tertentu terasa lebih tinggi dari perkiraan saya.,2,negatif,data_ulasan
+ulas_222,Tambun,"Pengiriman cepat banget, beras dan minyak sampai dengan aman.",5,positif,data_ulasan
+ulas_223,Tambun,Produk yang datang persis seperti foto dan rincian di aplikasi.,4,positif,data_ulasan
+ulas_224,Jatibening,Belanja grosir kecil untuk warung jadi lebih praktis lewat aplikasi.,5,positif,data_ulasan
+ulas_225,Villa Nusa Indah,Halaman tracking sempat sulit dibuka saat sedang menunggu kurir.,2,negatif,data_ulasan
+ulas_226,Jatibening,Tarif ongkir berubah saat titik lokasi digeser sedikit di peta.,3,netral,data_ulasan
+ulas_227,Kecapi,Pengiriman terlambat dan tidak ada permintaan maaf maupun penjelasan.,1,negatif,data_ulasan
+ulas_228,Jonggol,"Komplain lambat ditanggapi, padahal ada barang yang rusak.",1,negatif,data_ulasan
+ulas_229,Kecapi,Barang yang diterima kurang layak karena kemasan sudah penyok.,1,negatif,data_ulasan
+ulas_230,Jatibening Baru,Pengantaran terlalu sore padahal pesanan dibuat sejak pagi hari.,2,negatif,data_ulasan
+ulas_231,Kecapi,Barang pecah belah tidak diberi pelindung tambahan saat diantar.,2,negatif,data_ulasan
+ulas_232,Pekayon,Pesanan terlambat sampai dan tidak ada info pembaruan dari admin.,1,negatif,data_ulasan
+ulas_233,Pekayon,Mie instan dus-annya penyok dan basah kena rembesan cairan.,1,negatif,data_ulasan
+ulas_234,Tambun,Kemasan gula merah pecah dan lengket di dalam plastik.,2,negatif,data_ulasan
+ulas_235,Tambun,Beberapa item terlewat dikirim sehingga harus menunggu pengiriman susulan.,2,negatif,data_ulasan
+ulas_236,Pekayon,Kurir komunikatif dan memastikan paket diterima orang yang tepat.,4,positif,data_ulasan
+ulas_237,Jatibening Baru,Barang yang dikirim sudah mendekati tanggal kedaluwarsa.,2,negatif,data_ulasan
+ulas_238,Jatibening,Tepung tapioka kemasannya bocor halus dan mengotori barang lain.,2,negatif,data_ulasan
+ulas_239,Jonggol,Respons admin cabang lambat saat saya menanyakan kendala order.,2,negatif,data_ulasan
+ulas_240,Jatibening,Kurir kurang berhati-hati saat membawa kantong belanjaan berisi sembako.,2,negatif,data_ulasan
+ulas_241,Pekayon,Kurir tetap senyum dan ramah meski sedang mengantar banyak pesanan.,4,positif,data_ulasan
+ulas_242,Pekayon,Pelayanan admin dan pengiriman perlu ditingkatkan agar lebih rapi.,3,netral,data_ulasan
+ulas_243,Villa Nusa Indah,Belanja bulanan jadi gampang banget pakai website 2M Sembako.,5,positif,data_ulasan
+ulas_244,Kecapi,Tarif kirim terasa kurang ekonomis untuk jarak yang dekat.,2,negatif,data_ulasan
+ulas_245,Pekayon,Beberapa bungkus mie instan hancur remuk saat diterima.,1,negatif,data_ulasan
+ulas_246,Kecapi,Waktu tunggu terlalu lama dibanding perkiraan awal.,1,negatif,data_ulasan
+ulas_247,Kecapi,Kemasan minyak goreng agak rembes sehingga membasahi kantong.,2,negatif,data_ulasan
+ulas_248,Pekayon,Minyak goreng rembes dan mengotori belanjaan lainnya.,2,negatif,data_ulasan
+ulas_249,Jonggol,Pelayanan ramah dari proses pemesanan sampai barang tiba di tangan.,5,positif,data_ulasan
+ulas_250,Villa Nusa Indah,"Admin cepat konfirmasi pembayaran, langsung masuk proses kemas.",4,positif,data_ulasan

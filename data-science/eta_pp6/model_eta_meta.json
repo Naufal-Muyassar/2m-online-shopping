@@ -1,0 +1,57 @@
+{
+ "versi": "v1.0-sintetis",
+ "model": "Ridge",
+ "target": "target_eta_menit",
+ "satuan": "menit",
+ "endpoint": "POST /v1/eta",
+ "cv_metode": "TimeSeriesSplit(n_splits=5), train diurutkan menurut ditugaskan_at",
+ "param_terbaik": {
+  "alpha": 100
+ },
+ "cv_mae_train": 2.897037747573909,
+ "fitur_input": [
+  "cabang_id",
+  "klaster_motor",
+  "jarak_rute_km",
+  "berat_total_kg",
+  "jumlah_item",
+  "jam",
+  "hari_minggu"
+ ],
+ "fitur_input_opsional": {
+  "berat_total_kg": "boleh tidak dikirim/null/<=0 -> imputasi median train, berat_estimasi=1",
+  "ditugaskan_at": "ISO 8601; dipakai HANYA untuk menurunkan jam & hari_minggu (WIB) bila keduanya/salah satunya tidak dikirim"
+ },
+ "fitur_turunan_model": [
+  "jarak_log1p",
+  "berat_per_item",
+  "jam_sin",
+  "jam_cos",
+  "is_jam_puncak"
+ ],
+ "fitur_waktu_siklikal_dipakai": true,
+ "fitur_tidak_dipakai": [
+  "is_macet (bersyarat)",
+  "kurir_id",
+  "ditugaskan_at (sebagai fitur langsung)"
+ ],
+ "eta_min_menit": 1.0,
+ "metrik_test_beku": {
+  "MAE": 2.9049868638265997,
+  "RMSE": 4.224267767263222,
+  "R2": 0.7256758707269084
+ },
+ "baseline_test": {
+  "MAE": 6.045649735449735,
+  "RMSE": 8.065305168894248,
+  "R2": -6.3083751495884854e-06
+ },
+ "sha256_dataset": "51b5b7cf74e71cfb8bc029f09c52b85ed668cdeb51f28e189923bad0ddcce67d",
+ "sklearn_versi": "1.9.1",
+ "modul_wajib": [
+  "fitur_eta.py",
+  "eta_inferensi.py"
+ ],
+ "sumber_data": "SINTETIS_SIMULASI",
+ "peringatan": "Metrik berasal dari data simulasi; bukan akurasi operasional lapangan."
+}

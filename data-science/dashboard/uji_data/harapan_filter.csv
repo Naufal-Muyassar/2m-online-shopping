@@ -1,0 +1,10 @@
+kode,kombinasi,total_order,order_gagal,eta_rata,kantong_2m_per_order,order_rugi,omzet_barang,sku_teratas,baris_tabel_cabang,jumlah_order_tren,kelas_jarak,catatan
+F0,Tanpa filter (default),3.000,"3,5%","15,1 mnt",-Rp1.112,"57,8%",Rp943.766.800,SKU003 - Beras medium 10 kg (Rp161.330.000),7,3000,0-2 km: 1149 / 2-4 km: 1258 / >4 km: 593,
+F1,Cabang C01,417,"4,8%","14,8 mnt",-Rp1.133,"57,3%",Rp127.632.100,SKU003 - Beras medium 10 kg (Rp21.450.000),1,417,0-2 km: 165 / 2-4 km: 166 / >4 km: 86,
+F2,Cabang C01 + C02,858,"4,1%","15,1 mnt",-Rp1.149,"57,7%",Rp270.831.900,SKU003 - Beras medium 10 kg (Rp44.720.000),2,858,0-2 km: 339 / 2-4 km: 333 / >4 km: 186,
+F3,Periode 10-16 Des 2026,385,"3,1%","15,1 mnt",-Rp1.159,"59,5%",Rp123.280.600,SKU003 - Beras medium 10 kg (Rp22.750.000),7,385,0-2 km: 139 / 2-4 km: 164 / >4 km: 82,
+F4,Kategori Beras,2.065,"3,1%","15,1 mnt",-Rp1.101,"57,3%",Rp382.020.000,SKU003 - Beras medium 10 kg (Rp161.330.000),7,2065,0-2 km: 790 / 2-4 km: 861 / >4 km: 414,
+F5,SKU001 (Beras medium 5 kg),1.389,"3,3%","15,1 mnt",-Rp1.097,"57,4%",Rp130.288.000,SKU001 - Beras medium 5 kg (Rp130.288.000),7,1389,0-2 km: 536 / 2-4 km: 578 / >4 km: 275,
+F6,SKU004 + SKU012,2.177,"3,4%","15,2 mnt",-Rp1.114,"58,0%",Rp44.268.000,SKU004 - Minyak goreng 1 L (Rp36.288.000),7,2177,0-2 km: 825 / 2-4 km: 913 / >4 km: 439,
+F7,Cabang C03 + periode 15 Des 2026 - 10 Jan 2027 + kategori Minuman,95,"2,1%","14,8 mnt",-Rp1.012,"61,1%",Rp1.989.000,SKU031 - Air mineral galon 19 L (Rp1.716.000),1,95,0-2 km: 30 / 2-4 km: 49 / >4 km: 16,
+F8,"Periode 6 Des 2026 saja (hari Minggu, tidak ada order)",0,,,,,,,0,0,,Layar harus menampilkan: 'Tidak ada data untuk kombinasi filter ini.' (tanpa KPI/grafik)
