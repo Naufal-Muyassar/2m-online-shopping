@@ -125,3 +125,23 @@ export function forgetMlContact(): void {
 
 // `text` must already be masked (mask.ts), like every message that leaves for ml-api.
 export const mlIntent = (text: string) => mlPost("/v1/intent", { text }, intentResponseSchema);
+
+// Mirrors POST /v1/predict/eta in contracts/ml-api.openapi.json. No customer data: only the order's shape.
+export interface MlEtaRequest {
+  distance_km: number;
+  weight_kg: number | null;
+  item_count: number;
+  hour: number;
+  dow: number;
+  motor_cluster: "A" | "B" | null;
+}
+
+const etaResponseSchema = z.object({
+  eta_minutes: z.number().int().min(1),
+  eta_range_minutes: z.tuple([z.number().int().min(1), z.number().int().min(1)]),
+  weight_imputed: z.boolean(),
+  model_version: z.string(),
+});
+export type MlEtaResponse = z.infer<typeof etaResponseSchema>;
+
+export const mlPredictEta = (body: MlEtaRequest) => mlPost("/v1/predict/eta", body, etaResponseSchema);

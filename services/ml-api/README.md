@@ -75,6 +75,34 @@ Menguji dari Node (dari root repo; memakai `mlIntent` di `apps/api/src/modules/a
 pnpm --filter api ml:check "ongkir ke daerah saya berapa"
 ```
 
+## `POST /v1/predict/eta`
+
+Model ETA dari tim DS (`data-science/eta_pp6`): Ridge `alpha=100` yang menebak menit dari kurir mengambil pesanan (ACCEPTED ke PICKING) sampai DELIVERED. `app/eta.py` melatih ulang model yang sama saat `docker build` dari `dataset_model_order.csv` (3.000 order **sintetis**, split waktu 2.100 train / 900 test beku), sehingga tidak ada berkas model yang di-commit atau di-unpickle dari modul DS. Hasil di test beku sama dengan laporan DS: MAE 2,905 menit, RMSE 4,224, R² 0,726 (baseline rata-rata: MAE 6,046). `tests/test_eta.py` memeriksa angka itu.
+
+Melatih ulang secara lokal:
+
+```powershell
+.venv\Scripts\python -m app.eta
+```
+
+Request (tanpa cabang, alamat, atau identitas pelanggan; `weight_kg` boleh `null`, `motor_cluster` boleh `null`):
+
+```json
+{ "distance_km": 2.75, "weight_kg": 7.6, "item_count": 6, "hour": 9.5, "dow": 2, "motor_cluster": "B" }
+```
+
+Respons 200:
+
+```json
+{ "eta_minutes": 15, "eta_range_minutes": [10, 20], "weight_imputed": false, "model_version": "eta-v1-ridge-51b5b7cf" }
+```
+
+`eta_range_minutes` adalah prediksi ± RMSE test beku, bukan interval kalibrasi. 400 `VALIDATION_ERROR` untuk input di luar kontrak (jarak ≤ 0 atau > 100 km, `item_count` < 1, `hour` ≥ 24, `dow` > 6, cluster selain A/B, field lain); 503 `AI_UNAVAILABLE` bila model tidak termuat.
+
+Node memanggilnya sekali saat kurir mengambil pesanan (`apps/api/src/modules/orders/eta-prediction.ts`, tidak ditunggu oleh klaim) dan menyimpan hasilnya di `orders.eta_*`. Halaman lacak pelanggan menampilkannya sebagai "Prediksi model: tiba sekitar pukul …–… WIB" di samping perkiraan rute langsung. Bila ml-api mati, pesanan tidak punya prediksi dan halaman lacak hanya menampilkan perkiraan rute.
+
+**Keterbatasan:** data latih adalah simulasi, jadi angka ini belum boleh dijanjikan ke pelanggan sebagai SLA. Cabang di produksi tidak dikirim dan diperlakukan sebagai kategori baru (seperti saran DS, karena kode cabang C01–C07 masih dummy). Hari Minggu tidak ada di data latih.
+
 ## `POST /v1/chat`
 
 Request (header `X-Internal-Key` wajib; `message` 1–500 karakter, `history` maks 6 giliran @1000 karakter, `context.branch_id` opsional):

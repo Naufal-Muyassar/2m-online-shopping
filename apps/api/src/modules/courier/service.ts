@@ -8,9 +8,11 @@ import type {
   PingsRequest,
   ProofRegisterRequest,
 } from "@2m/shared";
+import { env } from "../../config/env";
 import { pool, withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { isProofKeyFor, objectExists, presignPut, proofKeyFor } from "../../shared/storage";
+import { recordEtaPrediction } from "../orders/eta-prediction";
 import { lockOrder, transitionKeyExists } from "../orders/repo";
 import { transition } from "../orders/service";
 import { postReleaseNote } from "../chat/service";
@@ -51,7 +53,7 @@ export async function listJobs(courierId: string): Promise<CourierJobsResponse> 
 
 export async function claimJob(courierId: string, orderId: string, body: CourierClaimRequest) {
   const courier = await requireCourier(courierId);
-  return withTransaction(async (tx) => {
+  const claimed = await withTransaction(async (tx) => {
     const order = await lockOrder(tx, orderId);
     // Out-of-branch jobs look nonexistent.
     if (!order || order.branch_id !== courier.branch_id) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
@@ -66,6 +68,9 @@ export async function claimJob(courierId: string, orderId: string, body: Courier
     });
     return (await repo.getCourierOrder(tx, courierId, orderId))!;
   });
+  // After the commit and never awaited: the claim must not wait on ml-api (which may be asleep). Tests skip it.
+  if (env.NODE_ENV !== "test") void recordEtaPrediction(orderId);
+  return claimed;
 }
 
 export async function pickItem(courierId: string, orderId: string, itemId: string, body: PickItemRequest) {
