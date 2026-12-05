@@ -40,8 +40,15 @@ export async function getTracking(userId: string, orderId: string): Promise<Trac
     lat: number;
     lng: number;
     circuity_factor: number;
+    eta_predicted_minutes: number | null;
+    eta_model_version: string | null;
+    arrive_from: Date | null;
+    arrive_to: Date | null;
   }>(
-    `SELECT o.status, o.assigned_courier_id, a.lat, a.lng, COALESCE(p.circuity_factor, 1.3)::float8 AS circuity_factor
+    `SELECT o.status, o.assigned_courier_id, a.lat, a.lng, COALESCE(p.circuity_factor, 1.3)::float8 AS circuity_factor,
+            o.eta_predicted_minutes, o.eta_model_version,
+            o.eta_predicted_at + make_interval(mins => o.eta_range_low) AS arrive_from,
+            o.eta_predicted_at + make_interval(mins => o.eta_range_high) AS arrive_to
      FROM orders o
      JOIN addresses a ON a.id = o.address_id
      LEFT JOIN branch_pricing_config p ON p.branch_id = o.branch_id
@@ -65,6 +72,15 @@ export async function getTracking(userId: string, orderId: string): Promise<Trac
     route_path: route.path,
     distance_source: route.source,
     stale: pos ? pos.age_sec > TRACKING_STALE_SEC : false,
+    predicted_eta:
+      o.eta_predicted_minutes !== null && o.eta_model_version && o.arrive_from && o.arrive_to
+        ? {
+            minutes: o.eta_predicted_minutes,
+            arrive_from: o.arrive_from.toISOString(),
+            arrive_to: o.arrive_to.toISOString(),
+            model_version: o.eta_model_version,
+          }
+        : null,
   });
 }
 

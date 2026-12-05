@@ -127,11 +127,31 @@ describe("order tracking", () => {
         "eta_minutes",
         "lat",
         "lng",
+        "predicted_eta",
         "route_path",
         "stale",
         "updated_at",
       ].sort(),
     );
+  });
+
+  it("shows the stored ETA model prediction as an arrival window from the claim time", async () => {
+    const id = await insertOrder(pool, fx, "ON_DELIVERY");
+    await addPing(id, -6.19, 106.8);
+    expect((await getTracking(fx.users.customer, id)) as { predicted_eta: unknown }).toMatchObject({ predicted_eta: null });
+
+    await pool.query(
+      `UPDATE orders SET eta_predicted_minutes = 15, eta_range_low = 10, eta_range_high = 20,
+              eta_model_version = 'eta-v1-ridge-test', eta_predicted_at = '2026-12-05T02:00:00Z' WHERE id = $1`,
+      [id],
+    );
+    const t = await getTracking(fx.users.customer, id);
+    expect(t.active && t.predicted_eta).toEqual({
+      minutes: 15,
+      arrive_from: "2026-12-05T02:10:00.000Z",
+      arrive_to: "2026-12-05T02:20:00.000Z",
+      model_version: "eta-v1-ridge-test",
+    });
   });
 });
 

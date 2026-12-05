@@ -81,6 +81,21 @@ function Figures({ t }: { t: ActiveTracking }) {
   );
 }
 
+const clock = (iso: string) =>
+  new Date(iso).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
+// The ETA model's window, set when the courier took the order. Its training data is simulated, so it is
+// labelled as an estimate next to the live figures rather than replacing them.
+function PredictedEta({ t }: { t: ActiveTracking }) {
+  const p = t.predicted_eta;
+  if (!p) return null;
+  return (
+    <p className="t-label tabular-nums">
+      Prediksi model: tiba sekitar pukul {clock(p.arrive_from)}–{clock(p.arrive_to)} WIB
+    </p>
+  );
+}
+
 function FullscreenTracking({
   t,
   age,
@@ -134,6 +149,7 @@ function FullscreenTracking({
           <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
         </div>
         <Figures t={t} />
+        <PredictedEta t={t} />
         <Freshness t={t} age={age} />
         <div className="space-y-3 border-t border-border pt-3 text-sm">
           {order.courierName && (
@@ -228,6 +244,7 @@ export function TrackingCard(props: Props) {
           <h2 className="t-title mt-0.5">{title}</h2>
         </div>
         <Figures t={active} />
+        <PredictedEta t={active} />
         <Freshness t={active} age={age} />
       </div>
 

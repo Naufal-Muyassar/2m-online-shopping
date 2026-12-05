@@ -112,6 +112,35 @@
         "API_PROXY_TARGET": "http://localhost:3010"
       },
       "port": 5193
+    },
+    {
+      "name": "ml-api-local",
+      "runtimeExecutable": "services/ml-api/.venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "app.main:app",
+        "--app-dir",
+        "services/ml-api",
+        "--port",
+        "8000"
+      ],
+      "env": {
+        "ML_API_KEY": "local-ml-key"
+      },
+      "port": 8000
+    },
+    {
+      "name": "api-local-ml",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "local:api"
+      ],
+      "env": {
+        "ML_API_URL": "http://localhost:8000",
+        "ML_API_KEY": "local-ml-key"
+      },
+      "port": 3000
     }
   ]
 }

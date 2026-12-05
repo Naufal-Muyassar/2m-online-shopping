@@ -288,6 +288,17 @@ export const trackingResponseSchema = z.discriminatedUnion("active", [
     route_path: routePathSchema.nullable(),
     distance_source: routeSourceSchema,
     stale: z.boolean(),
+    // The DS ETA model's prediction made when the courier claimed the order (WP-45): the arrival window is the
+    // claim time plus the predicted range. Trained on simulated orders, so it is a rough guide. Null when
+    // ml-api gave no prediction.
+    predicted_eta: z
+      .object({
+        minutes: z.number().int().min(1),
+        arrive_from: z.string(),
+        arrive_to: z.string(),
+        model_version: z.string(),
+      })
+      .nullable(),
   }),
 ]);
 export type TrackingResponse = z.infer<typeof trackingResponseSchema>;
