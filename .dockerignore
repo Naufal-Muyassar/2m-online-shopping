@@ -15,4 +15,11 @@ data-science/*
 !data-science/datasets
 data-science/datasets/*
 !data-science/datasets/intent_v1.csv
+!data-science/wrangling_dan_analisis
+data-science/wrangling_dan_analisis/*
+!data-science/wrangling_dan_analisis/data
+data-science/wrangling_dan_analisis/data/*
+!data-science/wrangling_dan_analisis/data/model
+data-science/wrangling_dan_analisis/data/model/*
+!data-science/wrangling_dan_analisis/data/model/dataset_model_order.csv
 docs

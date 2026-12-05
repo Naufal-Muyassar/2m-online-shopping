@@ -218,15 +218,14 @@ def load_eta_model(model_dir: Path) -> EtaModel | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    root = Path(__file__).resolve().parents[3]
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument(
-        "--data",
-        type=Path,
-        default=root / "data-science" / "wrangling_dan_analisis" / "data" / "model" / "dataset_model_order.csv",
-    )
+    parser.add_argument("--data", type=Path, help="default: the DS dataset in the repo checkout")
     parser.add_argument("--out", type=Path, default=DEFAULT_MODEL_DIR)
     args = parser.parse_args(argv)
+    if args.data is None:
+        # Only in a repo checkout: the image (/srv/app) has no repo root, and always passes --data.
+        root = Path(__file__).resolve().parents[3]
+        args.data = root / "data-science" / "wrangling_dan_analisis" / "data" / "model" / "dataset_model_order.csv"
     # Under `python -m app.eta` this file is __main__, and pickle would record __main__.EtaFeatures, which the
     # server cannot import. Training through the imported module records app.eta.EtaFeatures instead.
     from app import eta as module
