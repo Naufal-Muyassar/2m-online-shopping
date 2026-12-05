@@ -41,7 +41,15 @@ Data `intent_v1.csv` (sintetis): 339 baris train, 154 baris `test_beku`. Semua k
 
 ## URL publik
 
-- *(belum diisi; diisi setelah deploy WP-20)*
+| Layanan | URL |
+|---|---|
+| Customer Web | https://twom-customer-web.onrender.com |
+| Admin Web | https://twom-online-shopping-admin-web.onrender.com |
+| Courier PWA | https://twom-online-shopping-pwa.onrender.com |
+| API (web service) | https://twom-online-shopping.onrender.com |
+| ml-api (internal, hanya dipanggil API dengan `X-Internal-Key`) | https://twom-ml-api.onrender.com |
+
+Semua berjalan di Render free tier. Layanan yang lama tidak dipakai akan tidur, jadi permintaan pertama bisa butuh 30–60 detik.
 
 ## Struktur
 
