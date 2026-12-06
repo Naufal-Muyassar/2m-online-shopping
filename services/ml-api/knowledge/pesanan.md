@@ -43,6 +43,8 @@ Uang pesanan yang tidak sampai dikembalikan seluruhnya; cara menerima refund dij
 
 Bila ada barang yang tidak tersedia saat pesanan disiapkan, pesanan tetap dikirim dengan barang yang ada dan selisih harganya dikembalikan lewat refund. Refund ini dibuat otomatis saat kurir mulai mengantar.
 
+Aturan ini hanya untuk barang yang sudah diketahui kosong sebelum pesanan dikirim. Bila barang sudah sampai dan ternyata kurang tanpa refund otomatis, ikuti bagian "Barang yang diterima kurang".
+
 ## Barang yang diterima kurang
 
 Bila barang yang sampai lebih sedikit dari pesananmu, cek dulu halaman pesanan: barang yang tidak tersedia saat disiapkan sudah tercatat sebagai refund otomatis, jadi tidak perlu dilaporkan. Bila barang itu tidak tercatat, laporkan ke admin toko lewat menu Chat dengan menyebut kode pesanan dan melampirkan foto barang yang diterima, paling lambat 1×24 jam setelah pesanan Selesai.
