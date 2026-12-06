@@ -5,7 +5,16 @@ import { IconAlert, IconBack, IconChat, IconSend } from "../../components/Icons"
 import { AiAnswer, BotAvatar, Thinking } from "./AssistantMessage";
 import { ErrorCard } from "../../components/States";
 import { cn } from "../../lib/utils";
-import { assistantFailure, assistantFailureMessage, isNoAnswer, NO_ANSWER_MESSAGE, tooLongMessage, type AssistantFailure } from "./errors";
+import {
+  assistantFailure,
+  assistantFailureMessage,
+  COMPLAINT_MESSAGE,
+  isComplaint,
+  isNoAnswer,
+  NO_ANSWER_MESSAGE,
+  tooLongMessage,
+  type AssistantFailure,
+} from "./errors";
 import { useAdminChat, useAssistantAsk, useAssistantHistory } from "./queries";
 
 type Turn =
@@ -85,9 +94,9 @@ function SessionTurn({ turn, latest, onRetry }: { turn: Turn; latest: boolean; o
       {turn.state === "answered" && (
         <>
           <AiAnswer text={turn.res.answer} fallback={turn.res.fallback_used} sources={turn.res.sources} animate />
-          {isNoAnswer(turn.res) && (
+          {(isNoAnswer(turn.res) || isComplaint(turn.res)) && (
             <div className="notice ai-msg-aside flex flex-col items-start gap-3">
-              <p>{NO_ANSWER_MESSAGE}</p>
+              <p>{isComplaint(turn.res) ? COMPLAINT_MESSAGE : NO_ANSWER_MESSAGE}</p>
               <AdminChatButton />
             </div>
           )}

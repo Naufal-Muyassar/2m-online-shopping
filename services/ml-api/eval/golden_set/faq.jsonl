@@ -5,7 +5,8 @@
 {"question": "aku mau batalin orderan yang udah kubayar", "passage_ids": ["pesanan#pesanan-dibatalkan"]}
 {"question": "kenapa orderan saya tiba-tiba dibatalkan padahal belum bayar", "passage_ids": ["pesanan#pesanan-dibatalkan", "pembayaran#batas-waktu-pembayaran"]}
 {"question": "paket gagal dikirim, uangku balik nggak?", "passage_ids": ["pesanan#pesanan-gagal-diantar", "refund#kapan-dapat-refund"]}
-{"question": "barang yang dateng kurang satu, gimana tuh", "passage_ids": ["pesanan#barang-kurang-saat-disiapkan", "refund#kapan-dapat-refund"]}
+{"question": "barang yang dateng kurang satu, gimana tuh", "passage_ids": ["pesanan#barang-yang-diterima-kurang"]}
+{"question": "pesananku udah nyampe tapi minyaknya nggak ada, harus ngapain?", "passage_ids": ["pesanan#barang-yang-diterima-kurang", "refund#retur-barang"]}
 {"question": "bisa bayar pakai qris atau transfer bank?", "passage_ids": ["pembayaran#metode-pembayaran"]}
 {"question": "ada cod gak min", "passage_ids": ["pembayaran#bayar-di-tempat-cod", "pembayaran#metode-pembayaran"]}
 {"question": "berapa lama waktu buat bayar sebelum hangus", "passage_ids": ["pembayaran#batas-waktu-pembayaran"]}
