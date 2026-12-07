@@ -480,6 +480,22 @@ def test_ollama_adapters():
     assert json.loads(seen[1].content)["input"] == ["search_query: halo"]
 
 
+def test_ollama_warm_up_loads_the_model_without_generating():
+    seen: list[httpx.Request] = []
+    OllamaLLM("m", transport=transport(body={"done": True}, seen=seen)).warm_up()
+    sent = json.loads(seen[0].content)
+    assert seen[0].url.path == "/api/generate"
+    assert sent["model"] == "m" and "prompt" not in sent
+
+
+def test_ollama_defaults_to_ipv4_and_a_short_connect_timeout():
+    seen: list[httpx.Request] = []
+    llm = OllamaLLM("m", transport=transport(body={"message": {"content": "{}"}}, seen=seen))
+    llm.generate(PROMPT, max_tokens=1, timeout=4)
+    assert seen[0].url.host == "127.0.0.1"
+    assert seen[0].extensions["timeout"] == {"connect": 1.0, "read": 4, "write": 4, "pool": 4}
+
+
 def test_gemini_adapters_send_the_key_in_a_header():
     seen: list[httpx.Request] = []
     body = {

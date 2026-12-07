@@ -1,4 +1,5 @@
 import logging
+import threading
 
 from fastapi import FastAPI
 
@@ -14,6 +15,17 @@ from app.services.rag import DenseIndex, load_knowledge_base, load_thresholds
 from app.services.resilience import CircuitBreaker, RateLimiter
 
 logger = logging.getLogger("ml-api")
+
+
+def warm_up(llm) -> None:
+    """Loads a local model in the background, so the first question does not wait for it and time out."""
+    try:
+        llm.warm_up()
+    except Exception as exc:
+        # The type is enough; a failed warm-up only means the first questions fall back to quotes.
+        logger.warning("llm warm-up failed (%s)", type(exc).__name__)
+        return
+    logger.info("llm warmed up: %s", llm.model)
 
 
 def create_chat_service(settings: Settings, intent_model: IntentModel | None) -> ChatService | None:
@@ -36,6 +48,8 @@ def create_chat_service(settings: Settings, intent_model: IntentModel | None) ->
         )
     except ValueError as exc:
         logger.error("dense retrieval disabled: %s", exc)
+    if llm and hasattr(llm, "warm_up"):
+        threading.Thread(target=warm_up, args=(llm,), daemon=True).start()
     if llm and llm.name == "gemini" and not (settings.llm_rpm and settings.llm_rpd):
         logger.warning("LLM_RPM and LLM_RPD should be set below the provider's free tier limits")
 

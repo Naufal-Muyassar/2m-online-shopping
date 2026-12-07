@@ -118,7 +118,7 @@ Tanpa `LLM_PROVIDER`, atau bila LLM gagal, kuota habis, atau jawabannya tidak lo
 | `LLM_PROVIDER` | `ollama`, `gemini`, `fake`, atau kosong (tanpa LLM). |
 | `LLM_MODEL` | Default Ollama `qwen2.5:14b`. Wajib untuk `gemini`. |
 | `EMBED_PROVIDER`, `EMBED_MODEL` | Retrieval dense; default Ollama `nomic-embed-text`. Baru dipakai setelah dikalibrasi (`knowledge/README.md`); yang sudah dikalibrasi `bge-m3` dan `gemini-embedding-001` (`eval/retrieval_report.md`). |
-| `OLLAMA_URL` | Default `http://localhost:11434`. |
+| `OLLAMA_URL` | Default `http://127.0.0.1:11434` (bukan `localhost`: di Windows koneksi baru ke `localhost` mencoba IPv6 dulu dan memakan ±2 dtk). Model Ollama dimuat di latar belakang saat boot. |
 | `GEMINI_API_KEY` | Hanya di ml-api, jangan di frontend. |
 | `LLM_TIMEOUT_S`, `CHAT_DEADLINE_S` | Default 4 dan 6,5. Node menyerah setelah 8 detik. |
 | `LLM_RPM`, `LLM_RPD` | Batas permintaan LLM per menit dan per hari (0 = tanpa batas). Isi di bawah batas free tier. |

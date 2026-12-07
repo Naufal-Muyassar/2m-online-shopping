@@ -203,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=root / "models")
     parser.add_argument("--report", type=Path, help="also write the comparison as Markdown")
     parser.add_argument("--embed-model", help="Ollama embedding model; adds candidate C")
-    parser.add_argument("--ollama-url", default="http://localhost:11434")
+    parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     args = parser.parse_args(argv)
     data = args.data or root.parents[1] / "data-science" / "datasets" / "intent_v1.csv"
 

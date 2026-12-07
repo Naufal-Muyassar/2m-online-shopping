@@ -13,7 +13,13 @@ from typing import Protocol
 
 import httpx
 
-DEFAULT_OLLAMA_URL = "http://localhost:11434"
+# Not "localhost": on Windows a new connection to it tries IPv6 first and spends about 2 s before falling back to
+# IPv4, which alone pushed the first chat call past the Node timeout.
+DEFAULT_OLLAMA_URL = "http://127.0.0.1:11434"
+# Connecting is local or a TLS handshake; most of the budget belongs to reading the answer.
+CONNECT_TIMEOUT = 1.0
+# Loading a 14B model from disk takes longer than any request may wait, so it happens once at boot.
+WARM_UP_TIMEOUT = 120.0
 DEFAULT_OLLAMA_LLM = "qwen2.5:14b"
 DEFAULT_OLLAMA_EMBED = "nomic-embed-text"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta"
@@ -70,7 +76,9 @@ class Embedder(Protocol):
 
 def _post(client: httpx.Client, url: str, body: dict, timeout: float, headers: dict | None = None) -> dict:
     try:
-        response = client.post(url, json=body, headers=headers, timeout=timeout)
+        response = client.post(
+            url, json=body, headers=headers, timeout=httpx.Timeout(timeout, connect=min(CONNECT_TIMEOUT, timeout))
+        )
     except httpx.TimeoutException as exc:
         raise ProviderTimeout(type(exc).__name__) from exc
     except httpx.HTTPError as exc:
@@ -128,6 +136,11 @@ class OllamaLLM:
             input_tokens=int(data.get("prompt_eval_count") or 0),
             output_tokens=int(data.get("eval_count") or 0),
         )
+
+
+    def warm_up(self) -> None:
+        """Loads the model into memory; an empty prompt makes Ollama load it without generating anything."""
+        _post(self._client, f"{self._url}/api/generate", {"model": self.model, "keep_alive": "10m"}, WARM_UP_TIMEOUT)
 
 
 class OllamaEmbedder:
