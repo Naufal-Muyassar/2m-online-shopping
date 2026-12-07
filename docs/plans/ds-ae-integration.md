@@ -45,7 +45,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 ## 3. Langkah
 
 ### Langkah 1 — Impor artefak DS yang belum masuk repo
-- [ ] Selesai
+- [x] Selesai (2026-12-07). Berkasnya sudah masuk `main` lewat PR #33 (WP-45), identik dengan commit `484d8a0`; SOURCES sudah memuat baris `wrangling_dan_analisis/data/`.
 - **Model:** Haiku 5.5, Low. **Butuh:** –. **Cabang:** `feat/gas-01-ds-import`.
 - **Tujuan:** repo memuat bahan DS yang dirujuk langkah lain, tanpa CSV mentah yang besar.
 - **Kerjakan:**
