@@ -84,17 +84,53 @@ async function insert(tx: Tx, s: UsageStart, status: "pending" | "budget", error
   return res.rows[0]!.id;
 }
 
+// Template answers (router.ts) cost no tokens, so they stay out of the LLM caps. A pending row has no model yet.
+const SPENDS_LLM = `model IS DISTINCT FROM 'template'`;
+
+async function usedToday(db: Tx | typeof pool, start: UsageStart): Promise<{ mine: number; total: number }> {
+  const who = owner(start);
+  const count = await db.query<{ mine: number; total: number }>(
+    `SELECT count(*) FILTER (WHERE ${who.sql})::int AS mine, count(*)::int AS total
+       FROM llm_usage WHERE created_at >= ${TODAY} AND status <> 'budget' AND ${SPENDS_LLM}`,
+    [who.param],
+  );
+  return count.rows[0]!;
+}
+
+/** LLM questions still open today, read without taking a slot. */
+export async function llmRemaining(start: UsageStart, limits: Limits): Promise<number> {
+  const { mine, total } = await usedToday(pool, start);
+  return Math.max(0, Math.min(limits.perUser - mine, limits.global - total));
+}
+
+export async function templatesToday(start: UsageStart): Promise<number> {
+  const who = owner(start);
+  const res = await pool.query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM llm_usage
+      WHERE ${who.sql} AND model = 'template' AND created_at >= ${TODAY}`,
+    [who.param],
+  );
+  return res.rows[0]!.n;
+}
+
+export async function insertTemplate(
+  s: UsageStart,
+  r: { intent: AssistantIntent; output: string; latencyMs: number },
+): Promise<void> {
+  await pool.query(
+    `INSERT INTO llm_usage (user_id, branch_id, thread_id, channel, feature, input_text, output_text, intent,
+                            model, prompt_version, latency_ms, status)
+     VALUES ($1, $2, $3, $4, 'chat', $5, $6, $7, 'template', 'router-v1', $8, 'ok')`,
+    [s.userId, s.branchId, s.threadId, s.channel, s.input, r.output, r.intent, r.latencyMs],
+  );
+}
+
 // Counts and inserts under one lock, so parallel requests cannot both take the last slot. Every attempt counts,
 // failed ones included, because a failed call may already have spent tokens.
 export async function reserve(tx: Tx, start: UsageStart, limits: Limits): Promise<Reservation> {
   await tx.query(`SELECT pg_advisory_xact_lock(hashtext('llm_usage_quota'))`);
   const who = owner(start);
-  const count = await tx.query<{ mine: number; total: number }>(
-    `SELECT count(*) FILTER (WHERE ${who.sql})::int AS mine, count(*)::int AS total
-       FROM llm_usage WHERE created_at >= ${TODAY} AND status <> 'budget'`,
-    [who.param],
-  );
-  const { mine, total } = count.rows[0]!;
+  const { mine, total } = await usedToday(tx, start);
   const exceeded = mine >= limits.perUser ? "user" : total >= limits.global ? "global" : null;
   if (exceeded) {
     // One refusal row per user per day is enough to see it happened; repeats must not grow the table.

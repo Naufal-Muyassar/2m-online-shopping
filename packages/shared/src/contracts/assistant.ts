@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ORDER_STATUSES } from "../constants";
 
 // Longer questions are refused with 413 AI_INPUT_TOO_LONG; same limit as contracts/ml-api.openapi.json.
 export const ASSISTANT_MESSAGE_MAX = 500;
@@ -27,6 +28,51 @@ export type AssistantAskRequest = z.infer<typeof assistantAskRequestSchema>;
 export const assistantSourceSchema = z.object({ id: z.string(), title: z.string() });
 export type AssistantSource = z.infer<typeof assistantSourceSchema>;
 
+const rupiah = z.number().int().min(0);
+const time = z.string().datetime({ offset: true });
+
+// Buttons and figures shown next to an answer that came from the customer's or the branch's own data. The answer
+// text never depends on it, and history does not keep it.
+export const assistantCardSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("order_status"),
+    orders: z
+      .array(
+        z.object({
+          order_id: uuid,
+          branch_id: uuid,
+          code: z.string(),
+          status: z.enum(ORDER_STATUSES),
+          eta: z.object({ from: time, to: time, source: z.enum(["model", "route"]) }).nullable(),
+          tracking_available: z.boolean(),
+        }),
+      )
+      .min(1)
+      .max(3),
+    more: z.number().int().min(0),
+  }),
+  z.object({
+    type: z.literal("stock"),
+    branch_id: uuid,
+    items: z
+      .array(z.object({ product_id: uuid, name: z.string(), status: z.enum(["available", "low", "out"]) }))
+      .min(1)
+      .max(3),
+  }),
+  z.object({
+    type: z.literal("shipping"),
+    branch_id: uuid,
+    basis: z.enum(["address", "rules"]),
+    fee: rupiah.nullable(),
+    distance_km: z.number().min(0).nullable(),
+    address_label: z.string().nullable(),
+    examples: z.array(z.object({ distance_km: z.number().min(0), fee: rupiah })).max(3),
+    weight_threshold_kg: z.number().min(0),
+  }),
+  z.object({ type: z.literal("handoff"), branch_id: uuid.nullable(), order_id: uuid.nullable() }),
+]);
+export type AssistantCard = z.infer<typeof assistantCardSchema>;
+
 export const assistantAskResponseSchema = z.object({
   answer: z.string(),
   intent: z.enum(ASSISTANT_INTENTS),
@@ -34,6 +80,7 @@ export const assistantAskResponseSchema = z.object({
   fallback_used: z.boolean(),
   thread_id: uuid,
   remaining_today: z.number().int().min(0),
+  card: assistantCardSchema.optional(),
 });
 export type AssistantAskResponse = z.infer<typeof assistantAskResponseSchema>;
 

@@ -74,7 +74,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** dokumen ada, setiap keputusan punya alasan satu baris, tanpa kode. Ingatkan pengguna untuk meninjau sebelum `/gas 3`.
 
 ### Langkah 3 — Kerangka router di ai-gateway
-- [ ] Selesai
+- [x] Selesai (2026-12-07). Kerangka di `ai-gateway/router.ts`; semua penangan masih jatuh ke chat. Jalur pencatatan dan kuota jawaban template (desain bagian 6) sudah ikut dibuat.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 2. **Cabang:** `feat/gas-03-intent-router`.
 - **Kerjakan:** sesuai `docs/design/ds-ae-router.md`:
   1. `mlIntent()` di `client.ts` (skema `intentResponseSchema` sudah ada).

@@ -59,6 +59,12 @@ const readJson = (req: import("node:http").IncomingMessage) =>
 beforeAll(async () => {
   ml = createServer(async (req, res) => {
     if (req.method === "GET") return void res.writeHead(200).end('{"status":"ok"}');
+    // The router asks for the intent first; every handler is still empty, so only the chat calls matter here.
+    if (req.url === "/v1/intent") {
+      await readJson(req);
+      const body = { intent: "info_umum", confidence: 0.9, alternatives: [], model_version: "test" };
+      return void res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+    }
     mlCalls.push(await readJson(req));
     const reply = mlReplies.shift() ?? { status: 200, body: answer() };
     res.writeHead(reply.status, { "Content-Type": "application/json" }).end(JSON.stringify(reply.body ?? {}));

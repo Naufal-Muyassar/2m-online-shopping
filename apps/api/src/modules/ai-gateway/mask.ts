@@ -7,7 +7,8 @@ export interface KnownPii {
 }
 
 const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/gu;
-const ORDER_CODE = /\bORD[-\s]?\d{6}[-\s]?[A-Z0-9]{4}\b/gi;
+// Also what router.ts extracts, so the codes looked up are exactly the ones hidden.
+export const ORDER_CODE = /\bORD[-\s]?\d{6}[-\s]?[A-Z0-9]{4}\b/gi;
 // Eight digits or more, however they are spaced: phone, account and identity numbers.
 const LONG_NUMBER = /\+?\d(?:[\s.-]?\d){7,}/g;
 const STATED_NAME = /\b(nama\s+(?:saya|aku|gue|gua)(?:\s+adalah)?|atas\s+nama|a\/n)\s+\p{L}+(?:\s+\p{L}+)?/giu;
