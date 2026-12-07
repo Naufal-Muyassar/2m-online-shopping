@@ -2,13 +2,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { randomUUID } from "node:crypto";
 import { pool, withTransaction } from "../../src/shared/db";
 import { closeRedis, getRedis } from "../../src/shared/redis";
-import { createFixture, giveStock, type Fixture } from "../../src/modules/orders/test-fixtures";
+import { createFixture, giveStock, reconcileFirst, type Fixture } from "../../src/modules/orders/test-fixtures";
 import * as cart from "../../src/modules/cart/service";
 import * as cartRepo from "../../src/modules/cart/repo";
 import { placeOrder } from "../../src/modules/orders/test-fixtures";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
-import { handleXenditWebhook, reconcilePayments } from "../../src/modules/payments/service";
+import { handleXenditWebhook } from "../../src/modules/payments/service";
 import { processBatch } from "../../src/modules/events/service";
 import * as ordersRepo from "../../src/modules/orders/repo";
 import { rebuildCounters, releaseOrder, setStock, sweepExpired } from "../../src/modules/inventory/service";
@@ -132,9 +132,10 @@ describe("stock reservation", () => {
     expect(await readCounter(fx.branchId, productId)).toBe(3);
 
     fake.expire(fake.latest().id);
-    await pool.query(`UPDATE orders SET created_at = now() - interval '25 minutes' WHERE id = $1`, [order.id]);
-    await reconcilePayments();
-    const orderRow = (await pool.query(`SELECT branch_id FROM orders WHERE id = $1`, [order.id])).rows[0];
+    await reconcileFirst(pool, [order.id]);
+    const orderRow = (await pool.query(`SELECT branch_id, status FROM orders WHERE id = $1`, [order.id])).rows[0];
+    // Without this the test would still pass on the two events below, with reconciliation doing nothing.
+    expect(orderRow.status).toBe("CANCELLED");
     const client = await pool.connect();
     try {
       for (let i = 0; i < 2; i++) {
