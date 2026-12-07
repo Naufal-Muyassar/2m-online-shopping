@@ -50,12 +50,18 @@ function errorForStatus(status: number): AppError {
 }
 
 // One retry, only for network errors and 5xx. A timeout is not retried: it would double the wait and the LLM cost.
-async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+interface PostOptions {
+  timeoutMs?: number;
+  attempts?: number;
+}
+
+async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>, options: PostOptions = {}): Promise<T> {
+  const { timeoutMs = env.ML_API_TIMEOUT_MS, attempts = 2 } = options;
   const url = new URL(path, env.ML_API_URL);
   // A sleeping instance needs far longer than ML_API_TIMEOUT_MS to boot; wait for that here, not in the call.
   if (asleep()) await wake();
   for (let attempt = 1; ; attempt++) {
-    const last = attempt === 2;
+    const last = attempt === attempts;
     let status: number;
     let payload: unknown;
     try {
@@ -63,7 +69,7 @@ async function mlPost<T>(path: string, body: unknown, schema: z.ZodType<T>): Pro
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Internal-Key": env.ML_API_KEY! },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(env.ML_API_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       status = res.status;
       lastContact = Date.now();
@@ -124,7 +130,8 @@ export function forgetMlContact(): void {
 }
 
 // `text` must already be masked (mask.ts), like every message that leaves for ml-api.
-export const mlIntent = (text: string) => mlPost("/v1/intent", { text }, intentResponseSchema);
+export const mlIntent = (text: string, options?: PostOptions) =>
+  mlPost("/v1/intent", { text }, intentResponseSchema, options);
 
 // Mirrors POST /v1/predict/eta in contracts/ml-api.openapi.json. No customer data: only the order's shape.
 export interface MlEtaRequest {

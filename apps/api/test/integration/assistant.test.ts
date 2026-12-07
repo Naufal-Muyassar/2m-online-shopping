@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import jwt from "jsonwebtoken";
-import type { AssistantAskResponse, AssistantHistoryResponse } from "@2m/shared";
+import { assistantAskResponseSchema, type AssistantAskResponse, type AssistantHistoryResponse } from "@2m/shared";
 import { createApp } from "../../src/app";
 import { env } from "../../src/config/env";
 import { createFixture, type Fixture } from "../../src/modules/orders/test-fixtures";
@@ -10,6 +10,7 @@ import { pool } from "../../src/shared/db";
 import { closeRedis } from "../../src/shared/redis";
 import { maskPii } from "../../src/modules/ai-gateway/mask";
 import { forgetMlContact } from "../../src/modules/ai-gateway/client";
+import { handlers, INTENT_MODEL_VERSION, type RouteRequest } from "../../src/modules/ai-gateway/router";
 
 type AskBody = AssistantAskResponse & { error: { code: string; details?: { scope?: string } } };
 
@@ -35,6 +36,15 @@ const answer = {
   model_version: "none",
 };
 
+// What /v1/intent answers; by default an intent with no handler, so questions go to chat.
+const intent = (name = "info_umum", confidence = 0.9, over: Record<string, unknown> = {}): Reply => ({
+  status: 200,
+  body: { intent: name, confidence, alternatives: [], model_version: INTENT_MODEL_VERSION, ...over },
+});
+let intentReply: Reply | undefined;
+let intentCalls: typeof calls = [];
+const realHandlers = { ...handlers };
+
 let ml: Server;
 let api: Server;
 let base: string;
@@ -56,8 +66,9 @@ beforeAll(async () => {
     let raw = "";
     req.on("data", (c) => (raw += c));
     req.on("end", () => {
-      calls.push({ key: req.headers["x-internal-key"] as string, body: JSON.parse(raw) });
-      const reply = replies.shift() ?? { status: 200, body: answer };
+      const isIntent = req.url === "/v1/intent";
+      (isIntent ? intentCalls : calls).push({ key: req.headers["x-internal-key"] as string, body: JSON.parse(raw) });
+      const reply = isIntent ? (intentReply ?? intent()) : (replies.shift() ?? { status: 200, body: answer });
       setTimeout(() => {
         res.writeHead(reply.status, { "Content-Type": "application/json" });
         res.end(JSON.stringify(reply.body ?? {}));
@@ -76,6 +87,11 @@ beforeAll(async () => {
 beforeEach(async () => {
   replies = [];
   calls = [];
+  intentCalls = [];
+  intentReply = undefined;
+  Object.assign(handlers, realHandlers);
+  env.ASSISTANT_ROUTER_ENABLED = true;
+  env.ASSISTANT_DAILY_TEMPLATE_LIMIT = 60;
   bootMs = 0;
   bootEnds = 0;
   env.ASSISTANT_DAILY_LIMIT_PER_USER = 20;
@@ -220,6 +236,108 @@ describe("ml-api failures", () => {
   });
 });
 
+describe("intent router", () => {
+  const reply = { answer: "Jawaban dari data.", card: { type: "handoff", branch_id: null, order_id: null } } as const;
+  let seen: RouteRequest[] = [];
+  const useTemplate = () => {
+    seen = [];
+    handlers.cek_pesanan = async (req) => {
+      seen.push(req);
+      return reply;
+    };
+    intentReply = intent("cek_pesanan", 0.8);
+  };
+
+  it("asks for the intent with the masked text, then chats while handlers are empty", async () => {
+    intentReply = intent("cek_pesanan", 0.8);
+    const res = await ask("pesanan ORD-261126-AB12 mana?");
+    expect(intentCalls).toEqual([{ key: "test-internal-key", body: { text: "pesanan [kode_pesanan] mana?" } }]);
+    expect(calls).toHaveLength(1);
+    expect(res.body.answer).toBe(answer.answer);
+    expect(res.body).not.toHaveProperty("card");
+  });
+
+  it("answers from a handler without calling chat, outside the LLM quota", async () => {
+    useTemplate();
+    env.ASSISTANT_DAILY_LIMIT_PER_USER = 5;
+    const res = await ask("ord 261126 ab12 mana?", { branch_id: fx.branchId });
+    expect(res.status).toBe(200);
+    expect(assistantAskResponseSchema.parse(res.body)).toMatchObject({
+      ...reply,
+      intent: "cek_pesanan",
+      sources: [],
+      fallback_used: false,
+      remaining_today: 5,
+    });
+    expect(calls).toHaveLength(0);
+    expect(seen).toEqual([
+      {
+        channel: "app",
+        userId: fx.users.customer,
+        branchId: fx.branchId,
+        message: "[kode_pesanan] mana?",
+        codes: ["ORD-261126-AB12"],
+      },
+    ]);
+    expect(await rows()).toMatchObject([
+      { status: "ok", model: "template", prompt_version: "router-v1", intent: "cek_pesanan", input_tokens: 0 },
+    ]);
+    expect(JSON.stringify(await rows())).not.toContain("AB12");
+
+    intentReply = undefined;
+    expect((await ask("jam buka?")).body.remaining_today).toBe(4);
+  });
+
+  it("still answers from a handler when the LLM quota is used up", async () => {
+    env.ASSISTANT_DAILY_LIMIT_PER_USER = 0;
+    expect((await ask("jam buka?")).status).toBe(429);
+    useTemplate();
+    expect((await ask("pesanan saya mana?")).status).toBe(200);
+  });
+
+  it("caps template answers on their own", async () => {
+    useTemplate();
+    env.ASSISTANT_DAILY_TEMPLATE_LIMIT = 1;
+    await ask("pesanan saya mana?");
+    const res = await ask("pesanan saya mana?");
+    expect([res.status, res.body.error.code, res.body.error.details?.scope]).toEqual([429, "AI_BUDGET_EXCEEDED", "user"]);
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it.each([
+    ["below the threshold", () => intent("cek_pesanan", 0.2)],
+    ["from another model", () => intent("cek_pesanan", 0.9, { model_version: "intent-v2" })],
+    ["a server error", () => ({ status: 500 })],
+    ["too slow", () => ({ ...intent("cek_pesanan", 0.9), delayMs: 1800 })],
+    ["outside the contract", () => ({ status: 200, body: { intent: "lain" } })],
+  ])("falls back to chat when the intent is %s", async (_name, make) => {
+    useTemplate();
+    intentReply = make();
+    const res = await ask("pesanan saya mana?");
+    expect([res.status, res.body.answer]).toEqual([200, answer.answer]);
+    expect(intentCalls).toHaveLength(1);
+    expect(calls).toHaveLength(1);
+    expect(seen).toHaveLength(0);
+  });
+
+  it.each([
+    ["has nothing to say", async () => null],
+    ["fails", async () => Promise.reject(new Error("db down"))],
+  ])("falls back to chat when the handler %s", async (_name, handler) => {
+    handlers.cek_pesanan = handler;
+    intentReply = intent("cek_pesanan", 0.8);
+    expect((await ask("pesanan saya mana?")).body.answer).toBe(answer.answer);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("can be switched off", async () => {
+    useTemplate();
+    env.ASSISTANT_ROUTER_ENABLED = false;
+    expect((await ask("pesanan saya mana?")).body.answer).toBe(answer.answer);
+    expect(intentCalls).toHaveLength(0);
+  });
+});
+
 describe("daily limits", () => {
   it("stops one user at their limit, records the refusal once, and leaves others alone", async () => {
     env.ASSISTANT_DAILY_LIMIT_PER_USER = 2;
@@ -244,7 +362,7 @@ describe("daily limits", () => {
   it("applies the global limit across users", async () => {
     // Counted from whatever is already in the table today, so the limit is relative to it.
     const today = await pool.query(
-      `SELECT count(*)::int AS n FROM llm_usage WHERE status <> 'budget'
+      `SELECT count(*)::int AS n FROM llm_usage WHERE status <> 'budget' AND model IS DISTINCT FROM 'template'
         AND created_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta')`,
     );
     env.ASSISTANT_DAILY_LIMIT_GLOBAL = today.rows[0].n + 1;

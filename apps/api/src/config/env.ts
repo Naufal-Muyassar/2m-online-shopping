@@ -65,6 +65,10 @@ const schema = z.object({
   // Assistant questions allowed per day (Asia/Jakarta), counted from llm_usage.
   ASSISTANT_DAILY_LIMIT_PER_USER: z.coerce.number().int().min(0).default(20),
   ASSISTANT_DAILY_LIMIT_GLOBAL: z.coerce.number().int().min(0).default(500),
+  // Intent router (docs/design/ds-ae-router.md). "false" sends every question straight to /v1/chat.
+  ASSISTANT_ROUTER_ENABLED: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
+  // Answers built from our own data cost no tokens and have their own daily cap per account or chat.
+  ASSISTANT_DAILY_TEMPLATE_LIMIT: z.coerce.number().int().min(0).default(60),
   // Telegram bot (WP-40). Without both, POST /api/v1/webhooks/telegram answers 404. The secret is the
   // secret_token given to setWebhook: Telegram allows 1-256 characters of A-Z, a-z, 0-9, _ and -.
   TELEGRAM_BOT_TOKEN: optionalString,
