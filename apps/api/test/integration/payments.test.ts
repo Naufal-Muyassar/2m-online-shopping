@@ -4,14 +4,14 @@ import type { AddressInfo } from "node:net";
 import { createApp } from "../../src/app";
 import { pool } from "../../src/shared/db";
 import { closeRedis } from "../../src/shared/redis";
-import { createFixture, giveStock, type Fixture } from "../../src/modules/orders/test-fixtures";
+import { createFixture, giveStock, reconcileFirst, type Fixture } from "../../src/modules/orders/test-fixtures";
 import * as cart from "../../src/modules/cart/service";
 import * as address from "../../src/modules/address/service";
 import { placeOrder as checkoutOnce } from "../../src/modules/orders/test-fixtures";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
 import type { Invoice } from "../../src/modules/payments/provider";
-import { handleXenditWebhook, reconcilePayments } from "../../src/modules/payments/service";
+import { handleXenditWebhook } from "../../src/modules/payments/service";
 
 let fx: Fixture;
 let productId: string;
@@ -210,9 +210,8 @@ describe("reconciliation", () => {
     const order = await placeOrder();
     const inv = fake.latest();
     fake.pay(inv.id);
-    await pool.query(`UPDATE orders SET created_at = now() - interval '25 minutes' WHERE id = $1`, [order.id]);
 
-    await reconcilePayments();
+    await reconcileFirst(pool, [order.id]);
     expect(await statusOf(order.id)).toBe("PAID");
     expect(await count(`SELECT count(*) AS n FROM outbox_events WHERE aggregate_id = $1 AND event_type = 'PAYMENT_SUCCESS'`, [order.id])).toBe(1);
   });
@@ -223,9 +222,8 @@ describe("reconciliation", () => {
     const expired = await placeOrder();
     const expiredInv = fake.latest();
     fake.expire(expiredInv.id);
-    await pool.query(`UPDATE orders SET created_at = now() - interval '25 minutes' WHERE id = ANY($1)`, [[pending.id, expired.id]]);
 
-    await reconcilePayments();
+    await reconcileFirst(pool, [pending.id, expired.id]);
     expect(await statusOf(pending.id)).toBe("PENDING_PAYMENT");
     expect(await statusOf(expired.id)).toBe("CANCELLED");
     expect(pendingInv.id).not.toBe(expiredInv.id);

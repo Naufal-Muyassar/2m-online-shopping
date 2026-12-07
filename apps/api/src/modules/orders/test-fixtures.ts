@@ -1,5 +1,6 @@
 import type { CreateOrderRequest, CreatedOrder } from "@2m/shared";
 import { createOrder } from "./customer";
+import { reconcilePayments } from "../payments/service";
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import type { OrderStatus, Role } from "@2m/shared";
@@ -75,6 +76,18 @@ export async function insertOrder(db: Db, fx: Fixture, status: OrderStatus): Pro
     );
   }
   return id;
+}
+
+// reconcilePayments() takes only the oldest batch of the whole table, and a database that has seen earlier test runs
+// holds unpaid orders whose fake invoices are gone, so they stay in that batch for good. This puts the given orders in
+// front of them for one run, then makes them recent again so they never pile up at the head themselves.
+export async function reconcileFirst(db: Db, orderIds: string[]): Promise<void> {
+  await db.query(`UPDATE orders SET created_at = '2000-01-01' WHERE id = ANY($1)`, [orderIds]);
+  try {
+    await reconcilePayments();
+  } finally {
+    await db.query(`UPDATE orders SET created_at = now() WHERE id = ANY($1)`, [orderIds]);
+  }
 }
 
 // One checkout intent with a fresh Idempotency-Key, answering the created order like the HTTP route does.
