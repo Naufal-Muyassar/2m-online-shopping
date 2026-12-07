@@ -57,7 +57,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** berkas di atas ada di repo, SOURCES diperbarui, dan laporan perbedaan diberikan.
 
 ### Langkah 2 — Desain router intent (tanpa kode)
-- [ ] Selesai
+- [x] Selesai (2026-12-07). Hasil: `docs/design/ds-ae-router.md`; perbedaan dengan blok langkah ada di bagian 11 dokumen itu.
 - **Model:** Opus 5.5, High. **Butuh:** 1. **Cabang:** `docs/gas-02-router-design`.
 - **Tujuan:** `docs/design/ds-ae-router.md`, dokumen yang cukup jelas untuk dikerjakan Sonnet tanpa menebak.
 - **Baca:** `apps/api/src/modules/ai-gateway/{service,client,repo,routes}.ts`, `services/ml-api/app/services/chat.py` (bagian alur `answer`), `services/ml-api/app/schemas/intent.py`, `docs/design/wp-14-llm-rag.md`, `packages/shared/src/contracts` (asisten), `apps/api/src/modules/orders/{customer,eta-prediction,tracking}.ts`, `apps/api/src/modules/catalog/stock.ts`, `apps/api/src/modules/pricing/service.ts`, dan `data-science/wrangling_dan_analisis/docs/03_*.md`.
