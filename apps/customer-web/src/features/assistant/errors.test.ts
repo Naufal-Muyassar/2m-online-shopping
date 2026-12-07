@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it } from "vitest";
 import { ASSISTANT_MESSAGE_MAX } from "@2m/shared";
-import { assistantFailure, assistantFailureMessage, isNoAnswer, tooLongMessage } from "./errors";
+import { assistantFailure, assistantFailureMessage, isComplaint, isNoAnswer, tooLongMessage } from "./errors";
 
 function apiError(status: number, code: string, details?: Record<string, unknown>) {
   const config = { headers: new AxiosHeaders() };
@@ -46,6 +46,11 @@ describe("assistant failures", () => {
     expect(isNoAnswer({ intent: "di_luar_konteks", sources: [] })).toBe(true);
     expect(isNoAnswer({ intent: "info_umum", sources: [] })).toBe(false);
     expect(isNoAnswer({ intent: "tanya_ongkir", sources: [{ id: "ongkir", title: "Ongkos kirim" }] })).toBe(false);
+  });
+
+  it("offers the admin chat for a complaint, answered or not", () => {
+    expect(isComplaint({ intent: "komplain" })).toBe(true);
+    expect(isComplaint({ intent: "cek_pesanan" })).toBe(false);
   });
 
   it("stops an over-long question before it is sent", () => {

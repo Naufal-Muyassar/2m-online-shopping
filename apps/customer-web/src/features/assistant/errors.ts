@@ -32,7 +32,12 @@ export function assistantFailureMessage(err: unknown): string {
 export const isNoAnswer = (res: Pick<AssistantAskResponse, "sources" | "intent">) =>
   res.intent === "di_luar_konteks" && res.sources.length === 0;
 
-export const NO_ANSWER_MESSAGE = "Asisten belum menemukan jawabannya di FAQ toko. Tanyakan langsung ke admin toko.";
+/** A complaint: whatever the FAQ says, only the admin can look at the order, so the page offers the chat. */
+export const isComplaint = (res: Pick<AssistantAskResponse, "intent">) => res.intent === "komplain";
+
+export const COMPLAINT_MESSAGE = "Ada masalah dengan pesananmu? Admin toko bisa langsung memeriksanya lewat chat.";
+
+export const NO_ANSWER_MESSAGE ="Asisten belum menemukan jawabannya di FAQ toko. Tanyakan langsung ke admin toko.";
 
 /** Checked before sending, so an over-long question never costs a request (the API would answer AI_INPUT_TOO_LONG). */
 export function tooLongMessage(text: string): string | null {
