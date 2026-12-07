@@ -65,6 +65,16 @@ const schema = z.object({
   // Assistant questions allowed per day (Asia/Jakarta), counted from llm_usage.
   ASSISTANT_DAILY_LIMIT_PER_USER: z.coerce.number().int().min(0).default(20),
   ASSISTANT_DAILY_LIMIT_GLOBAL: z.coerce.number().int().min(0).default(500),
+  // Telegram bot (WP-40). Without both, POST /api/v1/webhooks/telegram answers 404. The secret is the
+  // secret_token given to setWebhook: Telegram allows 1-256 characters of A-Z, a-z, 0-9, _ and -.
+  TELEGRAM_BOT_TOKEN: optionalString,
+  TELEGRAM_WEBHOOK_SECRET: optionalString.pipe(
+    z.string().min(16).max(256).regex(/^[A-Za-z0-9_-]+$/).optional(),
+  ),
+  TELEGRAM_API_URL: z.string().url().default("https://api.telegram.org"),
+  // A Telegram chat has no account, so its daily cap is counted per chat; it shares the global cap above.
+  TELEGRAM_DAILY_LIMIT_PER_CHAT: z.coerce.number().int().min(0).default(20),
+  TELEGRAM_MESSAGES_PER_MINUTE: z.coerce.number().int().min(1).default(6),
 }).superRefine((e, ctx) => {
   const provider = e.PAYMENT_PROVIDER ?? (e.NODE_ENV === "production" ? "xendit" : "mock");
   const demoMode = e.DEMO_MODE ?? e.NODE_ENV !== "production";

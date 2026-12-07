@@ -40,6 +40,11 @@ services:
         sync: false
       - key: ML_API_KEY
         sync: false
+      # Telegram bot (WP-40): token from BotFather, secret of 16+ characters [A-Za-z0-9_-].
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
 
   # Internal: only 2m-api calls it. The free plan has no private network, so /v1 is guarded by X-Internal-Key.
   - type: web

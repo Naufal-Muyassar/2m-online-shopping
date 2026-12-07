@@ -37,11 +37,35 @@ export async function recentExchanges(userId: string, threadId: string) {
   return res.rows;
 }
 
+// A Telegram chat's last three answered exchanges from the past 30 minutes, oldest first. Older turns are a
+// different conversation: a chat has one thread for good.
+export async function recentChatExchanges(threadId: string) {
+  const res = await pool.query<{ input_text: string; output_text: string }>(
+    `SELECT input_text, output_text FROM (
+       SELECT input_text, output_text, created_at FROM llm_usage
+        WHERE channel = 'telegram' AND thread_id = $1 AND status = 'ok'
+          AND created_at > now() - interval '30 minutes'
+        ORDER BY created_at DESC LIMIT 3
+     ) t ORDER BY created_at`,
+    [threadId],
+  );
+  return res.rows;
+}
+
 export interface UsageStart {
-  userId: string;
+  // Null for a Telegram chat, which has no account; its quota is counted by thread instead.
+  userId: string | null;
   branchId: string | null;
   threadId: string;
   input: string;
+  channel: "app" | "telegram";
+}
+
+// Whose daily cap a row counts towards: the account in the app, the chat (one thread per chat) on Telegram.
+function owner(start: UsageStart): { sql: string; param: string } {
+  return start.channel === "telegram"
+    ? { sql: "channel = 'telegram' AND thread_id = $1", param: start.threadId }
+    : { sql: "user_id = $1", param: start.userId! };
 }
 
 export interface Limits {
@@ -54,8 +78,8 @@ export type Reservation = { id: string; remaining: number } | { exceeded: "user"
 async function insert(tx: Tx, s: UsageStart, status: "pending" | "budget", errorCode: string | null): Promise<string> {
   const res = await tx.query<{ id: string }>(
     `INSERT INTO llm_usage (user_id, branch_id, thread_id, channel, feature, input_text, status, error_code)
-     VALUES ($1, $2, $3, 'app', 'chat', $4, $5, $6) RETURNING id`,
-    [s.userId, s.branchId, s.threadId, s.input, status, errorCode],
+     VALUES ($1, $2, $3, $4, 'chat', $5, $6, $7) RETURNING id`,
+    [s.userId, s.branchId, s.threadId, s.channel, s.input, status, errorCode],
   );
   return res.rows[0]!.id;
 }
@@ -64,18 +88,19 @@ async function insert(tx: Tx, s: UsageStart, status: "pending" | "budget", error
 // failed ones included, because a failed call may already have spent tokens.
 export async function reserve(tx: Tx, start: UsageStart, limits: Limits): Promise<Reservation> {
   await tx.query(`SELECT pg_advisory_xact_lock(hashtext('llm_usage_quota'))`);
+  const who = owner(start);
   const count = await tx.query<{ mine: number; total: number }>(
-    `SELECT count(*) FILTER (WHERE user_id = $1)::int AS mine, count(*)::int AS total
+    `SELECT count(*) FILTER (WHERE ${who.sql})::int AS mine, count(*)::int AS total
        FROM llm_usage WHERE created_at >= ${TODAY} AND status <> 'budget'`,
-    [start.userId],
+    [who.param],
   );
   const { mine, total } = count.rows[0]!;
   const exceeded = mine >= limits.perUser ? "user" : total >= limits.global ? "global" : null;
   if (exceeded) {
     // One refusal row per user per day is enough to see it happened; repeats must not grow the table.
     const seen = await tx.query(
-      `SELECT 1 FROM llm_usage WHERE user_id = $1 AND status = 'budget' AND created_at >= ${TODAY} LIMIT 1`,
-      [start.userId],
+      `SELECT 1 FROM llm_usage WHERE ${who.sql} AND status = 'budget' AND created_at >= ${TODAY} LIMIT 1`,
+      [who.param],
     );
     if (!seen.rowCount) await insert(tx, start, "budget", "AI_BUDGET_EXCEEDED");
     return { exceeded };

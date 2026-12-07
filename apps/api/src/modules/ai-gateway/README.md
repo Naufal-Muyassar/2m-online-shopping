@@ -1,6 +1,6 @@
 # ai-gateway
 
-Satu-satunya pintu aplikasi ke ml-api. Route: `POST /api/v1/assistant/ask`, `GET /api/v1/assistant/history` (wajib login).
+Satu-satunya pintu aplikasi ke ml-api. Route: `POST /api/v1/assistant/ask`, `GET /api/v1/assistant/history` (wajib login). Kanal Telegram memakai `askFromChat` dari modul `telegram`.
 
 - Data pribadi disamarkan (`mask.ts`) sebelum dikirim ke ml-api dan sebelum disimpan. Penyamarannya heuristik: nama dan alamat milik akun, email, kode pesanan, nomor 8 digit ke atas, pola alamat. Nama orang lain yang tidak berpola bisa lolos.
 - Batas harian (hari WIB) dihitung dari `llm_usage`; semua percobaan yang diteruskan dihitung, termasuk yang gagal.

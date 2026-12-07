@@ -13,6 +13,7 @@ import { cartRoutes } from "./modules/cart/routes";
 import { addressRoutes } from "./modules/address/routes";
 import { pricingRoutes } from "./modules/pricing/routes";
 import { webhooksRoutes } from "./modules/payments/routes";
+import { telegramRoutes } from "./modules/telegram/routes";
 import { mockPaymentsRoutes } from "./modules/payments/mock.routes";
 import { metaRoutes } from "./modules/meta/routes";
 import { chatRoutes } from "./modules/chat/routes";
@@ -24,6 +25,7 @@ import { env } from "./config/env";
 
 export function createApp() {
   const app = express();
+  app.use("/api/v1/webhooks/telegram", telegramRoutes);
   app.use("/api/v1/webhooks", webhooksRoutes);
   app.use(express.json());
 
