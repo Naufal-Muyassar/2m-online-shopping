@@ -59,7 +59,7 @@ const isGated = (intent: AssistantIntent): intent is HandlerName => Object.hasOw
 /** The order codes in a raw message, in the official `ORD-YYMMDD-XXXX` form. Call it before masking. */
 export function extractOrderCodes(raw: string): string[] {
   const codes = (raw.match(ORDER_CODE) ?? []).map((m) => {
-    const bare = m.toUpperCase().replace(/[-\s]/g, "");
+    const bare = m.toUpperCase().replace(/[^A-Z0-9]/g, "");
     return `ORD-${bare.slice(3, 9)}-${bare.slice(9)}`;
   });
   return [...new Set(codes)].slice(0, MAX_CODES);
