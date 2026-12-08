@@ -85,7 +85,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** perilaku untuk pengguna tidak berubah, tes hijau, dan perubahan kontrak disebut untuk FS (Alga).
 
 ### Langkah 4 — Cek status pesanan + ETA
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Penangan di `ai-gateway/order-status.ts`; diuji lewat API di stack lokal. Audit `ai-gateway`: tidak ada temuan kritis atau tinggi.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 3. **Cabang:** `feat/gas-04-order-status`.
 - **Kerjakan:**
   1. Penangan `cek_pesanan`: ekstraksi kode pesanan, query pesanan milik `userId` (status, waktu, `eta_predicted_minutes`, `eta_range_low/high`, `eta_predicted_at`), lalu jawaban template Bahasa Indonesia per status. ETA hanya disebut untuk status pengantaran, sebagai rentang jam ("perkiraan tiba 14.10–14.25"), dengan fallback ke perhitungan `tracking.ts` bila prediksi kosong.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AssistantIntent } from "@2m/shared";
+import { maskPii } from "./mask";
 import { decide, extractOrderCodes, GATES, type HandlerName } from "./router";
 
 const scored = (intent: AssistantIntent, confidence: number, second = 0) => ({
@@ -44,6 +45,19 @@ describe("decide", () => {
 });
 
 describe("extractOrderCodes", () => {
+  it.each([
+    "ORD–261205–AB12",
+    "ORD—261205—AB12",
+    "ORD−261205−AB12",
+    "ORD - 261205 - AB12",
+    "ord_261205_ab12",
+    "ORD.261205.AB12",
+    "ORD/261205/AB12",
+  ])("reads and hides %s", (written) => {
+    expect(extractOrderCodes(`pesanan ${written} mana?`)).toEqual(["ORD-261205-AB12"]);
+    expect(maskPii(`pesanan ${written} mana?`)).toBe("pesanan [kode_pesanan] mana?");
+  });
+
   it("normalises, removes repeats and keeps three", () => {
     expect(extractOrderCodes("ord 241205 ab12 dan ORD-241205-AB12, ORD241205CD34")).toEqual([
       "ORD-241205-AB12",

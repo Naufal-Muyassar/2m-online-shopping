@@ -4,12 +4,14 @@ import { z } from "zod";
 import {
   FAILURE_LABELS,
   FAILURE_LABEL_DEFAULT,
+  TERMINAL_STATUSES,
   customerOrderDetailSchema,
   type CreateOrderRequest,
   type CreatedOrder,
   type CustomerOrderDetail,
   type OrderListItem,
   type OrderListResponse,
+  type OrderStatus,
 } from "@2m/shared";
 import { pool, withTransaction, type Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
@@ -175,6 +177,42 @@ export async function listCustomerOrders(
     })),
     next_cursor: res.rows.length > opts.limit && last ? encodeCursor(last.created_cursor, last.id) : null,
   };
+}
+
+export interface AssistantOrder {
+  id: string;
+  code: string;
+  branch_id: string;
+  status: OrderStatus;
+  arrive_from: Date | null;
+  arrive_to: Date | null;
+  delivered_at: Date | null;
+}
+
+const ASSISTANT_SHOWN = 3;
+
+// The caller's orders worth telling them about. With codes: exactly those, and a code that is not theirs is simply
+// absent, by the same query as one that does not exist. Without: the active ones, else the latest from the past week.
+export async function assistantOrders(userId: string, codes: string[]): Promise<{ orders: AssistantOrder[]; more: number }> {
+  const find = async (filter: string, params: unknown[], limit: number) => {
+    const res = await pool.query<AssistantOrder & { total: number }>(
+      `SELECT o.id, o.code, o.branch_id, o.status, count(*) OVER ()::int AS total,
+              o.eta_predicted_at + make_interval(mins => o.eta_range_low) AS arrive_from,
+              o.eta_predicted_at + make_interval(mins => o.eta_range_high) AS arrive_to,
+              (SELECT max(t.server_ts) FROM order_state_transitions t
+                WHERE t.order_id = o.id AND t.to_status = 'DELIVERED') AS delivered_at
+         FROM orders o
+        WHERE o.customer_id = $1 AND o.status <> 'CREATED' AND ${filter}
+        ORDER BY o.created_at DESC, o.id DESC
+        LIMIT ${limit}`,
+      [userId, ...params],
+    );
+    return { orders: res.rows, more: Math.max(0, (res.rows[0]?.total ?? 0) - res.rows.length) };
+  };
+  if (codes.length) return find(`o.code = ANY($2)`, [codes], ASSISTANT_SHOWN);
+  const active = await find(`o.status <> ALL($2::order_status[])`, [TERMINAL_STATUSES], ASSISTANT_SHOWN);
+  if (active.orders.length) return active;
+  return { ...(await find(`o.created_at > now() - interval '7 days'`, [], 1)), more: 0 };
 }
 
 export async function getCustomerOrder(userId: string, orderId: string): Promise<CustomerOrderDetail> {

@@ -5,6 +5,7 @@ import { env } from "../../config/env";
 import { logger } from "../../shared/logger";
 import { mlIntent, type MlIntentResponse } from "./client";
 import { ORDER_CODE } from "./mask";
+import { orderStatus } from "./order-status";
 
 // The thresholds below were measured on this model. Another model may spread its confidence very differently, so
 // until they are calibrated again every question goes to chat.
@@ -32,9 +33,9 @@ export interface TemplateReply {
 // Null means "not mine after all" (no matching product, no branch): the question goes to chat.
 export type Handler = (req: RouteRequest) => Promise<TemplateReply | null>;
 
-// Filled in by later steps of docs/plans/ds-ae-integration.md; until then every intent ends up in chat.
+// Filled in by later steps of docs/plans/ds-ae-integration.md; an empty one sends its intent to chat.
 export const handlers: Record<HandlerName, Handler> = {
-  cek_pesanan: async () => null,
+  cek_pesanan: orderStatus,
   tanya_produk: async () => null,
   tanya_ongkir: async () => null,
   komplain: async () => null,
@@ -58,7 +59,7 @@ const isGated = (intent: AssistantIntent): intent is HandlerName => Object.hasOw
 /** The order codes in a raw message, in the official `ORD-YYMMDD-XXXX` form. Call it before masking. */
 export function extractOrderCodes(raw: string): string[] {
   const codes = (raw.match(ORDER_CODE) ?? []).map((m) => {
-    const bare = m.toUpperCase().replace(/[-\s]/g, "");
+    const bare = m.toUpperCase().replace(/[^A-Z0-9]/g, "");
     return `ORD-${bare.slice(3, 9)}-${bare.slice(9)}`;
   });
   return [...new Set(codes)].slice(0, MAX_CODES);
