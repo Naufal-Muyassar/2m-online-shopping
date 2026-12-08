@@ -38,6 +38,16 @@ Laporan lengkap, termasuk kandidat C (perlu Ollama dengan `nomic-embed-text`):
 
 Image Docker melatih model saat `docker build`, jadi tidak ada berkas model yang di-commit atau diunduh.
 
+## Routing intent di aplikasi
+
+Model intent di atas dipakai oleh router di `apps/api/src/modules/ai-gateway/router.ts`, bukan langsung oleh frontend. Di atas ambang keyakinan, router memilih penangan (cek pesanan, stok, ongkir, komplain, tanya produk, atau chat). Jawaban yang berasal dari data dibuat dengan template di Node, tanpa LLM. Evaluasi routing per intent:
+
+```powershell
+pnpm --filter api eval:routing
+```
+
+Laporan ada di bagian "Evaluasi routing" `eval/intent_report.md`.
+
 ## `POST /v1/intent`
 
 Request (header `X-Internal-Key` wajib; `text` 1–500 karakter, sudah disamarkan oleh Node):

@@ -52,7 +52,7 @@ Legenda: ✅ ada, 🟡 sebagian, ❌ belum, ❓ perlu verifikasi. Kolom **Trello
 | FS-A5 | Networking memakai Axios | cek repo | ✅ | `axios` di 4 paket; `packages/shared/src/api-client` | – |
 | FS-I1 | Data persisten | ✅ | ✅ | Postgres, 28 tabel (`CREATE TABLE`) di `db/migrations/*` | – |
 | FS-I2 | Layanan Gen AI diakses lewat backend | ❌ | 🟡 | `ai-gateway` ada dan dites dengan ml-api palsu; `/v1/chat` di ml-api menunggu WP-14 | WP-15 |
-| FS-I3 | Hasil DS tampil di fitur relevan | ❌ | 🟡 | Prediksi ETA tampil di halaman lacak pelanggan (WP-45); dasbor belum di-embed, `metrics-embed/` masih `.gitkeep` | WP-44, WP-45 |
+| FS-I3 | Hasil DS tampil di fitur relevan | ❌ | 🟡 | Prediksi ETA tampil di halaman lacak pelanggan (WP-45) dan di jawaban cek pesanan asisten (`/gas 4`); dasbor belum di-embed, `metrics-embed/` masih `.gitkeep` | WP-44, WP-45 |
 | FS-I4 | Riwayat hasil Gen AI di database | ❌ | ✅ | Tabel `llm_usage` (migrasi 017) dan `GET /api/v1/assistant/history`; belum di-deploy | WP-15 |
 | FS-K1 | Backend memvalidasi data dengan schema validation | tidak disebut | ✅ | Memakai **zod** (kontrak di `packages/shared/src/contracts`), setara Joi. Catat di README. Belum dicek apakah semua route tervalidasi | WP-46 |
 | FS-K2 | Kegagalan aplikasi dan layanan AI/DS ditangani dengan pesan jelas | ❌ | 🟡 | Pemetaan error → Bahasa Indonesia sudah ada di `lib/api.ts` tiap app; asisten customer-web memetakan `AI_*` dan menampilkan pesan berbeda per kegagalan (WP-16); sisa saklar uji WP-43 | WP-16, WP-43 |
@@ -115,7 +115,7 @@ Semua ❌ di repo. Di luar repo: analisis tarif kurir (xlsx) menyentuh DS-M1, DS
 | DS-P2 | Feature engineering + pengaruhnya | ❌ | ✅ | WP-45 |
 | DS-P3 | Uji pada data yang tidak dipakai training | ❌ | ✅ | WP-45 |
 | DS-P4 | Bandingkan hasil >1 model + keterbatasan | ❌ | ✅ | WP-45 |
-| DS-P5 | Integrasi prediksi ke web app | ❌ | 🟡 | WP-45 (lacak pelanggan; belum di-deploy, admin belum) |
+| DS-P5 | Integrasi prediksi ke web app | ❌ | 🟡 | WP-45 (lacak pelanggan dan jawaban cek pesanan asisten; belum di-deploy, admin belum) |
 
 ### 3.4 Hitungan status (repo, bukan Trello)
 
@@ -310,6 +310,7 @@ Spesifikasi dataset ETA (DS): `order_id, branch_id, distance_km, weight_kg, item
 | 2026-12-01 | **WP-14 selesai dan dicentang** (Ollama `qwen2.5:14b`, retrieval leksikal, `t_ret` 0,19). `faq.jsonl` 25: 23 dijawab LLM dari sumber yang benar, 2 ditolak ("ada cod gak min": potongan benar tidak masuk top-3; "lacak kurir": skor 0,184 di bawah ambang), 0 sumber salah. `oos.jsonl` 12/12 ditolak. Latensi LLM hangat median 1,4 s, maks 3,6 s (batas 4 s). Mutu jawaban lemah pada 3 pertanyaan (total berubah, barang kurang saat diterima, menit perkiraan tiba). Dense `nomic-embed-text` tidak mencapai recall 90% (21/25), jadi tidak dipakai. Belum: uji ulang dengan Gemini setelah migrasi, `ml-api` online dengan LLM, cap bulanan di Node. |
 | 2026-12-01 | **Dense `bge-m3` dikalibrasi** (Ollama, MIT): potongan benar di top-3 24/25, `t_ret` 0,5683, 0 OOS di atas ambang. Lewat `/v1/chat` dengan `qwen2.5:14b`, leksikal dan dense sama-sama 23/25 benar dan 12/12 OOS ditolak; dense menjawab "lacak kurir" tetapi menolak "produk habis"; "ada cod gak min" gagal di keduanya. AE-G1 → ✅ untuk pengembangan lokal. Tabel di `services/ml-api/eval/retrieval_report.md`. Belum: kalibrasi embedding Gemini; muat ulang `bge-m3` (1,8 s) melewati batas embedding 1,5 s. |
 | 2026-12-01 | **Gemini diuji terhadap API asli** (free tier, `gemini-3.5-flash-lite` + `gemini-embedding-001`, dari laptop). Adapter jalan tanpa perubahan kode. `t_ret` Gemini 0,7225 (top-3 25/25); golden set leksikal dan dense sama-sama 22/25 benar, 12/12 OOS ditolak, latensi maks 2,0 s. Env deploy ditambahkan di `render.yaml`. Belum: env diisi di dashboard Render, uji online, batas RPM/RPD proyek dicek di AI Studio, pemberitahuan ke pengguna bahwa pertanyaan diproses Google (free tier dipakai untuk pengembangan produk dan bisa dibaca peninjau). AE-M5 tetap 🟡 sampai uji online. |
+| 2026-12-08 | **Penutup plan DS-AE (`/gas 1`–`/gas 15`).** Langkah 1–14 selesai: router intent di `ai-gateway`, cek pesanan + ETA, katalog (WP-51), stok, ongkir, komplain, tampilan kartu, evaluasi routing (akurasi golden set 0,861 sebelum varian; 0,872 sesudah langkah 14), sentimen (WP-52a), ulasan + ringkasan admin (WP-52b), dan varian ukuran/ecer. Status AE-P4, FS-I3, DS-P5, WP-51, WP-52 diperbarui. Belum: deploy (migrasi 022–024 ke Supabase, build ml-api), tinjauan tim atas golden set routing, dan jawaban F1–F5 (Alga) serta T1–T3 (pemilik toko) untuk varian. |
 | 2026-12-05 | **WP-45 ETA disajikan.** `services/ml-api/app/eta.py` melatih ulang model DS (Ridge α=100) saat build image; test beku sama dengan DS (MAE 2,905, RMSE 4,224, R² 0,726). `POST /v1/predict/eta` sesuai kontrak v0.2. Node memanggilnya saat kurir mengambil pesanan, menyimpan di `orders.eta_*` (migrasi 021), dan halaman lacak pelanggan menampilkan jendela tiba. Belum: deploy (migrasi Supabase + build ml-api), tampilan admin, uji di URL publik. 2 tes `payments` reconciliation gagal juga di `main` tanpa perubahan ini. |
 
 ## 10. Risiko
