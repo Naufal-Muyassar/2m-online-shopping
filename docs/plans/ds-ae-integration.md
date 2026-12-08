@@ -96,7 +96,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** "pesanan saya sampai kapan?" dijawab dengan benar di stack lokal (uji lewat API), tes hijau.
 
 ### Langkah 5 — Catalog Search (WP-51)
-- [ ] Selesai
+- [x] Selesai (2026-12-08). `searchProducts` di `catalog/repo.ts`; hasil salah ketik hanya dipakai bila tidak ada yang cocok persis. Migrasi `1761000000022_catalog_search`.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** –. **Cabang:** `feat/gas-05-catalog-search`.
 - **Kerjakan:** blok WP-51 di `docs/PROJECT_PLAN.md` (Postgres FTS `simple` + `pg_trgm` + tabel `search_synonyms`, tanpa LLM). Sediakan fungsi `searchProducts(db, branchId, text, limit)` yang dipakai katalog dan juga chatbot. Isi sinonim sembako umum (minyak/migor, gula pasir, telur/telor, beras, dll.). Ada migrasi, jadi sertakan blok SQL Supabase.
 - **Selesai bila:** pencarian di katalog memakai fungsi ini, tes mencakup salah ketik dan sinonim, WP-51 dicentang di plan.

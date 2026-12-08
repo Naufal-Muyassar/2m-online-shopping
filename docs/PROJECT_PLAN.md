@@ -243,7 +243,7 @@ Dibuat 2026-11-23 setelah D7 diputuskan. Detail tiap paket tetap di bloknya masi
 ### Tahap 3 — Stretch (hanya jika tenggat D8 memungkinkan)
 
 - [ ] **WP-50 Grocery List Parser** — Aturan dulu (pemisah baris/koma, regex jumlah+satuan), LLM hanya untuk baris sulit, keluaran JSON tervalidasi, LLM tidak boleh mengeluarkan ID SKU; butuh WP-51.
-- [ ] **WP-51 Catalog Search** — Postgres FTS (`simple`) + `pg_trgm` + tabel `search_synonyms`; tanpa biaya LLM.
+- [x] **WP-51 Catalog Search** — Postgres FTS (`simple`) + `pg_trgm` + tabel `search_synonyms`; tanpa biaya LLM. Selesai 2026-12-08 (`/gas 5`): `searchProducts` di `modules/catalog/repo.ts`.
 - [ ] **WP-52 Ulasan + model sentimen (AE-P4)** — Tambah rating dan komentar pada order DELIVERED, latih klasifier positif/negatif, tampilkan di admin.
 - [ ] **WP-53 SLM lokal (AE-G5)** — Provider `ollama` pada antarmuka LLM untuk pengembangan lokal; tidak dapat di-host di free tier sehingga hanya bernilai bila dapat diakses tim Web.
 - [ ] **WP-54 Adaptor WhatsApp** — Memakai nomor uji WhatsApp Cloud API; gunakan abstraksi kanal dari WP-40.
