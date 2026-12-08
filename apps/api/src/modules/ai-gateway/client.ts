@@ -152,3 +152,13 @@ const etaResponseSchema = z.object({
 export type MlEtaResponse = z.infer<typeof etaResponseSchema>;
 
 export const mlPredictEta = (body: MlEtaRequest) => mlPost("/v1/predict/eta", body, etaResponseSchema);
+
+// Mirrors POST /v1/sentiment in contracts/ml-api.openapi.json. `text` must already be masked (mask.ts).
+const sentimentResponseSchema = z.object({
+  sentiment: z.enum(["positif", "negatif"]),
+  confidence: z.number().min(0).max(1),
+  model_version: z.string(),
+});
+export type MlSentimentResponse = z.infer<typeof sentimentResponseSchema>;
+
+export const mlSentiment = (text: string) => mlPost("/v1/sentiment", { text }, sentimentResponseSchema);

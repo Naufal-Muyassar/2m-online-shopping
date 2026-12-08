@@ -53,6 +53,8 @@ const MESSAGES: Record<string, (d: Details, fallback: string) => string> = {
   REFUND_ALREADY_COMPLETED: () => "Dana refund ini sudah dikirim, rekening tidak bisa diubah lagi.",
   REFUND_NOT_FOUND: () => "Refund tidak ditemukan. Muat ulang halaman pesanan.",
   STOCK_UNAVAILABLE: () => "Pengecekan stok sedang sibuk. Coba lagi beberapa detik lagi.",
+  ORDER_NOT_DELIVERED: () => "Ulasan baru bisa dikirim setelah pesanan diterima.",
+  REVIEW_EXISTS: () => "Pesanan ini sudah diberi ulasan. Muat ulang halaman untuk melihatnya.",
   AI_UNAVAILABLE: () => "Asisten sedang tidak bisa dihubungi. Coba lagi sebentar lagi, atau tanyakan langsung ke admin toko.",
   AI_TIMEOUT: () => "Asisten terlalu lama menjawab. Coba lagi sebentar lagi, atau tanyakan langsung ke admin toko.",
   AI_BUDGET_EXCEEDED: (d) =>

@@ -6,6 +6,7 @@ import { authRoutes } from "./modules/auth/routes";
 import { ordersRoutes } from "./modules/orders/routes";
 import { courierRoutes } from "./modules/courier/routes";
 import { adminRoutes } from "./modules/admin/routes";
+import { reviewsAdminRoutes } from "./modules/reviews/routes";
 import { branchConfigRoutes } from "./modules/branch-config/routes";
 import { eventsRoutes } from "./modules/events/routes";
 import { branchesRoutes } from "./modules/branches/routes";
@@ -42,6 +43,7 @@ export function createApp() {
   v1.use("/orders", ordersRoutes);
   v1.use("/courier", courierRoutes);
   v1.use("/admin/refunds", refundsAdminRoutes);
+  v1.use("/admin/reviews", reviewsAdminRoutes);
   v1.use("/admin/platform-wallet", platformWalletRoutes);
   v1.use("/admin", adminRoutes);
   v1.use("/admin", branchConfigRoutes);

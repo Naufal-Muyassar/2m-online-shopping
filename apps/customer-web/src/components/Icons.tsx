@@ -289,3 +289,9 @@ export const IconForward = (p: IconProps) => (
     <path d="M9 6l6 6-6 6" />
   </Svg>
 );
+
+export const IconStar = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z" />
+  </Svg>
+);

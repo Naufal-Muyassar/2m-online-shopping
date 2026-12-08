@@ -2,10 +2,12 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   createOrderRequestSchema,
+  createReviewRequestSchema,
   orderListQuerySchema,
   refundDestinationRequestSchema,
   refundParamsSchema,
   type CreateOrderRequest,
+  type CreateReviewRequest,
   type OrderListQuery,
   type RefundDestinationRequest,
 } from "@2m/shared";
@@ -17,6 +19,7 @@ import * as customer from "./customer";
 import { IDEMPOTENCY_HEADER } from "./idempotency";
 import * as tracking from "./tracking";
 import * as refunds from "../refunds/service";
+import * as reviews from "../reviews/service";
 
 export const ordersRoutes = Router();
 
@@ -66,6 +69,18 @@ ordersRoutes.get(
   validate(z.object({ id: z.string().uuid() }), "params"),
   asyncHandler(async (req, res) => {
     res.json(await tracking.getTracking(req.auth!.sub, req.params.id as string));
+  }),
+);
+// One review per delivered order of the caller.
+ordersRoutes.post(
+  "/:id/review",
+  authenticate,
+  requireRole("customer"),
+  validate(z.object({ id: z.string().uuid() }), "params"),
+  validate(createReviewRequestSchema),
+  asyncHandler(async (req, res) => {
+    const { review, replayed } = await reviews.submit(req.auth!.sub, req.params.id as string, req.body as CreateReviewRequest);
+    res.status(replayed ? 200 : 201).json({ review });
   }),
 );
 // The customer says where the refund should go. Allowed until the store has paid it out.

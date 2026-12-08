@@ -22,6 +22,7 @@ import { INVOICE_DURATION_SEC, initiatePayment } from "../payments/service";
 import { quote } from "../pricing/service";
 import * as idem from "./idempotency";
 import { customerRefunds } from "../refunds/service";
+import { customerReview } from "../reviews/repo";
 
 type Db = Pool | Tx;
 
@@ -302,5 +303,6 @@ export async function getCustomerOrder(userId: string, orderId: string): Promise
     proof: proofRow ? { photo_url: await presignGet(proofRow.photo_key), taken_at: iso(proofRow.taken_at) } : null,
     tracking_available: o.status === "ON_DELIVERY",
     refunds: await customerRefunds(orderId),
+    review: await customerReview(orderId),
   });
 }
