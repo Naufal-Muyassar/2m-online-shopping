@@ -1,3 +1,4 @@
+import { haversineM } from "../../shared/geo";
 import type { FeeTier, PricingConfig } from "../cart/repo";
 
 export interface ShippingQuote {
@@ -64,6 +65,15 @@ export function computeTieredBase(cfg: TieredConfig, km: number): number {
   const last = tiers[tiers.length - 1]!;
   const raw = last.fee + cfg.tier_extra_per_km * (km - last.max_km);
   return Math.round(raw / cfg.round_to) * cfg.round_to;
+}
+
+// Straight-line distance times the branch's circuity factor, to two decimals. Checkout and the assistant both use it.
+export function routeDistanceKm(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  circuityFactor: number,
+): number {
+  return Math.round(((haversineM(from.lat, from.lng, to.lat, to.lng) * circuityFactor) / 1000) * 100) / 100;
 }
 
 export function computeShipping(cfg: ShippingConfig, distanceKm: number, weightKg: number): ShippingQuote {

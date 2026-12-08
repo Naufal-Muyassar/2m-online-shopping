@@ -31,6 +31,19 @@ export async function find(db: Db, userId: string, id: string): Promise<Address 
   return res.rows[0] ?? null;
 }
 
+// The address of the customer's latest order at this branch, else the one added last.
+export async function lastUsed(db: Db, userId: string, branchId: string): Promise<Address | null> {
+  const res = await db.query<Address>(
+    `SELECT ${COLUMNS} FROM addresses a WHERE a.user_id = $1
+     ORDER BY (SELECT max(o.created_at) FROM orders o
+               WHERE o.address_id = a.id AND o.customer_id = $1 AND o.branch_id = $2) DESC NULLS LAST,
+              a.created_at DESC
+     LIMIT 1`,
+    [userId, branchId],
+  );
+  return res.rows[0] ?? null;
+}
+
 export async function insert(db: Db, userId: string, a: AddressWrite): Promise<Address> {
   const res = await db.query<Address>(
     `INSERT INTO addresses (user_id, label, lat, lng, geohash, street, rt_rw, unit, receiver_name, receiver_phone, courier_note)

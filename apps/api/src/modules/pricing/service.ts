@@ -2,13 +2,12 @@ import type { Pool } from "pg";
 import type { Address, CalculatePriceRequest, PriceBreakdown } from "@2m/shared";
 import type { Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
-import { haversineM } from "../../shared/geo";
 import * as addressRepo from "../address/repo";
 import { assertInCoverage } from "../address/service";
 import { stockProvider } from "../catalog/stock";
 import * as cartRepo from "../cart/repo";
 import { requireBranchConfig, toCart, totalsOf, validateLines } from "../cart/service";
-import { computePaymentFee, computeShipping, courierWageFull, type PaymentFeeConfig } from "./calc";
+import { computePaymentFee, computeShipping, courierWageFull, routeDistanceKm, type PaymentFeeConfig } from "./calc";
 
 type Db = Pool | Tx;
 
@@ -71,7 +70,7 @@ export async function quote(
   }
 
   const branch = (await addressRepo.branchGeo(db, req.branch_id))!;
-  const distanceKm = Math.round(((haversineM(branch.lat, branch.lng, address.lat, address.lng) * pricing.circuity_factor) / 1000) * 100) / 100;
+  const distanceKm = routeDistanceKm(branch, address, pricing.circuity_factor);
   const shipping = computeShipping(pricing, distanceKm, weightKg);
   const { fee_floor: feeFloor, fee_cap: feeCap, ...shippingFees } = shipping;
   const wageFull = courierWageFull(pricing, distanceKm);

@@ -108,7 +108,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** tes untuk cocok, tidak cocok, habis, dan cabang tanpa stok hijau.
 
 ### Langkah 7 — Ongkir dari aturan pricing
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Penangan di `ai-gateway/shipping-answer.ts`; rumus jarak dipakai bersama checkout (`routeDistanceKm`). Diuji dengan ml-api palsu; `ongkir.md` diperbaiki, evaluasi RAG belum diulang.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 3. **Cabang:** `feat/gas-07-shipping-answer`.
 - **Kerjakan:** penangan `tanya_ongkir`. Jika pelanggan punya alamat tersimpan dan cabang dipilih, hitung ongkir dengan logika pricing (tanpa keranjang, tanpa mengunci cart); jika tidak, jawab dari aturan tarif cabang (tarif dasar + per km). Periksa `services/ml-api/knowledge/ongkir.md` terhadap aturan pricing yang sebenarnya dan perbaiki bila berbeda. Jangan memakai angka dari `grid_jarak_hasil.csv`.
 - **Selesai bila:** angka chatbot sama dengan angka checkout untuk alamat yang sama (ada tes), dan `ongkir.md` sesuai.
