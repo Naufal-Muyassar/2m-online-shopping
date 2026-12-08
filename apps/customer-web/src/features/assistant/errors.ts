@@ -35,6 +35,10 @@ export const isNoAnswer = (res: Pick<AssistantAskResponse, "sources" | "intent">
 /** A complaint: whatever the FAQ says, only the admin can look at the order, so the page offers the chat. */
 export const isComplaint = (res: Pick<AssistantAskResponse, "intent">) => res.intent === "komplain";
 
+/** The page's own "ask the admin" box, unless the answer's card already carries that button. */
+export const needsAdminNotice = (res: Pick<AssistantAskResponse, "sources" | "intent" | "card">) =>
+  (isNoAnswer(res) || isComplaint(res)) && res.card?.type !== "handoff" && res.card?.type !== "order_status";
+
 export const COMPLAINT_MESSAGE = "Ada masalah dengan pesananmu? Admin toko bisa langsung memeriksanya lewat chat.";
 
 export const NO_ANSWER_MESSAGE ="Asisten belum menemukan jawabannya di FAQ toko. Tanyakan langsung ke admin toko.";

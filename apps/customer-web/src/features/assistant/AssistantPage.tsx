@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ASSISTANT_MESSAGE_MAX, type AssistantAskResponse, type AssistantHistoryItem } from "@2m/shared";
-import { IconAlert, IconBack, IconChat, IconSend } from "../../components/Icons";
+import { IconAlert, IconBack, IconSend } from "../../components/Icons";
+import { AdminChatButton, AssistantCardView } from "./AssistantCard";
 import { AiAnswer, BotAvatar, Thinking } from "./AssistantMessage";
 import { ErrorCard } from "../../components/States";
 import { cn } from "../../lib/utils";
@@ -10,12 +11,12 @@ import {
   assistantFailureMessage,
   COMPLAINT_MESSAGE,
   isComplaint,
-  isNoAnswer,
   NO_ANSWER_MESSAGE,
+  needsAdminNotice,
   tooLongMessage,
   type AssistantFailure,
 } from "./errors";
-import { useAdminChat, useAssistantAsk, useAssistantHistory } from "./queries";
+import { lastBranchId, useAssistantAsk, useAssistantHistory } from "./queries";
 
 type Turn =
   | { id: string; question: string; state: "pending" }
@@ -30,20 +31,6 @@ function dayLabel(iso: string): string {
   const day = new Date(iso).toDateString();
   if (day === new Date().toDateString()) return "Hari ini";
   return new Date(iso).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
-}
-
-function AdminChatButton({ primary = false }: { primary?: boolean }) {
-  const admin = useAdminChat();
-  return (
-    <button
-      type="button"
-      onClick={admin.start}
-      disabled={admin.pending}
-      className={cn("btn btn-sm", primary ? "btn-primary" : "btn-secondary")}
-    >
-      <IconChat /> {admin.pending ? "Membuka…" : "Chat admin toko"}
-    </button>
-  );
 }
 
 function HistoryTurns({ items }: { items: AssistantHistoryItem[] }) {
@@ -93,8 +80,10 @@ function SessionTurn({ turn, latest, onRetry }: { turn: Turn; latest: boolean; o
       {turn.state === "pending" && <Thinking />}
       {turn.state === "answered" && (
         <>
-          <AiAnswer text={turn.res.answer} fallback={turn.res.fallback_used} sources={turn.res.sources} animate />
-          {(isNoAnswer(turn.res) || isComplaint(turn.res)) && (
+          <AiAnswer text={turn.res.answer} fallback={turn.res.fallback_used} sources={turn.res.sources} animate>
+            {turn.res.card && <AssistantCardView card={turn.res.card} />}
+          </AiAnswer>
+          {needsAdminNotice(turn.res) && (
             <div className="notice ai-msg-aside flex flex-col items-start gap-3">
               <p>{isComplaint(turn.res) ? COMPLAINT_MESSAGE : NO_ANSWER_MESSAGE}</p>
               <AdminChatButton />
@@ -158,7 +147,7 @@ export function AssistantPage() {
     const id = replaceId ?? crypto.randomUUID();
     setTurns((all) => [...all.filter((t) => t.id !== id), { id, question: message, state: "pending" }]);
     ask.mutate(
-      { message, thread_id: threadId },
+      { message, thread_id: threadId, branch_id: lastBranchId() },
       {
         onSuccess: (res) => {
           setThreadId(res.thread_id);

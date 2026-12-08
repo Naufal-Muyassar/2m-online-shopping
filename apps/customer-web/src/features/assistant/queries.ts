@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
+  assistantAskRequestSchema,
   assistantAskResponseSchema,
   assistantHistoryResponseSchema,
   type AssistantAskRequest,
@@ -11,6 +12,12 @@ import { useToast } from "../../lib/toast";
 
 const LAST_BRANCH_KEY = "2m.last_branch";
 const HISTORY_PAGE = 20;
+
+/** The branch the customer last shopped at; stock and shipping answers are about that one. */
+export function lastBranchId(): string | undefined {
+  const parsed = assistantAskRequestSchema.shape.branch_id.safeParse(localStorage.getItem(LAST_BRANCH_KEY) ?? undefined);
+  return parsed.success ? parsed.data : undefined;
+}
 
 // Newest first, as the API returns it. The page reverses it to read top to bottom.
 export const useAssistantHistory = () =>
@@ -34,20 +41,22 @@ export const useAssistantAsk = () =>
       assistantAskResponseSchema.parse((await api.post("/assistant/ask", input)).data),
   });
 
-/** Opens the chat with the admin of the last visited branch, or the chat list when no branch is known yet. */
-export function useAdminChat() {
+export type AdminChatTarget = { branchId?: string | null; orderId?: string | null };
+
+/** Opens the chat with the admin of the given or last visited branch, or the chat list when no branch is known yet. */
+export function useAdminChat(target: AdminChatTarget = {}) {
   const navigate = useNavigate();
   const toast = useToast();
   const open = useOpenChat();
 
   function start() {
-    const branchId = localStorage.getItem(LAST_BRANCH_KEY);
+    const branchId = target.branchId ?? lastBranchId();
     if (!branchId) {
       navigate("/chat");
       return;
     }
     open.mutate(
-      { channel: "customer_admin", branch_id: branchId },
+      { channel: "customer_admin", branch_id: branchId, order_id: target.orderId ?? undefined },
       { onSuccess: (t) => navigate(`/chat/${t.id}`), onError: (e) => toast("error", errorMessage(e)) },
     );
   }
