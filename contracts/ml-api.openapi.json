@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "2M ml-api (internal)",
-    "version": "0.2.2",
-    "summary": "Internal ML service: intent classification, FAQ chat with RAG, and delivery ETA.",
+    "version": "0.3.0",
+    "summary": "Internal ML service: intent classification, FAQ chat with RAG, delivery ETA, and review sentiment.",
     "description": "v0.2 for WP-02, approved by AE, FS and DS on 2026-11-26. Only the Node API calls this service; browsers and apps must never reach it and never hold the LLM key. Every /v1 request carries the `X-Internal-Key` header. JSON fields are snake_case. Every successful /v1 response carries `model_version`. Errors use the same envelope as the Node API: `{ \"error\": { \"code\", \"message\", \"details?\" } }`. FastAPI's default 422 validation body must be remapped to this envelope with code `VALIDATION_ERROR` and status 400. Requests must not contain customer PII (names, phone numbers, addresses, other customers' order codes); Node masks the text before calling. Follows decisions D1 (FAQ chatbot + RAG), D2 (intent classifier as the main model, ETA regression from DS) and D4 (FAISS cpu, embedding behind a provider interface), locked on 2026-11-24 in PROJECT_PLAN.md section 5."
   },
   "servers": [
@@ -13,7 +13,8 @@
     { "name": "meta" },
     { "name": "intent" },
     { "name": "chat" },
-    { "name": "eta" }
+    { "name": "eta" },
+    { "name": "sentiment" }
   ],
   "paths": {
     "/health": {
@@ -29,7 +30,7 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/HealthResponse" },
-                "example": { "status": "ok", "model_version": "intent-2026.11.0", "llm": "up" }
+                "example": { "status": "ok", "model_version": "intent-2026.11.0", "sentiment_model_version": "sentiment-v1-b-6588b827", "llm": "up" }
               }
             }
           },
@@ -164,6 +165,39 @@
           "503": { "$ref": "#/components/responses/Unavailable" }
         }
       }
+    },
+    "/v1/sentiment": {
+      "post": {
+        "tags": ["sentiment"],
+        "operationId": "classifySentiment",
+        "summary": "Classify one review comment as positive or negative",
+        "description": "Binary classifier trained on synthetic reviews written by the team (see services/ml-api/eval/sentiment_report.md). It never answers `netral`: the app decides that from the star rating. Treat the result as a hint next to the rating, not as a fact.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SentimentRequest" },
+              "example": { "text": "barang sampai cepat dan terbungkus rapi" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Predicted sentiment",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SentimentResponse" },
+                "example": { "sentiment": "positif", "confidence": 0.93, "model_version": "sentiment-v1-b-6588b827" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/ValidationError" },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "413": { "$ref": "#/components/responses/InputTooLong" },
+          "500": { "$ref": "#/components/responses/Internal" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
     }
   },
   "security": [{ "InternalKey": [] }],
@@ -190,10 +224,11 @@
       "HealthResponse": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["status", "model_version", "llm"],
+        "required": ["status", "model_version", "sentiment_model_version", "llm"],
         "properties": {
           "status": { "type": "string", "enum": ["ok"] },
           "model_version": { "$ref": "#/components/schemas/ModelVersion" },
+          "sentiment_model_version": { "type": "string", "minLength": 1, "description": "Loaded sentiment model, or `none`." },
           "llm": { "type": "string", "enum": ["up", "down"], "description": "`down` when the LLM provider is unreachable, out of budget or the circuit breaker is open." }
         }
       },
@@ -345,6 +380,29 @@
             "items": { "type": "integer", "minimum": 1 }
           },
           "weight_imputed": { "type": "boolean", "description": "True when `weight_kg` was null and the training median was used (DS `berat_estimasi = 1`)." },
+          "model_version": { "$ref": "#/components/schemas/ModelVersion" }
+        }
+      },
+      "SentimentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text"],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "One review comment, already masked by Node. Longer text returns 413 `AI_INPUT_TOO_LONG`."
+          }
+        }
+      },
+      "SentimentResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sentiment", "confidence", "model_version"],
+        "properties": {
+          "sentiment": { "type": "string", "enum": ["positif", "negatif"] },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": "Probability of `sentiment`." },
           "model_version": { "$ref": "#/components/schemas/ModelVersion" }
         }
       },

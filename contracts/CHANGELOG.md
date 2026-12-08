@@ -2,6 +2,13 @@
 
 Perubahan pada `contracts/` dicatat di sini dan ditandai ke FS (Alga) dan DS (Ida). Kontrak adalah sumber kebenaran: kode yang menyimpang mengikuti kontrak, atau kontrak diubah di commit yang sama.
 
+## ml-api 0.3.0 (2026-12-08, perlu ditandai ke FS dan DS)
+
+Tambahan, tidak ada yang breaking untuk pemanggil yang ada:
+
+- `POST /v1/sentiment` (`{ "text" }` → `{ "sentiment": "positif" | "negatif", "confidence", "model_version" }`). "Netral" ditentukan aplikasi dari rating, bukan oleh model.
+- `GET /health` menambah `sentiment_model_version` (`"none"` bila model tidak termuat).
+
 ## ml-api 0.2.2 (2026-12-01, perlu ditandai ke FS dan DS)
 
 Bentuk request/response tidak berubah. Cap bulanan LLM **pindah ke Node** (dihitung dari `llm_usage`): ml-api tidak punya penyimpanan dan state-nya hilang tiap instance tidur, jadi hanya menegakkan batas permintaan per menit dan per hari per proses (`LLM_RPM`, `LLM_RPD`). Cap bulanan di Node belum dibuat. `usage.model` berisi nama model juga ketika `fallback_used: true` karena jawaban LLM ditolak validasi (token sudah terpakai).

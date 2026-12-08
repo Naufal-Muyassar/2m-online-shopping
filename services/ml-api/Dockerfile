@@ -7,12 +7,13 @@ COPY services/ml-api/pyproject.toml ./
 COPY services/ml-api/app app
 COPY services/ml-api/knowledge knowledge
 COPY services/ml-api/prompts prompts
-COPY data-science/datasets/intent_v1.csv data/
+COPY data-science/datasets/intent_v1.csv data-science/datasets/sentiment_v1.csv data/
 COPY data-science/wrangling_dan_analisis/data/model/dataset_model_order.csv data/eta_orders.csv
-# The intent and ETA models are trained here, so no binary artifact is committed or downloaded.
+# The intent, sentiment and ETA models are trained here, so no binary artifact is committed or downloaded.
 RUN pip install . \
   && python -m app.train --data data/intent_v1.csv --out models \
   && python -m app.eta --data data/eta_orders.csv --out models \
+  && python -m app.sentiment --data data/sentiment_v1.csv --out models \
   && useradd --system --no-create-home mlapi
 USER mlapi
 EXPOSE 8000

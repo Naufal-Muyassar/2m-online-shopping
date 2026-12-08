@@ -75,6 +75,16 @@ Menguji dari Node (dari root repo; memakai `mlIntent` di `apps/api/src/modules/a
 pnpm --filter api ml:check "ongkir ke daerah saya berapa"
 ```
 
+## `POST /v1/sentiment`
+
+Sentimen komentar ulasan, biner (`positif` / `negatif`). "Netral" tidak pernah keluar dari model: aplikasi menentukannya dari rating. Data latih `data-science/datasets/sentiment_v1.csv` (243 ulasan **sintetis**; split beku 170/73, dibuat `data-science/scripts/build_sentiment_v1.py`). Perbandingan model dan keterbatasan: `eval/sentiment_report.md`. Image Docker melatihnya saat build.
+
+```powershell
+.venv\Scripts\python -m app.sentiment --report eval/sentiment_report.md
+```
+
+Request (header `X-Internal-Key` wajib; `text` 1–500 karakter, sudah disamarkan oleh Node): `{ "text": "barang sampai cepat dan rapi" }`. Respons 200: `{ "sentiment": "positif", "confidence": 0.93, "model_version": "sentiment-v1-b-6588b827" }` (angka contoh). Error sama dengan `/v1/intent`; bila model tidak termuat, `/health` melaporkan `sentiment_model_version: "none"`.
+
 ## `POST /v1/predict/eta`
 
 Model ETA dari tim DS (`data-science/eta_pp6`): Ridge `alpha=100` yang menebak menit dari kurir mengambil pesanan (ACCEPTED ke PICKING) sampai DELIVERED. `app/eta.py` melatih ulang model yang sama saat `docker build` dari `dataset_model_order.csv` (3.000 order **sintetis**, split waktu 2.100 train / 900 test beku), sehingga tidak ada berkas model yang di-commit atau di-unpickle dari modul DS. Hasil di test beku sama dengan laporan DS: MAE 2,905 menit, RMSE 4,224, R² 0,726 (baseline rata-rata: MAE 6,046). `tests/test_eta.py` memeriksa angka itu.

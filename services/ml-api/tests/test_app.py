@@ -41,7 +41,7 @@ def auth(key: str = KEY) -> dict[str, str]:
 def test_health_needs_no_key(client):
     res = client.get("/health")
     assert res.status_code == 200
-    assert res.json() == {"status": "ok", "model_version": "none", "llm": "down"}
+    assert res.json() == {"status": "ok", "model_version": "none", "sentiment_model_version": "none", "llm": "down"}
 
 
 def test_docs_and_schema_are_open(client):

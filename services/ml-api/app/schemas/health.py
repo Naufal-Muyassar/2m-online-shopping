@@ -9,4 +9,5 @@ class HealthResponse(BaseModel):
 
     status: Literal["ok"]
     model_version: str
+    sentiment_model_version: str
     llm: Literal["up", "down"]
