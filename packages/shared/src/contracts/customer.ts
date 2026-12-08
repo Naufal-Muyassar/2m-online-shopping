@@ -42,8 +42,24 @@ export const productSchema = z.object({
   stock_status: z.enum(STOCK_STATUSES),
   // The cover photo (first catalogue image), null until super_admin adds one
   image_url: z.string().nullable(),
+  // Size variants: each size is its own SKU; the group only ties them together for display.
+  group_id: uuid.nullable(),
+  variant_label: z.string().nullable(),
+  // Packed by the shop from a larger pack
+  is_ecer: z.boolean(),
+  // Variants of the group this branch sells, this one included; 1 without a group
+  variant_count: z.number().int().min(1),
 });
 export type Product = z.infer<typeof productSchema>;
+
+export const productVariantSchema = z.object({
+  id: uuid,
+  variant_label: z.string(),
+  price: z.number().int(),
+  stock_status: z.enum(STOCK_STATUSES),
+  is_ecer: z.boolean(),
+});
+export type ProductVariant = z.infer<typeof productVariantSchema>;
 
 // Product page content, shared by every branch and set in the super_admin catalogue.
 export const PRODUCT_IMAGES_MAX = 8;
@@ -61,6 +77,8 @@ export const productDetailSchema = productSchema.extend({
   specs: z.array(productSpecSchema),
   // Display order; the first is the cover
   image_urls: z.array(z.string()),
+  // The group's variants this branch sells, in button order; empty without a group
+  variants: z.array(productVariantSchema),
 });
 export type ProductDetail = z.infer<typeof productDetailSchema>;
 export const productDetailParamsSchema = z.object({ id: uuid, productId: uuid });
@@ -110,6 +128,7 @@ export const cartItemSchema = z.object({
   price: z.number().int(),
   weight_kg: z.number(),
   qty: z.number().int(),
+  is_ecer: z.boolean(),
   line_total: z.number().int(),
   // Units the branch can still sell now; the stepper caps at min(this, limits.max_qty_per_sku).
   sellable_qty: z.number().int().min(0),

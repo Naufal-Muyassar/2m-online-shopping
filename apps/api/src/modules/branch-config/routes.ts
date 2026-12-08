@@ -5,7 +5,9 @@ import {
   availableProductsQuerySchema,
   catalogQuerySchema,
   createCatalogProductSchema,
+  productGroupInputSchema,
   updateCatalogProductSchema,
+  type ProductGroupInput,
   type AvailableProductsQuery,
   type CatalogQuery,
   type UpdateCatalogProduct,
@@ -103,6 +105,44 @@ branchConfigRoutes.get(
         page: query.page,
       }),
     );
+  }),
+);
+
+branchConfigRoutes.get(
+  "/catalog/groups",
+  ...superOnly,
+  asyncHandler(async (_req, res) => {
+    res.json(await service.listProductGroups());
+  }),
+);
+
+branchConfigRoutes.post(
+  "/catalog/groups",
+  ...superOnly,
+  validate(productGroupInputSchema),
+  asyncHandler(async (req, res) => {
+    res.status(201).json(await service.createProductGroup(actorOf(req), (req.body as ProductGroupInput).name));
+  }),
+);
+
+branchConfigRoutes.patch(
+  "/catalog/groups/:id",
+  ...superOnly,
+  validate(idParams, "params"),
+  validate(productGroupInputSchema),
+  asyncHandler(async (req, res) => {
+    const { name } = req.body as ProductGroupInput;
+    res.json(await service.renameProductGroup(actorOf(req), req.params.id as string, name));
+  }),
+);
+
+branchConfigRoutes.delete(
+  "/catalog/groups/:id",
+  ...superOnly,
+  validate(idParams, "params"),
+  asyncHandler(async (req, res) => {
+    await service.deleteProductGroup(actorOf(req), req.params.id as string);
+    res.status(204).end();
   }),
 );
 

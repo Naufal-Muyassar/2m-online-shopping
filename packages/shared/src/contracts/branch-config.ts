@@ -95,6 +95,10 @@ export const catalogProductSchema = z.object({
   // Display order; the first is the cover on product cards
   images: z.array(z.object({ key: z.string(), url: z.string() })),
   branches: z.array(z.object({ id: uuid, name: z.string() })),
+  group_id: uuid.nullable(),
+  variant_label: z.string().nullable(),
+  variant_sort: z.number().int(),
+  is_ecer: z.boolean(),
 });
 export type CatalogProduct = z.infer<typeof catalogProductSchema>;
 
@@ -123,6 +127,23 @@ export const catalogResponseSchema = z.object({
 });
 export type CatalogResponse = z.infer<typeof catalogResponseSchema>;
 
+export const VARIANT_LABEL_MAX = 24;
+export const PRODUCT_GROUP_NAME_MAX = 60;
+
+// /admin/catalog/groups (super_admin): the size-variant groups
+export const productGroupSchema = z.object({
+  id: uuid,
+  name: z.string(),
+  // The members' category; null while the group is empty
+  category: z.string().nullable(),
+  product_count: z.number().int(),
+});
+export type ProductGroup = z.infer<typeof productGroupSchema>;
+export const productGroupsResponseSchema = z.object({ groups: z.array(productGroupSchema) });
+export type ProductGroupsResponse = z.infer<typeof productGroupsResponseSchema>;
+export const productGroupInputSchema = z.object({ name: z.string().trim().min(1).max(PRODUCT_GROUP_NAME_MAX) });
+export type ProductGroupInput = z.infer<typeof productGroupInputSchema>;
+
 // Keys come from POST /admin/catalog/image-upload-url.
 export const PRODUCT_IMAGE_KEY = /^catalog\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/;
 const productDetailFields = {
@@ -136,6 +157,11 @@ const productDetailFields = {
     .array(z.string().regex(PRODUCT_IMAGE_KEY, "Kunci gambar tidak dikenal"))
     .max(PRODUCT_IMAGES_MAX)
     .refine((keys) => new Set(keys).size === keys.length, { message: "Gambar ganda" }),
+  // null takes the product out of its group; a product in a group needs a label and the group's category
+  group_id: uuid.nullable(),
+  variant_label: z.string().trim().min(1).max(VARIANT_LABEL_MAX).nullable(),
+  variant_sort: z.number().int().min(0).max(999),
+  is_ecer: z.boolean(),
 };
 
 // POST /admin/catalog (super_admin). The SKU is fixed once created: orders and the central stock system key on it.
@@ -152,11 +178,27 @@ export const createCatalogProductSchema = z.object({
   description: productDetailFields.description.default(""),
   specs: productDetailFields.specs.default([]),
   images: productDetailFields.images.default([]),
+  group_id: productDetailFields.group_id.default(null),
+  variant_label: productDetailFields.variant_label.default(null),
+  variant_sort: productDetailFields.variant_sort.default(0),
+  is_ecer: productDetailFields.is_ecer.default(false),
 });
 export type CreateCatalogProduct = z.input<typeof createCatalogProductSchema>;
 
 // PATCH /admin/catalog/:id (super_admin): applies to every branch
-const DETAIL_FIELDS = ["name", "unit", "category", "weight_kg", "description", "specs", "images"] as const;
+const DETAIL_FIELDS = [
+  "name",
+  "unit",
+  "category",
+  "weight_kg",
+  "description",
+  "specs",
+  "images",
+  "group_id",
+  "variant_label",
+  "variant_sort",
+  "is_ecer",
+] as const;
 export const updateCatalogProductSchema = z
   .object({
     name: productDetailFields.name.optional(),
@@ -166,6 +208,10 @@ export const updateCatalogProductSchema = z
     description: productDetailFields.description.optional(),
     specs: productDetailFields.specs.optional(),
     images: productDetailFields.images.optional(),
+    group_id: productDetailFields.group_id.optional(),
+    variant_label: productDetailFields.variant_label.optional(),
+    variant_sort: productDetailFields.variant_sort.optional(),
+    is_ecer: productDetailFields.is_ecer.optional(),
   })
   .strict()
   .refine(atLeastOne(DETAIL_FIELDS), { message: "Nothing to update" });

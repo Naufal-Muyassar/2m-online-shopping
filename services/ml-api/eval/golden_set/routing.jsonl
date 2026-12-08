@@ -22,6 +22,12 @@
 {"id": "route-tanya_produk-10", "text": "beras 10 kilo ada di cabang ini", "intent": "tanya_produk", "source": "synthetic"}
 {"id": "route-tanya_produk-11", "text": "tisu gulung masih tersedia nggak", "intent": "tanya_produk", "source": "synthetic"}
 {"id": "route-tanya_produk-12", "text": "terigu setengah kilo bisa dibeli?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-13", "text": "minyak goreng ada ukuran apa saja?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-14", "text": "gula pasir bisa beli setengah kilo?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-15", "text": "telur bisa dibeli eceran?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-16", "text": "gula pasir kiloan atau cuma kemasan 1 kg", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-17", "text": "ada bawang merah per seperempat kilo?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-18", "text": "beras ada kemasan berapa kg aja kak", "intent": "tanya_produk", "source": "synthetic"}
 {"id": "route-tanya_ongkir-01", "text": "ongkos antar ke rumah berapa?", "intent": "tanya_ongkir", "source": "synthetic"}
 {"id": "route-tanya_ongkir-02", "text": "kalau jaraknya 4 km kena biaya kirim berapa", "intent": "tanya_ongkir", "source": "synthetic"}
 {"id": "route-tanya_ongkir-03", "text": "ada gratis ongkir gak sih", "intent": "tanya_ongkir", "source": "synthetic"}

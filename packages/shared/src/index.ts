@@ -4,3 +4,4 @@ export * from "./api-client";
 export * from "./money";
 export * from "./geo";
 export * from "./dates";
+export * from "./sizes";

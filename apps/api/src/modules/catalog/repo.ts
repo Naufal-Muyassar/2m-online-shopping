@@ -18,7 +18,29 @@ export interface ProductRow {
   price: number;
   sellable_qty: number;
   image_url: string | null;
+  group_id: string | null;
+  variant_label: string | null;
+  is_ecer: boolean;
+  variant_count: number;
 }
+
+export interface VariantRow {
+  id: string;
+  name: string;
+  group_id: string;
+  group_name: string;
+  variant_label: string;
+  price: number;
+  sellable_qty: number;
+  is_ecer: boolean;
+}
+
+// Needs `p` and `bp` in scope.
+const VARIANT_COLUMNS = `p.group_id, p.variant_label, p.is_ecer,
+  CASE WHEN p.group_id IS NULL THEN 1
+       ELSE (SELECT count(*)::int FROM products v JOIN branch_products vb ON vb.product_id = v.id
+             WHERE v.group_id = p.group_id AND vb.branch_id = bp.branch_id AND vb.is_active)
+  END AS variant_count`;
 
 export interface ProductDetailRow extends ProductRow {
   description: string;
@@ -130,10 +152,12 @@ async function queryProducts(db: Db, branchId: string, text: string, opts: Produ
     }
   }
   const res = await db.query<ProductRow>(
-    `SELECT id, sku, name, unit, category, weight_kg, price, sellable_qty, image_url
+    `SELECT id, sku, name, unit, category, weight_kg, price, sellable_qty, image_url,
+            group_id, variant_label, is_ecer, variant_count
      FROM (
        SELECT p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, bp.price,
               GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, ${coverUrlSql("p")} AS image_url, bp.display_order,
+              ${VARIANT_COLUMNS},
               ${typed} AS typed, bool_or(${typed}) OVER () AS any_typed, ${wholeWord} AS whole_word, ${score} AS score
        FROM branch_products bp JOIN products p ON p.id = bp.product_id${SELLABLE_JOINS}
        CROSS JOIN LATERAL (SELECT regexp_replace(lower(p.name), '([0-9])([a-z])', '\\1 \\2', 'g') AS name) n
@@ -177,12 +201,27 @@ export async function getProduct(db: Db, branchId: string, productId: string): P
   const res = await db.query<ProductDetailRow>(
     `SELECT p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, bp.price,
             GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, ${coverUrlSql("p")} AS image_url,
-            p.description, p.specs, ${imageUrlsSql("p")} AS image_urls
+            p.description, p.specs, ${imageUrlsSql("p")} AS image_urls, ${VARIANT_COLUMNS}
      FROM branch_products bp JOIN products p ON p.id = bp.product_id${SELLABLE_JOINS}
      WHERE bp.branch_id = $1 AND bp.product_id = $2 AND bp.is_active`,
     [branchId, productId],
   );
   return res.rows[0] ?? null;
+}
+
+// The variants this branch sells in the given groups, in button order.
+export async function listVariants(db: Db, branchId: string, groupIds: readonly string[]): Promise<VariantRow[]> {
+  if (groupIds.length === 0) return [];
+  const res = await db.query<VariantRow>(
+    `SELECT p.id, p.name, g.id AS group_id, g.name AS group_name, p.variant_label, bp.price,
+            GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, p.is_ecer
+     FROM branch_products bp JOIN products p ON p.id = bp.product_id
+     JOIN product_groups g ON g.id = p.group_id${SELLABLE_JOINS}
+     WHERE bp.branch_id = $1 AND bp.is_active AND p.group_id = ANY($2)
+     ORDER BY p.variant_sort, p.weight_kg, p.name`,
+    [branchId, groupIds],
+  );
+  return res.rows;
 }
 
 export async function listCategories(db: Db, branchId: string): Promise<string[]> {

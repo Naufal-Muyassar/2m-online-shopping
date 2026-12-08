@@ -413,6 +413,12 @@ function designSystem({ addBase, addComponents }) {
     },
     ".btn-primary:active:not(:disabled)": { backgroundColor: c("primary-pressed") },
     ".btn-secondary": { backgroundColor: c("surface"), borderColor: c("input"), color: c("foreground") },
+    // A secondary button used as a choice (product sizes): selected is solid ink, like .chip.
+    ".btn-secondary[aria-pressed='true'], .btn-secondary[aria-pressed='true']:hover": {
+      backgroundColor: c("foreground"),
+      borderColor: c("foreground"),
+      color: c("background"),
+    },
     ".btn-danger": {
       backgroundColor: c("destructive"),
       color: c("destructive-foreground"),

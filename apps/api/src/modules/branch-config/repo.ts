@@ -5,6 +5,7 @@ import type {
   AdminProductState,
   BranchAdminAccount,
   CatalogProduct,
+  ProductGroup,
   ProductSpec,
   SuperBranch,
   UpdateCatalogProduct,
@@ -107,7 +108,7 @@ export async function lockBranchProduct(tx: Tx, branchId: string, productId: str
 
 const CATALOG_SELECT = `
   SELECT p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, p.description, p.specs,
-         p.images,
+         p.images, p.group_id, p.variant_label, p.variant_sort, p.is_ecer,
          COALESCE(
            (SELECT json_agg(json_build_object('id', b.id, 'name', b.name) ORDER BY b.name)
             FROM branch_products bp JOIN branches b ON b.id = bp.branch_id WHERE bp.product_id = p.id),
@@ -163,12 +164,30 @@ export async function insertCatalogProduct(
     description: string;
     specs: ProductSpec[];
     images: string[];
+    group_id: string | null;
+    variant_label: string | null;
+    variant_sort: number;
+    is_ecer: boolean;
   },
 ): Promise<string> {
   const res = await tx.query<{ id: string }>(
-    `INSERT INTO products (sku, name, unit, category, weight_kg, description, specs, images)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [f.sku, f.name, f.unit, f.category, f.weight_kg, f.description, JSON.stringify(f.specs), f.images],
+    `INSERT INTO products (sku, name, unit, category, weight_kg, description, specs, images,
+                           group_id, variant_label, variant_sort, is_ecer)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+    [
+      f.sku,
+      f.name,
+      f.unit,
+      f.category,
+      f.weight_kg,
+      f.description,
+      JSON.stringify(f.specs),
+      f.images,
+      f.group_id,
+      f.variant_label,
+      f.variant_sort,
+      f.is_ecer,
+    ],
   );
   return res.rows[0]!.id;
 }
@@ -181,7 +200,10 @@ export async function updateCatalogProduct(
   await tx.query(
     `UPDATE products SET name = COALESCE($2, name), unit = COALESCE($3, unit), category = COALESCE($4, category),
             weight_kg = COALESCE($5, weight_kg), description = COALESCE($6, description),
-            specs = COALESCE($7::jsonb, specs), images = COALESCE($8::text[], images)
+            specs = COALESCE($7::jsonb, specs), images = COALESCE($8::text[], images),
+            group_id = CASE WHEN $9::boolean THEN $10::uuid ELSE group_id END,
+            variant_label = CASE WHEN $11::boolean THEN $12::text ELSE variant_label END,
+            variant_sort = COALESCE($13, variant_sort), is_ecer = COALESCE($14, is_ecer)
      WHERE id = $1`,
     [
       productId,
@@ -192,8 +214,60 @@ export async function updateCatalogProduct(
       f.description ?? null,
       f.specs ? JSON.stringify(f.specs) : null,
       f.images ?? null,
+      f.group_id !== undefined,
+      f.group_id ?? null,
+      f.variant_label !== undefined,
+      f.variant_label ?? null,
+      f.variant_sort ?? null,
+      f.is_ecer ?? null,
     ],
   );
+}
+
+const GROUP_SELECT = `
+  SELECT g.id, g.name, min(p.category) AS category, count(p.id)::int AS product_count
+  FROM product_groups g LEFT JOIN products p ON p.group_id = g.id`;
+
+export async function listProductGroups(db: Db): Promise<ProductGroup[]> {
+  const res = await db.query<ProductGroup>(`${GROUP_SELECT} GROUP BY g.id ORDER BY g.name`);
+  return res.rows;
+}
+
+export async function getProductGroup(db: Db, groupId: string): Promise<ProductGroup | null> {
+  const res = await db.query<ProductGroup>(`${GROUP_SELECT} WHERE g.id = $1 GROUP BY g.id`, [groupId]);
+  return res.rows[0] ?? null;
+}
+
+// Taken before membership changes, so two writers cannot give one group two categories.
+export async function lockProductGroup(tx: Tx, groupId: string): Promise<boolean> {
+  const res = await tx.query("SELECT 1 FROM product_groups WHERE id = $1 FOR UPDATE", [groupId]);
+  return res.rowCount === 1;
+}
+
+export async function groupHasOtherCategory(
+  tx: Tx,
+  groupId: string,
+  category: string,
+  exceptProductId: string | null,
+): Promise<boolean> {
+  const res = await tx.query(
+    "SELECT 1 FROM products WHERE group_id = $1 AND category <> $2 AND ($3::uuid IS NULL OR id <> $3) LIMIT 1",
+    [groupId, category, exceptProductId],
+  );
+  return res.rowCount !== 0;
+}
+
+export async function insertProductGroup(tx: Tx, name: string): Promise<string> {
+  const res = await tx.query<{ id: string }>("INSERT INTO product_groups (name) VALUES ($1) RETURNING id", [name]);
+  return res.rows[0]!.id;
+}
+
+export async function renameProductGroup(tx: Tx, groupId: string, name: string): Promise<void> {
+  await tx.query("UPDATE product_groups SET name = $2 WHERE id = $1", [groupId, name]);
+}
+
+export async function deleteProductGroup(tx: Tx, groupId: string): Promise<void> {
+  await tx.query("DELETE FROM product_groups WHERE id = $1", [groupId]);
 }
 
 // A new product goes to the end of the branch's list. False when the branch already has it.

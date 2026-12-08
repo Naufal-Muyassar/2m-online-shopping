@@ -10,6 +10,8 @@ import type {
   BranchAdminAccount,
   CatalogImageUploadResponse,
   CatalogProduct,
+  ProductGroup,
+  ProductGroupsResponse,
   CatalogResponse,
   ProductSpec,
   NewBranchAdmin,
@@ -130,6 +132,85 @@ async function assertUploaded(keys: readonly string[], existing: readonly string
   if (found.some((ok) => !ok)) throw new AppError(422, "IMAGE_NOT_UPLOADED", "An image has not finished uploading");
 }
 
+// The unique violations a catalogue write can hit.
+function uniqueError(err: unknown): unknown {
+  const { code, constraint } = err as { code?: string; constraint?: string };
+  if (code !== "23505") return err;
+  if (constraint === "products_group_label_uq") {
+    return new AppError(409, "VARIANT_LABEL_TAKEN", "Another product in this group already has this label");
+  }
+  if (constraint === "product_groups_name_key") return new AppError(409, "GROUP_NAME_TAKEN", "This group already exists");
+  return new AppError(409, "SKU_EXISTS", "This SKU already exists");
+}
+
+const groupNotFound = () => new AppError(404, "GROUP_NOT_FOUND", "Product group not found");
+
+// A group and its label go together, and the members of a group share one category.
+async function assertVariant(
+  tx: Tx,
+  v: { group_id: string | null; variant_label: string | null; category: string },
+  productId: string | null,
+): Promise<void> {
+  if ((v.group_id === null) !== (v.variant_label === null)) {
+    throw new AppError(422, "VARIANT_LABEL_REQUIRED", "A grouped product needs a variant label, and only then");
+  }
+  if (v.group_id === null) return;
+  if (!(await repo.lockProductGroup(tx, v.group_id))) throw groupNotFound();
+  if (await repo.groupHasOtherCategory(tx, v.group_id, v.category, productId)) {
+    throw new AppError(409, "VARIANT_CATEGORY_MISMATCH", "The group's products are in another category");
+  }
+}
+
+export async function listProductGroups(): Promise<ProductGroupsResponse> {
+  return { groups: await repo.listProductGroups(pool) };
+}
+
+const auditGroup = (tx: Tx, actor: Actor, action: string, id: string, before?: ProductGroup, after?: ProductGroup) =>
+  audit(tx, {
+    actorId: actor.id,
+    actorRole: actor.role,
+    branchId: null,
+    action,
+    entityType: "product_group",
+    entityId: id,
+    before,
+    after,
+  });
+
+export async function createProductGroup(actor: Actor, name: string): Promise<ProductGroup> {
+  return withTransaction(async (tx) => {
+    const id = await repo.insertProductGroup(tx, name).catch((err: unknown) => {
+      throw uniqueError(err);
+    });
+    const after = (await repo.getProductGroup(tx, id))!;
+    await auditGroup(tx, actor, "PRODUCT_GROUP_CREATED", id, undefined, after);
+    return after;
+  });
+}
+
+export async function renameProductGroup(actor: Actor, groupId: string, name: string): Promise<ProductGroup> {
+  return withTransaction(async (tx) => {
+    if (!(await repo.lockProductGroup(tx, groupId))) throw groupNotFound();
+    const before = (await repo.getProductGroup(tx, groupId))!;
+    await repo.renameProductGroup(tx, groupId, name).catch((err: unknown) => {
+      throw uniqueError(err);
+    });
+    const after = (await repo.getProductGroup(tx, groupId))!;
+    await auditGroup(tx, actor, "PRODUCT_GROUP_UPDATED", groupId, before, after);
+    return after;
+  });
+}
+
+export async function deleteProductGroup(actor: Actor, groupId: string): Promise<void> {
+  await withTransaction(async (tx) => {
+    if (!(await repo.lockProductGroup(tx, groupId))) throw groupNotFound();
+    const before = (await repo.getProductGroup(tx, groupId))!;
+    if (before.product_count > 0) throw new AppError(409, "GROUP_NOT_EMPTY", "Move its products out first");
+    await repo.deleteProductGroup(tx, groupId);
+    await auditGroup(tx, actor, "PRODUCT_GROUP_DELETED", groupId, before);
+  });
+}
+
 export async function createCatalogProduct(
   actor: Actor,
   body: {
@@ -141,17 +222,18 @@ export async function createCatalogProduct(
     description: string;
     specs: ProductSpec[];
     images: string[];
+    group_id: string | null;
+    variant_label: string | null;
+    variant_sort: number;
+    is_ecer: boolean;
   },
 ): Promise<CatalogProduct> {
   await assertUploaded(body.images);
   return withTransaction(async (tx) => {
-    let id: string;
-    try {
-      id = await repo.insertCatalogProduct(tx, body);
-    } catch (err) {
-      if ((err as { code?: string }).code === "23505") throw new AppError(409, "SKU_EXISTS", "This SKU already exists");
-      throw err;
-    }
+    await assertVariant(tx, body, null);
+    const id = await repo.insertCatalogProduct(tx, body).catch((err: unknown) => {
+      throw uniqueError(err);
+    });
     const after = (await repo.getCatalogProduct(tx, id))!;
     await audit(tx, {
       actorId: actor.id,
@@ -172,7 +254,22 @@ export async function updateCatalogProduct(actor: Actor, productId: string, body
     const before = await repo.getCatalogProduct(tx, productId);
     if (!before) throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found in the catalogue");
     if (body.images) await assertUploaded(body.images, before.images.map((i) => i.key));
-    await repo.updateCatalogProduct(tx, productId, body);
+    // Leaving a group drops the label with it.
+    const patch = body.group_id === null ? { ...body, variant_label: null } : body;
+    if (patch.group_id !== undefined || patch.variant_label !== undefined || patch.category !== undefined) {
+      await assertVariant(
+        tx,
+        {
+          group_id: patch.group_id === undefined ? before.group_id : patch.group_id,
+          variant_label: patch.variant_label === undefined ? before.variant_label : patch.variant_label,
+          category: patch.category ?? before.category,
+        },
+        productId,
+      );
+    }
+    await repo.updateCatalogProduct(tx, productId, patch).catch((err: unknown) => {
+      throw uniqueError(err);
+    });
     const after = (await repo.getCatalogProduct(tx, productId))!;
     await audit(tx, {
       actorId: actor.id,
