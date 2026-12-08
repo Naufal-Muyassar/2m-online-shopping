@@ -46,6 +46,8 @@ NAMES = {
     "C": "Embedding + Logistic Regression",
 }
 DEPLOYABLE = ("A", "B")
+# `pnpm --filter api eval:routing` appends its section from this line on; retraining keeps it.
+ROUTING_MARKER = "<!-- routing-eval -->"
 
 
 def build(key: str) -> Pipeline:
@@ -196,6 +198,15 @@ def report(results: dict, chosen: str, splits: dict, data_sha: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def write_report(path: Path, text: str) -> None:
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    _, marker, routing = old.partition(ROUTING_MARKER)
+    if marker:
+        text += f"\n{marker}{routing}"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -219,8 +230,7 @@ def main(argv: list[str] | None = None) -> int:
     meta = save(results, chosen, data_sha, args.out)
     print(f"saved {meta['model_version']} to {args.out}")
     if args.report:
-        args.report.parent.mkdir(parents=True, exist_ok=True)
-        args.report.write_text(report(results, chosen, splits, data_sha), encoding="utf-8", newline="\n")
+        write_report(args.report, report(results, chosen, splits, data_sha))
         print(f"report: {args.report}")
     return 0
 

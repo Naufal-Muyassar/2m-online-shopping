@@ -126,7 +126,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** diverifikasi di browser pane pada stack lokal (desktop + preset mobile) dengan screenshot.
 
 ### Langkah 10 — Evaluasi routing per intent
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Laporan di bagian "Evaluasi routing" `intent_report.md` (`pnpm --filter api eval:routing`): akurasi golden set 0,861; presisi template kanal app 30/32. Golden set ditulis Claude, belum ditinjau tim; ambang dan `t_oos` tidak diubah.
 - **Model:** Sonnet 5.5, Low. **Butuh:** 4, 6, 7, 8. **Cabang:** `feat/gas-10-routing-eval`.
 - **Kerjakan:** golden set routing (≥10 pesan per intent, ditulis tangan, bukan dari dataset latih) di `services/ml-api/eval/golden_set/routing.jsonl`, tes Node yang memastikan setiap pesan sampai ke penangan yang benar (intent dipalsukan sesuai label), dan laporan akurasi intent nyata pada set itu di `services/ml-api/eval/intent_report.md`. Catat keterbatasan: data sintetis.
 - **Selesai bila:** laporan ada dan angkanya berasal dari run yang benar-benar dijalankan.
