@@ -160,7 +160,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** dokumen ada dengan daftar pertanyaan terbuka untuk FS (Alga) dan pemilik toko. Ingatkan pengguna bahwa langkah 14 menunggu kesepakatan itu.
 
 ### Langkah 14 — Implementasi varian & ecer + jawaban chatbot
-- [x] Selesai (2026-12-08). Migrasi `1761000000024_product_variants`, tombol "Ukuran" di halaman produk, kelola grup di katalog super_admin, penangan `tanya_produk` menjawab ukuran dan ecer. Golden set routing 78 pesan: akurasi 0,872. Model intent memberi confidence di bawah 0,3 untuk sebagian pertanyaan ecer ("gula bisa beli setengah kilo?", "telur bisa dibeli eceran?"), jadi masih jatuh ke chat; ambang tidak diubah.
+- [x] Selesai (2026-12-08). Migrasi `1761000000024_product_variants`, tombol "Ukuran" di halaman produk, kelola grup di katalog super_admin, penangan `tanya_produk` menjawab ukuran dan ecer. Golden set routing 78 pesan: akurasi 0,872. Pertanyaan ukuran/ecer yang diberi confidence di bawah 0,3 oleh model kini lolos dari 0,25 (`ds-ae-router.md` bagian gerbang khusus).
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 13 (disepakati), 6. **Cabang:** `feat/gas-14-variants`.
 - **Kerjakan:** sesuai `docs/design/product-variants.md`: migrasi + seed, kontrak, katalog customer-web (pilih varian berupa tombol), admin kelola varian, lalu perluas penangan `tanya_produk` agar menyebut varian dan status ecer. Sertakan blok SQL Supabase.
 - **Selesai bila:** tes hijau dan diverifikasi di browser.

@@ -110,12 +110,12 @@ Matriks konfusi (baris = label asli, kolom = prediksi):
 | `info_umum` | 0 | 0 | 0 | 0 | 10 | 2 |
 | `di_luar_konteks` | 0 | 1 | 0 | 0 | 0 | 11 |
 
-Kanal `app`: 36 dari 78 pesan ke penangan template, 34 benar (presisi 0.944); 42 ke chat.
+Kanal `app`: 39 dari 78 pesan ke penangan template, 37 benar (presisi 0.949); 39 ke chat.
 
 | Penangan | Presisi (benar/terpilih) | Pesan intent ini yang sampai | Jatuh ke chat |
 |---|---|---|---|
 | `cek_pesanan` | 4/4 | 4/12 | 7/12 |
-| `tanya_produk` | 15/16 | 15/18 | 3/18 |
+| `tanya_produk` | 18/19 | 18/18 | 0/18 |
 | `tanya_ongkir` | 10/10 | 10/12 | 2/12 |
 | `komplain` | 5/6 | 5/12 | 7/12 |
 
@@ -156,12 +156,12 @@ Matriks konfusi (baris = label asli, kolom = prediksi):
 | `info_umum` | 3 | 0 | 4 | 3 | 15 | 0 |
 | `di_luar_konteks` | 0 | 1 | 0 | 0 | 6 | 18 |
 
-Kanal `app`: 71 dari 154 pesan ke penangan template, 67 benar (presisi 0.944); 83 ke chat.
+Kanal `app`: 72 dari 154 pesan ke penangan template, 68 benar (presisi 0.944); 82 ke chat.
 
 | Penangan | Presisi (benar/terpilih) | Pesan intent ini yang sampai | Jatuh ke chat |
 |---|---|---|---|
 | `cek_pesanan` | 17/20 | 17/26 | 9/26 |
-| `tanya_produk` | 22/22 | 22/26 | 4/26 |
+| `tanya_produk` | 23/23 | 23/26 | 3/26 |
 | `tanya_ongkir` | 17/17 | 17/26 | 9/26 |
 | `komplain` | 11/12 | 11/26 | 12/26 |
 

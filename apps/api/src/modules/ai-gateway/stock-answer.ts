@@ -21,7 +21,7 @@ const QUESTION_WORDS = new Set(
     "nggak enggak gak ga gk tidak ya yah kah dong sih kok kan kak min admin bang mas mbak halo " +
     "toko cabang katalog aplikasi kemasan ukuran merk merek per gram kilo sekilo kiloan " +
     "kalau kalo lewat kirim dikirim kapan masuk tinggal produk seperti kayak " +
-    "ukurannya varian variannya ecer eceran diecer ketengan literan butir biji setengah seperempat"
+    "ukurannya varian variannya ecer eceran diecer ketengan literan butir biji setengah seperempat dibeli membeli belinya dijualnya satuan berapaan"
   ).split(" "),
 );
 
@@ -54,6 +54,12 @@ export function readQuestion(masked: string): Question {
   const saysEcer = ECER_WORDS.test(lower) || /\bper\s+(?:butir|biji)\b/.test(lower);
   const fraction = /½|¼|¾|\b\d\/\d\b|\bsetengah\b|\bseperempat\b/.test(lower);
   return { text: rest, size, asksSizes: ASKS_SIZES.test(lower), saysEcer, asksEcer: saysEcer || fraction };
+}
+
+/** Asks which sizes there are, or for "ecer" or a fraction of a pack. */
+export function asksVariant(masked: string): boolean {
+  const { asksSizes, asksEcer } = readQuestion(masked);
+  return asksSizes || asksEcer;
 }
 
 const SAID: Record<StockStatus, string> = { available: "tersedia", low: "sisa sedikit", out: "habis" };

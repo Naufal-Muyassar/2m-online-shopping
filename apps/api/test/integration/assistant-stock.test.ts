@@ -189,6 +189,7 @@ describe("variant answers", () => {
       "Gula Pasir belum dijual ukuran ¼ kg di cabang ini. Yang ada: ½ kg ecer (tersedia), 1 kg (tersedia).",
     ],
     ["telur bisa ecer?", "Telur Ayam bisa dibeli ecer: 10 butir (tersedia). Kemasan utuh: 1 tray (tersedia)."],
+    ["telur bisa dibeli eceran?", "Telur Ayam bisa dibeli ecer: 10 butir (tersedia). Kemasan utuh: 1 tray (tersedia)."],
     [
       "gula pasir kiloan atau cuma kemasan 1 kg",
       "Gula Pasir bisa dibeli ecer: ½ kg (tersedia). Kemasan utuh: 1 kg (tersedia).",

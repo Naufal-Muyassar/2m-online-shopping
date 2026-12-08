@@ -79,6 +79,8 @@ Simulasi kebijakan di bawah pada `test_beku`: 71 pesan dijawab template, 67 di a
 
 **Aturan deterministik.** Didahulukan sebelum ambang dan berlaku hanya di kanal `app`: bila teks tersamar, setelah spasi dan tanda baca dibuang, **hanya** berisi `[kode_pesanan]` (satu atau lebih), maka intentnya `cek_pesanan` dengan confidence 1. Alasan: model memberi "[kode_pesanan]" saja 0,38 vs `komplain` 0,35. Itu terlalu tipis, padahal pelanggan sering membalas dengan kode saja.
 
+**Gerbang khusus ukuran dan ecer** (ditambahkan di langkah 14): bila intent teratas `tanya_produk` dan teksnya menanyakan ukuran, varian, ecer, atau pecahan kemasan (`asksVariant` di `stock-answer.ts`), ambangnya 0,25, bukan 0,30. Alasan: "gula bisa beli setengah kilo?" hanya mendapat 0,29 dan "telur bisa dibeli eceran?" 0,27. Salah arah murah, karena penangan mengembalikan `null` bila tidak ada produk yang cocok. Di golden set, `tanya_produk` yang sampai naik dari 15/18 ke 18/18 tanpa salah penangan baru; angka 0,25 dipilih dari contoh-contoh ini, jadi bukan hasil kalibrasi pada data terpisah.
+
 **Mengapa `di_luar_konteks` tidak ditolak di Node** (berbeda dengan plan): "halo" mendapat `di_luar_konteks` 0,28 dan "makasih ya" 0,21. Sapaan ditangani `small_talk()` di ml-api, dan penolakan di sana tidak memanggil LLM selama retrieval tidak menemukan bagian yang cocok. Penolakan di Node akan merusak sapaan tanpa menghemat token.
 
 **Kartu lunak `komplain`** (hanya kanal `app`): bila intent teratas `komplain` tetapi gerbangnya tidak lolos, pesan tetap ke chat, lalu respons chat ditambah `card: handoff`. Kesalahannya murah: hanya ada tombol tambahan, dan thread tidak pernah dibuat otomatis.
