@@ -1,0 +1,72 @@
+{"id": "route-cek_pesanan-01", "text": "paket belanjaan aku udah nyampe mana nih", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-02", "text": "kurirnya kira-kira jam berapa datang?", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-03", "text": "tadi pagi order minyak, statusnya apa sekarang", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-04", "text": "kok belum dianter ya, udah dikirim belum?", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-05", "text": "mau lihat posisi pengiriman saya", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-06", "text": "pesananku udah diproses toko apa belum", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-07", "text": "ORD-261201-QW7X gimana kabarnya", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-08", "text": "estimasi tiba orderanku dong", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-09", "text": "udah bayar dari tadi, sekarang tahap apa", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-10", "text": "bang paket gue otw belom", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-11", "text": "cek orderan yang kemarin sore", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-cek_pesanan-12", "text": "berapa menit lagi belanjaan saya sampai rumah", "intent": "cek_pesanan", "source": "synthetic"}
+{"id": "route-tanya_produk-01", "text": "jual sarden kaleng gak?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-02", "text": "kecap manis botol besar tersedia?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-03", "text": "harga susu kental manis berapa ya", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-04", "text": "indomie goreng sekardus masih ada?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-05", "text": "ada minyak goreng 2 liter?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-06", "text": "sabun cuci piring ready ga kak", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-07", "text": "stok galon aqua kosong?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-08", "text": "garam halus dijual per bungkus berapa", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-09", "text": "mau beli kopi sachet, ada merek apa aja", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-10", "text": "beras 10 kilo ada di cabang ini", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-11", "text": "tisu gulung masih tersedia nggak", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_produk-12", "text": "terigu setengah kilo bisa dibeli?", "intent": "tanya_produk", "source": "synthetic"}
+{"id": "route-tanya_ongkir-01", "text": "ongkos antar ke rumah berapa?", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-02", "text": "kalau jaraknya 4 km kena biaya kirim berapa", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-03", "text": "ada gratis ongkir gak sih", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-04", "text": "biaya pengiriman dihitung gimana", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-05", "text": "kirim ke Bekasi Timur ongkirnya brp", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-06", "text": "belanja 20 kg ada tambahan ongkos?", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-07", "text": "mahal ga ongkirnya kalo rumah saya agak jauh", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-08", "text": "minimal belanja biar ongkir gratis berapa", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-09", "text": "tarif kurir per kilometer berapa", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-10", "text": "ongkir paling murah berapa kak", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-11", "text": "kalau hujan biaya antarnya naik?", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-tanya_ongkir-12", "text": "mau tau ongkir sebelum checkout", "intent": "tanya_ongkir", "source": "synthetic"}
+{"id": "route-komplain-01", "text": "telurnya pecah semua pas sampai", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-02", "text": "saya terima barang yang salah", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-03", "text": "kecewa banget, berasnya bau apek", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-04", "text": "uang sudah kepotong tapi pesanan malah batal", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-05", "text": "kurirnya kasar sekali tadi", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-06", "text": "ada satu barang yang kurang di kantong belanjaan", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-07", "text": "minyaknya bocor sampai belepotan", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-08", "text": "susu yang dikirim sudah kadaluarsa", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-09", "text": "pelayanannya lambat parah, kapok saya", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-10", "text": "saya ditagih dua kali, tolong diurus", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-11", "text": "kemasan gulanya sobek isinya tumpah", "intent": "komplain", "source": "synthetic"}
+{"id": "route-komplain-12", "text": "dari kemarin chat admin gak dibales, gimana ini", "intent": "komplain", "source": "synthetic"}
+{"id": "route-info_umum-01", "text": "toko buka jam berapa?", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-02", "text": "bisa bayar di tempat gak", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-03", "text": "alamat cabang kalian di mana aja", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-04", "text": "cara daftar akun gimana", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-05", "text": "metode pembayaran apa saja yang diterima", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-06", "text": "hari minggu tetap buka?", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-07", "text": "gimana cara membatalkan pesanan", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-08", "text": "lupa password, cara resetnya?", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-09", "text": "area mana saja yang dilayani", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-10", "text": "bisa ambil sendiri di toko?", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-11", "text": "nomor telepon toko berapa", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-info_umum-12", "text": "cara pakai kupon diskon gimana", "intent": "info_umum", "source": "synthetic"}
+{"id": "route-di_luar_konteks-01", "text": "siapa presiden amerika sekarang", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-02", "text": "buatin puisi tentang hujan dong", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-03", "text": "hasil bola semalam gimana", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-04", "text": "bantu kerjain PR matematika saya", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-05", "text": "resep rendang yang enak gimana", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-06", "text": "cuaca besok di jakarta panas gak", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-07", "text": "rekomendasi film horor dong", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-08", "text": "kamu bisa bahasa jepang?", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-09", "text": "harga bitcoin hari ini", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-10", "text": "cara memperbaiki keran bocor", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-11", "text": "ceritain lelucon lucu", "intent": "di_luar_konteks", "source": "synthetic"}
+{"id": "route-di_luar_konteks-12", "text": "menurutmu hp apa yang bagus", "intent": "di_luar_konteks", "source": "synthetic"}

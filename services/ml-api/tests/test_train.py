@@ -50,3 +50,11 @@ def test_quality_floor(results):
     # The chosen model scored about 0.80 when this was written; a large drop means
     # preprocessing or data broke. A score near 1.0 on synthetic data suggests a leak.
     assert 0.70 <= results[train.choose(results)]["test"]["macro_f1"] <= 0.97
+
+
+def test_report_rewrite_keeps_routing_section(tmp_path):
+    path = tmp_path / "report.md"
+    train.write_report(path, "old\n")
+    path.write_text(f"old\n\n{train.ROUTING_MARKER}\nrouting numbers\n", encoding="utf-8")
+    train.write_report(path, "new\n")
+    assert path.read_text(encoding="utf-8") == f"new\n\n{train.ROUTING_MARKER}\nrouting numbers\n"

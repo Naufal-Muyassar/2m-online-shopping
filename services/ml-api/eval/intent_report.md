@@ -78,3 +78,106 @@ Matriks konfusi (baris = label asli, kolom = prediksi):
 | `komplain` | 6 | 0 | 2 | 16 | 1 | 1 |
 | `tanya_ongkir` | 1 | 0 | 2 | 3 | 17 | 3 |
 | `tanya_produk` | 0 | 0 | 1 | 1 | 2 | 22 |
+
+<!-- routing-eval -->
+## Evaluasi routing
+
+Dibuat oleh `pnpm --filter api eval:routing` pada 2026-12-08; jangan diubah dengan tangan. Model `intent-v1-a-45ada3d9`, teks disamarkan seperti di runtime, ambang dari `ai-gateway/router.ts`.
+
+**Keterbatasan: semua data di bawah sintetis.** `test_beku` berasal dari dataset DS buatan, dan golden set routing (`golden_set/routing.jsonl`) ditulis oleh Claude, di luar dataset latih, tanpa melihat prediksi model, dan belum ditinjau tim. Tidak ada pesan pelanggan asli, jadi angka ini bukan perkiraan akurasi di produksi.
+
+### Golden set routing (72 pesan)
+
+Akurasi **0.861** (62/72), macro-F1 **0.858**.
+
+| Kelas | Presisi | Recall | F1 | Jumlah |
+|---|---|---|---|---|
+| `cek_pesanan` | 0.889 | 0.667 | 0.762 | 12 |
+| `tanya_produk` | 0.857 | 1.000 | 0.923 | 12 |
+| `tanya_ongkir` | 0.923 | 1.000 | 0.960 | 12 |
+| `komplain` | 0.750 | 0.750 | 0.750 | 12 |
+| `info_umum` | 1.000 | 0.833 | 0.909 | 12 |
+| `di_luar_konteks` | 0.786 | 0.917 | 0.846 | 12 |
+
+Matriks konfusi (baris = label asli, kolom = prediksi):
+
+| | `cek_pesanan` | `tanya_produk` | `tanya_ongkir` | `komplain` | `info_umum` | `di_luar_konteks` |
+|---|---|---|---|---|---|---|
+| `cek_pesanan` | 8 | 0 | 1 | 3 | 0 | 0 |
+| `tanya_produk` | 0 | 12 | 0 | 0 | 0 | 0 |
+| `tanya_ongkir` | 0 | 0 | 12 | 0 | 0 | 0 |
+| `komplain` | 1 | 1 | 0 | 9 | 0 | 1 |
+| `info_umum` | 0 | 0 | 0 | 0 | 10 | 2 |
+| `di_luar_konteks` | 0 | 1 | 0 | 0 | 0 | 11 |
+
+Kanal `app`: 32 dari 72 pesan ke penangan template, 30 benar (presisi 0.938); 40 ke chat.
+
+| Penangan | Presisi (benar/terpilih) | Pesan intent ini yang sampai | Jatuh ke chat |
+|---|---|---|---|
+| `cek_pesanan` | 4/4 | 4/12 | 7/12 |
+| `tanya_produk` | 11/12 | 11/12 | 1/12 |
+| `tanya_ongkir` | 10/10 | 10/12 | 2/12 |
+| `komplain` | 5/6 | 5/12 | 7/12 |
+
+Salah penangan: `cek_pesanan` → `komplain` (1), `di_luar_konteks` → `tanya_produk` (1).
+
+Kanal `telegram`: 10 dari 72 pesan ke penangan template, 9 benar (presisi 0.900); 62 ke chat.
+
+| Penangan | Presisi (benar/terpilih) | Pesan intent ini yang sampai | Jatuh ke chat |
+|---|---|---|---|
+| `cek_pesanan` | 4/4 | 4/12 | 7/12 |
+| `tanya_produk` | 0/0 | 0/12 | 12/12 |
+| `tanya_ongkir` | 0/0 | 0/12 | 12/12 |
+| `komplain` | 5/6 | 5/12 | 7/12 |
+
+Salah penangan: `cek_pesanan` → `komplain` (1).
+
+### `test_beku` (154 pesan)
+
+Akurasi **0.799** (123/154), macro-F1 **0.800**.
+
+| Kelas | Presisi | Recall | F1 | Jumlah |
+|---|---|---|---|---|
+| `cek_pesanan` | 0.786 | 0.846 | 0.815 | 26 |
+| `tanya_produk` | 0.923 | 0.923 | 0.923 | 26 |
+| `tanya_ongkir` | 0.815 | 0.846 | 0.830 | 26 |
+| `komplain` | 0.815 | 0.846 | 0.830 | 26 |
+| `info_umum` | 0.536 | 0.600 | 0.566 | 25 |
+| `di_luar_konteks` | 1.000 | 0.720 | 0.837 | 25 |
+
+Matriks konfusi (baris = label asli, kolom = prediksi):
+
+| | `cek_pesanan` | `tanya_produk` | `tanya_ongkir` | `komplain` | `info_umum` | `di_luar_konteks` |
+|---|---|---|---|---|---|---|
+| `cek_pesanan` | 22 | 1 | 0 | 2 | 1 | 0 |
+| `tanya_produk` | 0 | 24 | 0 | 0 | 2 | 0 |
+| `tanya_ongkir` | 0 | 0 | 22 | 0 | 4 | 0 |
+| `komplain` | 3 | 0 | 1 | 22 | 0 | 0 |
+| `info_umum` | 3 | 0 | 4 | 3 | 15 | 0 |
+| `di_luar_konteks` | 0 | 1 | 0 | 0 | 6 | 18 |
+
+Kanal `app`: 71 dari 154 pesan ke penangan template, 67 benar (presisi 0.944); 83 ke chat.
+
+| Penangan | Presisi (benar/terpilih) | Pesan intent ini yang sampai | Jatuh ke chat |
+|---|---|---|---|
+| `cek_pesanan` | 17/20 | 17/26 | 9/26 |
+| `tanya_produk` | 22/22 | 22/26 | 4/26 |
+| `tanya_ongkir` | 17/17 | 17/26 | 9/26 |
+| `komplain` | 11/12 | 11/26 | 12/26 |
+
+Salah penangan: `komplain` → `cek_pesanan` (3), `info_umum` → `komplain` (1).
+
+Kanal `telegram`: 32 dari 154 pesan ke penangan template, 28 benar (presisi 0.875); 122 ke chat.
+
+| Penangan | Presisi (benar/terpilih) | Pesan intent ini yang sampai | Jatuh ke chat |
+|---|---|---|---|
+| `cek_pesanan` | 17/20 | 17/26 | 9/26 |
+| `tanya_produk` | 0/0 | 0/26 | 26/26 |
+| `tanya_ongkir` | 0/0 | 0/26 | 26/26 |
+| `komplain` | 11/12 | 11/26 | 12/26 |
+
+Salah penangan: `komplain` → `cek_pesanan` (3), `info_umum` → `komplain` (1).
+
+### Catatan
+
+Confidence `di_luar_konteks` tertinggi: Golden set routing 0.49, `test_beku` 0.50. Bandingkan dengan `DEFAULT_T_OOS` di `app/services/rag.py`: bila ambang itu lebih tinggi, penolakan berbasis intent di `/v1/chat` tidak pernah terpakai.
