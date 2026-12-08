@@ -48,32 +48,128 @@ export async function branchIsActive(db: Db, branchId: string): Promise<boolean>
 
 const escapeLike = (s: string): string => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
+const MAX_SEARCH_WORDS = 8;
+// Shorter words have too few trigrams to tell a typo from another word, so they must appear as typed.
+const FUZZY_MIN_LENGTH = 4;
+// word_similarity() of most one-letter typos is 0.5 or more ("telor"/"telur"). At 0.4 "sapu" would find "sampo",
+// so the few common spellings that score lower ("bras") are synonyms instead.
+const FUZZY_THRESHOLD = 0.45;
+
+// "Beras 5KG" -> ["beras", "5", "kg"]. Product names are split the same way in SQL.
+const searchWords = (text: string): string[] =>
+  (text.toLowerCase().replace(/(\d)(?=[a-z])/g, "$1 ").match(/[a-z0-9]+/g) ?? []).slice(0, MAX_SEARCH_WORDS);
+
+// The words as typed, plus a second reading with synonyms applied (two-word terms first) when any matches.
+async function searchVariants(db: Db, text: string): Promise<string[][]> {
+  const words = searchWords(text);
+  if (words.length === 0) return [];
+  const terms = words.flatMap((w, i) => (i + 1 < words.length ? [w, `${w} ${words[i + 1]}`] : [w]));
+  const res = await db.query<{ term: string; canonical: string }>(
+    "SELECT term, canonical FROM search_synonyms WHERE term = ANY($1)",
+    [terms],
+  );
+  if (res.rows.length === 0) return [words];
+  const synonyms = new Map(res.rows.map((r) => [r.term, r.canonical] as const));
+  const replaced: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const pair = i + 1 < words.length ? synonyms.get(`${words[i]} ${words[i + 1]}`) : undefined;
+    if (pair) {
+      replaced.push(...searchWords(pair));
+      i++;
+    } else {
+      replaced.push(...searchWords(synonyms.get(words[i]!) ?? words[i]!));
+    }
+  }
+  return [words, replaced];
+}
+
+interface ProductFilter {
+  category?: string;
+  limit: number;
+  offset?: number;
+}
+
+// With no text, the branch's own display order; with text, the best match first. Typo matches are returned only
+// when nothing matches as typed, so "gula" does not also list "Tisu Gulung".
+async function queryProducts(db: Db, branchId: string, text: string, opts: ProductFilter): Promise<ProductRow[]> {
+  const params: unknown[] = [branchId];
+  const param = (value: unknown): string => `$${params.push(value)}`;
+  let where = "bp.branch_id = $1 AND bp.is_active";
+  let typed = "true";
+  let wholeWord = "false";
+  let score = "0";
+  if (opts.category) where += ` AND p.category = ${param(opts.category)}`;
+  if (text) {
+    const like = param(`%${escapeLike(text)}%`);
+    const asTyped = [`p.name ILIKE ${like}`, `p.sku ILIKE ${like}`];
+    const withTypos = [...asTyped];
+    const fullText: string[] = [];
+    const similarity: string[] = [];
+    for (const words of await searchVariants(db, text)) {
+      const conditions = words.map((word) => {
+        const w = `${param(word)}::text`;
+        // A number must stand alone: "5" is not a match for "500 g".
+        const exact = /^\d+$/.test(word) ? `n.name ~ ('\\m' || ${w} || '\\M')` : `strpos(n.name, ${w}) > 0`;
+        const fuzzy =
+          /^\d+$/.test(word) || word.length < FUZZY_MIN_LENGTH
+            ? exact
+            : `(${exact} OR word_similarity(${w}, n.name) >= ${FUZZY_THRESHOLD})`;
+        return { exact, fuzzy };
+      });
+      asTyped.push(`(${conditions.map((c) => c.exact).join(" AND ")})`);
+      withTypos.push(`(${conditions.map((c) => c.fuzzy).join(" AND ")})`);
+      const phrase = `${param(words.join(" "))}::text`;
+      fullText.push(`to_tsvector('simple', n.name) @@ plainto_tsquery('simple', ${phrase})`);
+      similarity.push(`word_similarity(${phrase}, n.name)`);
+    }
+    where += ` AND (${withTypos.join(" OR ")})`;
+    typed = `(${asTyped.join(" OR ")})`;
+    if (fullText.length > 0) {
+      wholeWord = `(${fullText.join(" OR ")})`;
+      score = `GREATEST(${similarity.join(", ")})`;
+    }
+  }
+  const res = await db.query<ProductRow>(
+    `SELECT id, sku, name, unit, category, weight_kg, price, sellable_qty, image_url
+     FROM (
+       SELECT p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, bp.price,
+              GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, ${coverUrlSql("p")} AS image_url, bp.display_order,
+              ${typed} AS typed, bool_or(${typed}) OVER () AS any_typed, ${wholeWord} AS whole_word, ${score} AS score
+       FROM branch_products bp JOIN products p ON p.id = bp.product_id${SELLABLE_JOINS}
+       CROSS JOIN LATERAL (SELECT regexp_replace(lower(p.name), '([0-9])([a-z])', '\\1 \\2', 'g') AS name) n
+       WHERE ${where}
+     ) found
+     WHERE typed OR NOT any_typed
+     ORDER BY whole_word DESC, score DESC, display_order, name, id
+     LIMIT ${param(opts.limit)} OFFSET ${param(opts.offset ?? 0)}`,
+    params,
+  );
+  return res.rows;
+}
+
+// The branch's products matching what a customer typed, tolerant of typos and synonyms; no LLM involved.
+// Shared by the catalog and the assistant. Blank text matches nothing.
+export async function searchProducts(
+  db: Db,
+  branchId: string,
+  text: string,
+  limit: number,
+  opts: { category?: string; offset?: number } = {},
+): Promise<ProductRow[]> {
+  const query = text.trim();
+  return query ? queryProducts(db, branchId, query, { ...opts, limit }) : [];
+}
+
 export async function listProducts(
   db: Db,
   branchId: string,
   opts: { category?: string; q?: string; page: number },
 ): Promise<{ rows: ProductRow[]; hasMore: boolean }> {
-  const params: unknown[] = [branchId];
-  let where = "bp.branch_id = $1 AND bp.is_active";
-  if (opts.category) {
-    params.push(opts.category);
-    where += ` AND p.category = $${params.length}`;
-  }
-  if (opts.q) {
-    params.push(`%${escapeLike(opts.q)}%`);
-    where += ` AND (p.name ILIKE $${params.length} OR p.sku ILIKE $${params.length})`;
-  }
-  params.push(PAGE_SIZE + 1, (opts.page - 1) * PAGE_SIZE);
-  const res = await db.query<ProductRow>(
-    `SELECT p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, bp.price,
-            GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, ${coverUrlSql("p")} AS image_url
-     FROM branch_products bp JOIN products p ON p.id = bp.product_id${SELLABLE_JOINS}
-     WHERE ${where}
-     ORDER BY bp.display_order, p.name
-     LIMIT $${params.length - 1} OFFSET $${params.length}`,
-    params,
-  );
-  return { rows: res.rows.slice(0, PAGE_SIZE), hasMore: res.rows.length > PAGE_SIZE };
+  const filter = { category: opts.category, limit: PAGE_SIZE + 1, offset: (opts.page - 1) * PAGE_SIZE };
+  const rows = opts.q
+    ? await searchProducts(db, branchId, opts.q, filter.limit, filter)
+    : await queryProducts(db, branchId, "", filter);
+  return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
 }
 
 // One product as the branch's customers see it; null when the branch does not sell it or hides it.
