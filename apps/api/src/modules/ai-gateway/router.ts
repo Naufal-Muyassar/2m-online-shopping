@@ -6,6 +6,7 @@ import { logger } from "../../shared/logger";
 import { mlIntent, type MlIntentResponse } from "./client";
 import { ORDER_CODE } from "./mask";
 import { orderStatus } from "./order-status";
+import { stockAnswer } from "./stock-answer";
 
 // The thresholds below were measured on this model. Another model may spread its confidence very differently, so
 // until they are calibrated again every question goes to chat.
@@ -36,7 +37,7 @@ export type Handler = (req: RouteRequest) => Promise<TemplateReply | null>;
 // Filled in by later steps of docs/plans/ds-ae-integration.md; an empty one sends its intent to chat.
 export const handlers: Record<HandlerName, Handler> = {
   cek_pesanan: orderStatus,
-  tanya_produk: async () => null,
+  tanya_produk: stockAnswer,
   tanya_ongkir: async () => null,
   komplain: async () => null,
 };

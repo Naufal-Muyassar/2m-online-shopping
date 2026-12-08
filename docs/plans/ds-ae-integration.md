@@ -102,7 +102,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** pencarian di katalog memakai fungsi ini, tes mencakup salah ketik dan sinonim, WP-51 dicentang di plan.
 
 ### Langkah 6 — Info stok lewat chatbot
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Penangan di `ai-gateway/stock-answer.ts`. Pada data seed lokal, sebagian besar pertanyaan produk dataset masih jatuh ke chat (produk atau merek tidak ada di katalog, atau menyebut dua produk); ukur lagi di langkah 10.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 3, 5. **Cabang:** `feat/gas-06-stock-answer`.
 - **Kerjakan:** penangan `tanya_produk`: ambil nama produk dari pesan, panggil `searchProducts` di cabang pelanggan, lalu stok jual dari `catalog/stock.ts` (rumus yang sama dengan katalog: snapshot − reservasi − buffer). Jawaban template: tersedia / sisa sedikit / habis. Angka stok tepat tidak perlu disebut kecuali kebijakan katalog sudah menampilkannya. Jika tidak ada produk yang cocok, jatuh ke RAG. `card: stock` berisi daftar ≤3 produk.
 - **Selesai bila:** tes untuk cocok, tidak cocok, habis, dan cabang tanpa stok hijau.
