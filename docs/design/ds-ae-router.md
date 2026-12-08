@@ -220,6 +220,11 @@ Langkah 10 menambah evaluasi offline: skrip yang menjalankan `test_beku` lewat k
 3. Kolom pemilik pesanan adalah `orders.customer_id`, bukan `user_id`.
 4. Untuk beberapa pesanan aktif, semuanya ditampilkan dalam satu kartu, bukan daftar untuk dipilih (bagian 4).
 5. Ada kartu lunak `handoff` untuk `komplain` di bawah ambang, dan kuota template punya batas sendiri (`ASSISTANT_DAILY_TEMPLATE_LIMIT`). Keduanya tidak disebut di plan.
+6. Ditambahkan saat langkah 4 (penangan pesanan):
+   - `FAILED` menyarankan "menu Chat", bukan "tombol di bawah", karena tombolnya baru ada di langkah 9.
+   - Perkiraan yang terlewat tidak dikirim di kartu (`eta: null`), dan frasa "kurir masih dalam perjalanan" hanya untuk `ON_DELIVERY`.
+   - `DELIVERED` menyebut tanggal bila diterima bukan hari ini.
+   - Pesanan `CREATED` tidak ditampilkan, juga bila kodenya disebut.
 
 ## 12. Temuan sampingan (tidak dikerjakan di sini)
 

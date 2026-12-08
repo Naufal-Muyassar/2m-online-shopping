@@ -248,7 +248,8 @@ describe("intent router", () => {
     intentReply = intent("cek_pesanan", 0.8);
   };
 
-  it("asks for the intent with the masked text, then chats while handlers are empty", async () => {
+  it("asks for the intent with the masked text, then chats when the handler is empty", async () => {
+    handlers.cek_pesanan = async () => null;
     intentReply = intent("cek_pesanan", 0.8);
     const res = await ask("pesanan ORD-261126-AB12 mana?");
     expect(intentCalls).toEqual([{ key: "test-internal-key", body: { text: "pesanan [kode_pesanan] mana?" } }]);
