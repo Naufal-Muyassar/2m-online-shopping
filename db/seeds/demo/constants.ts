@@ -65,8 +65,10 @@ export const PRODUCTS: ReadonlyArray<readonly [string, string, string, string, n
   ["MYK-1L", "Minyak Goreng 1 L", "pouch", "minyak", 0.9, 20000],
   ["MIE-GRG", "Mie Instan Goreng", "bungkus", "mie", 0.085, 3500],
   ["MIE-KUAH", "Mie Instan Kuah", "bungkus", "mie", 0.075, 3200],
+  ["TLR-10", "Telur Ayam 10 butir", "pak", "telur", 0.65, 19000],
   ["TLR-1KG", "Telur Ayam 1 kg", "kg", "telur", 1, 29000],
   ["TLR-TRAY", "Telur Ayam 1 Tray", "tray", "telur", 2, 56000],
+  ["GLP-500", "Gula Pasir ½ kg", "pak", "bumbu", 0.51, 9000],
   ["GLP-1KG", "Gula Pasir 1 kg", "kg", "bumbu", 1, 17000],
   ["GRM-250", "Garam Dapur 250 g", "pak", "bumbu", 0.25, 4000],
   ["TPG-1KG", "Tepung Terigu 1 kg", "kg", "tepung", 1, 13000],
@@ -82,12 +84,22 @@ export const PRODUCTS: ReadonlyArray<readonly [string, string, string, string, n
   ["DTJ-800", "Deterjen Bubuk 800 g", "pak", "rumah tangga", 0.82, 19000],
   ["SMP-170", "Sampo Sachet isi 12", "renteng", "rumah tangga", 0.12, 9000],
   ["TSU-4", "Tisu Gulung isi 4", "pak", "rumah tangga", 0.4, 16000],
+  ["BWM-250", "Bawang Merah 250 g", "pak", "sayur", 0.26, 11500],
   ["BWM-500", "Bawang Merah 500 g", "pak", "sayur", 0.5, 22000],
   ["BWP-500", "Bawang Putih 500 g", "pak", "sayur", 0.5, 20000],
   ["CBE-250", "Cabai Rawit 250 g", "pak", "sayur", 0.25, 18000],
   ["KNT-1KG", "Kentang 1 kg", "kg", "sayur", 1, 19000],
   ["BSK-100", "Biskuit Kelapa 100 g", "pak", "snack", 0.1, 6000],
   ["KRP-200", "Kerupuk Udang 200 g", "pak", "snack", 0.2, 10000],
+];
+
+// Size variants, smallest first: [sku, label, ecer (packed by the shop)]. Team-made data, not 2M's own list.
+export const PRODUCT_GROUPS: ReadonlyArray<{ name: string; variants: ReadonlyArray<readonly [string, string, boolean]> }> = [
+  { name: "Minyak Goreng", variants: [["MYK-1L", "1 L", false], ["MYK-2L", "2 L", false]] },
+  { name: "Beras", variants: [["BRS-5KG", "Premium 5 kg", false], ["BRS-10KG", "Medium 10 kg", false]] },
+  { name: "Telur Ayam", variants: [["TLR-10", "10 butir", true], ["TLR-1KG", "1 kg", false], ["TLR-TRAY", "1 tray", false]] },
+  { name: "Gula Pasir", variants: [["GLP-500", "½ kg", true], ["GLP-1KG", "1 kg", false]] },
+  { name: "Bawang Merah", variants: [["BWM-250", "250 g", true], ["BWM-500", "500 g", false]] },
 ];
 
 // customer = index into USERS.customers

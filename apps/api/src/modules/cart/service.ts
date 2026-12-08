@@ -103,7 +103,7 @@ export async function addItem(userId: string, branchId: string, productId: strin
     const next = lines.filter((l) => l.product_id !== productId);
     next.push({
       product_id: productId, sku: "", name: product.name, unit: "", price: 0,
-      weight_kg: product.weight_kg, qty: (existing?.qty ?? 0) + qty,
+      weight_kg: product.weight_kg, qty: (existing?.qty ?? 0) + qty, is_ecer: false,
     });
     validateLines(limits, next);
     await repo.setQty(tx, cartId, branchId, productId, (existing?.qty ?? 0) + qty);

@@ -52,9 +52,14 @@ export function useProduct(branchId: string, productId: string) {
     queryKey: ["product", branchId, productId],
     queryFn: async () => (await api.get<ProductDetail>(`/branches/${branchId}/products/${productId}`)).data,
     placeholderData: () => {
+      // A sibling variant already loaded knows the whole group, so the size buttons stay while this one loads.
+      const variants =
+        qc
+          .getQueriesData<ProductDetail>({ queryKey: ["product", branchId] })
+          .find(([, d]) => d?.variants.some((v) => v.id === productId))?.[1]?.variants ?? [];
       for (const [, page] of qc.getQueriesData<ProductsResponse>({ queryKey: ["products", branchId] })) {
         const row = page?.products.find((p) => p.id === productId);
-        if (row) return { ...row, description: "", specs: [], image_urls: row.image_url ? [row.image_url] : [] };
+        if (row) return { ...row, description: "", specs: [], image_urls: row.image_url ? [row.image_url] : [], variants };
       }
       return undefined;
     },

@@ -1,6 +1,6 @@
 import { destinationPoint } from "../../../packages/shared/src/geo";
 import { geohash } from "../../../apps/api/src/shared/geo";
-import { BRANCH, DEMO_ORDERS, DELIVERY_FEE, DEMO_STOCK_OVERRIDES, PRODUCTS, USERS } from "./constants";
+import { BRANCH, DEMO_ORDERS, DELIVERY_FEE, DEMO_STOCK_OVERRIDES, PRODUCTS, PRODUCT_GROUPS, USERS } from "./constants";
 
 // Every demo product starts with this many units in the stock_snapshots stand-in.
 const DEMO_STOCK_QTY = 200;
@@ -107,6 +107,17 @@ export async function seedBase(db: Db, passwordHash: string): Promise<void> {
       productId,
       DEMO_STOCK_OVERRIDES[sku] ?? DEMO_STOCK_QTY,
     ]);
+  }
+
+  for (const group of PRODUCT_GROUPS) {
+    const groupId = (await db.query(`INSERT INTO product_groups (name) VALUES ($1) RETURNING id`, [group.name])).rows[0]
+      .id as string;
+    for (const [sort, [sku, label, isEcer]] of group.variants.entries()) {
+      await db.query(
+        `UPDATE products SET group_id = $2, variant_label = $3, variant_sort = $4, is_ecer = $5 WHERE sku = $1`,
+        [sku, groupId, label, sort, isEcer],
+      );
+    }
   }
 }
 

@@ -81,6 +81,7 @@ class CartSync {
                 price: product.price,
                 weight_kg: product.weight_kg,
                 qty: 0,
+                is_ecer: product.is_ecer,
                 line_total: 0,
                 sellable_qty: product.sellable_qty,
               },

@@ -67,3 +67,19 @@ describe("extractOrderCodes", () => {
     expect(extractOrderCodes([1, 2, 3, 4].map((n) => `ORD-241205-AAA${n}`).join(" "))).toHaveLength(3);
   });
 });
+
+describe("size and ecer wording", () => {
+  it.each(["gula bisa beli setengah kilo?", "telur bisa dibeli eceran?", "minyak ada ukuran apa saja?"])(
+    "lets %s through from 0.25",
+    (text) => {
+      expect(decide(scored("tanya_produk", 0.25), "app", text).handler).toBe("tanya_produk");
+      expect(decide(scored("tanya_produk", 0.24), "app", text).handler).toBeNull();
+    },
+  );
+
+  it("changes nothing for other wording, intents or channels", () => {
+    expect(decide(scored("tanya_produk", 0.29), "app", "ada gula 1 kg?").handler).toBeNull();
+    expect(decide(scored("tanya_ongkir", 0.29), "app", "ongkir setengah kilo?").handler).toBeNull();
+    expect(decide(scored("tanya_produk", 0.29), "telegram", "telur bisa ecer?").handler).toBeNull();
+  });
+});

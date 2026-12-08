@@ -75,6 +75,12 @@ function ProductCard({ product: p, href, index, qty, cap, onAdd, onSetQty, onCla
           <p className="t-label mt-1">
             per {p.unit} · {p.weight_kg} kg
           </p>
+          {(p.is_ecer || p.variant_count > 1) && (
+            <p className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              {p.is_ecer && <span className="pill pill-info">Ecer</span>}
+              {p.variant_count > 1 && <span className="t-label">{p.variant_count} ukuran</span>}
+            </p>
+          )}
           <p className="mt-auto pt-2 text-[1.0625rem] font-extrabold tabular-nums tracking-tight">{formatIDR(p.price)}</p>
         </div>
       </Link>

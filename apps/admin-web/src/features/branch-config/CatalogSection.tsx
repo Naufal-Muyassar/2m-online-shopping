@@ -20,8 +20,9 @@ import {
   type PhotoItem,
   type SpecDraft,
 } from "./ProductContentFields";
+import { ProductGroupsDialog, VariantFields, variantFrom, variantPayload } from "./ProductVariants";
 
-const CATALOG_KEY = "admin-catalog";
+export const CATALOG_KEY = "admin-catalog";
 const SKU = /^[A-Z0-9][A-Z0-9-]{1,39}$/;
 const parseWeight = (s: string) => (s.trim() === "" ? NaN : Number(s.replace(",", ".")));
 
@@ -39,6 +40,7 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
   const [photos, setPhotos] = useState<PhotoItem[]>(() => photosFrom(product));
   const [description, setDescription] = useState(product?.description ?? "");
   const [specs, setSpecs] = useState<SpecDraft[]>(() => specsFrom(product));
+  const [variant, setVariant] = useState(() => variantFrom(product));
 
   const skuValue = sku.trim().toUpperCase();
   const weightKg = parseWeight(weight);
@@ -50,9 +52,11 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
     !category.trim() ||
     !(weightKg > 0) ||
     specsIncomplete(specs) ||
+    (variant.groupId !== "" && !variant.label.trim()) ||
     photos.some((p) => p.state === "error");
   const imageKeys = photosPayload(photos);
   const specRows = specsPayload(specs);
+  const variantFields = variantPayload(variant);
 
   const changes: UpdateCatalogProduct = {};
   if (product) {
@@ -63,6 +67,10 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
     if (description.trim() !== product.description) changes.description = description.trim();
     if (JSON.stringify(specRows) !== JSON.stringify(product.specs)) changes.specs = specRows;
     if (JSON.stringify(imageKeys) !== JSON.stringify(product.images.map((i) => i.key))) changes.images = imageKeys;
+    if (variantFields.group_id !== product.group_id) changes.group_id = variantFields.group_id;
+    if (variantFields.variant_label !== product.variant_label) changes.variant_label = variantFields.variant_label;
+    if (variantFields.variant_sort !== product.variant_sort) changes.variant_sort = variantFields.variant_sort;
+    if (variantFields.is_ecer !== product.is_ecer) changes.is_ecer = variantFields.is_ecer;
   }
   const dirty = !product || Object.keys(changes).length > 0;
   const canSave = dirty && !invalid && !uploading;
@@ -79,6 +87,7 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
         description: description.trim(),
         specs: specRows,
         images: imageKeys,
+        ...variantFields,
       };
       return (await api.post<CatalogProduct>("/admin/catalog", body)).data;
     },
@@ -165,6 +174,7 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
             <option key={c} value={c} />
           ))}
         </datalist>
+        <VariantFields value={variant} onChange={setVariant} disabled={busy} />
         <section className="flex flex-col gap-5 border-t border-border pt-4" aria-labelledby="product-page-heading">
           <div>
             <h3 id="product-page-heading" className="font-bold">
@@ -205,7 +215,7 @@ export function CatalogSection() {
   const q = useDeferredValue(search.trim());
   const [filterBranch, setFilterBranch] = useState("");
   const [availability, setAvailability] = useState<Availability>("sold");
-  const [open, setOpen] = useState<{ dialog: "edit"; id: string } | { dialog: "new" } | null>(null);
+  const [open, setOpen] = useState<{ dialog: "edit"; id: string } | { dialog: "new" } | { dialog: "groups" } | null>(null);
 
   const catalog = useInfiniteQuery({
     queryKey: [CATALOG_KEY, q, filterBranch, availability],
@@ -269,9 +279,14 @@ export function CatalogSection() {
             />
           )}
         </div>
-        <button className="btn btn-primary self-start lg:ml-auto lg:self-auto" onClick={() => setOpen({ dialog: "new" })}>
-          SKU baru
-        </button>
+        <div className="flex gap-2 self-start lg:ml-auto lg:self-auto">
+          <button className="btn btn-secondary" onClick={() => setOpen({ dialog: "groups" })}>
+            Kelola grup
+          </button>
+          <button className="btn btn-primary" onClick={() => setOpen({ dialog: "new" })}>
+            SKU baru
+          </button>
+        </div>
       </div>
 
       {catalog.isLoading && (
@@ -321,6 +336,8 @@ export function CatalogSection() {
                         <span className="block font-bold">{p.name}</span>
                         <span className="t-label mt-0.5 block tabular-nums">
                           {p.sku} · {p.unit}
+                          {p.variant_label && ` · varian ${p.variant_label}`}
+                          {p.is_ecer && " · ecer"}
                           {p.images.length === 0 && " · belum ada foto"}
                         </span>
                       </span>
@@ -360,6 +377,7 @@ export function CatalogSection() {
         </button>
       )}
       {open?.dialog === "new" && <CatalogDialog categories={categories} onClose={() => setOpen(null)} />}
+      {open?.dialog === "groups" && <ProductGroupsDialog onClose={() => setOpen(null)} />}
       {editing && <CatalogDialog product={editing} categories={categories} onClose={() => setOpen(null)} />}
     </div>
   );

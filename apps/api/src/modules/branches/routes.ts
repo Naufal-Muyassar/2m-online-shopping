@@ -69,7 +69,18 @@ branchesRoutes.get(
     if (!(await catalog.branchIsActive(pool, branchId))) throw new AppError(404, "BRANCH_NOT_FOUND", "Branch not found");
     const row = await catalog.getProduct(pool, branchId, req.params.productId as string);
     if (!row) throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found in this branch");
-    const body: ProductDetail = { ...row, stock_status: stockStatusOf(row.sellable_qty) };
+    const variants = await catalog.listVariants(pool, branchId, row.group_id ? [row.group_id] : []);
+    const body: ProductDetail = {
+      ...row,
+      stock_status: stockStatusOf(row.sellable_qty),
+      variants: variants.map((v) => ({
+        id: v.id,
+        variant_label: v.variant_label,
+        price: v.price,
+        stock_status: stockStatusOf(v.sellable_qty),
+        is_ecer: v.is_ecer,
+      })),
+    };
     res.json(body);
   }),
 );

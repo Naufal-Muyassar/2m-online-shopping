@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
-import { formatIDR, type ProductDetail } from "@2m/shared";
+import { formatIDR, type ProductDetail, type ProductVariant } from "@2m/shared";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
 import { capMessage, qtyCap, useCartSync } from "../../lib/cart";
@@ -67,6 +67,39 @@ function BackLink({ branchId }: { branchId: string }) {
   );
 }
 
+// Each size is its own product page, so the link can be shared and "add to cart" takes the size on screen.
+function VariantPicker({ branchId, current, variants }: { branchId: string; current: string; variants: ProductVariant[] }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  return (
+    <div className="flex flex-col gap-2" role="group" aria-label="Ukuran">
+      <p className="field-label">Ukuran</p>
+      <div className="flex flex-wrap gap-2">
+        {variants.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            className="btn btn-secondary btn-sm"
+            aria-pressed={v.id === current}
+            onClick={() => {
+              if (v.id === current) return;
+              // Replace, so "back" still leaves the product instead of walking through the sizes.
+              navigate(`/b/${branchId}/p/${v.id}`, {
+                replace: true,
+                state: { ...(location.state as object | null), variantSwitch: true },
+              });
+            }}
+          >
+            {v.variant_label}
+            {v.is_ecer && " · Ecer"}
+            {v.stock_status === "out" && " · Habis"}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PageSkeleton() {
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10" role="status" aria-busy="true" aria-label="Memuat">
@@ -95,9 +128,11 @@ export function ProductPage() {
   const productIds = useMemo(() => [productId], [productId]);
   const live = useLiveStock(branchId, productIds);
 
+  const switched = (location.state as { variantSwitch?: boolean } | null)?.variantSwitch === true;
   // Block body: newer browsers return a Promise from scrollTo, which React would take for a cleanup.
   useEffect(() => {
-    window.scrollTo({ top: 0 });
+    // Picking another size keeps the reader where the buttons are.
+    if (!switched) window.scrollTo({ top: 0 });
   }, [productId]);
 
   const p = product.data;
@@ -162,7 +197,7 @@ export function ProductPage() {
       <BackLink branchId={branchId} />
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
         <div className="min-w-0 md:sticky md:top-24 md:self-start">
-          <ProductGallery images={p.image_urls} name={p.name} category={p.category} />
+          <ProductGallery key={p.id} images={p.image_urls} name={p.name} category={p.category} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
@@ -177,9 +212,13 @@ export function ProductPage() {
             <p className="t-label">
               per {p.unit} · {weightText(p.weight_kg)}
             </p>
+            {p.is_ecer && <span className="pill pill-info self-start">Ecer · dibungkus toko</span>}
             <p className="t-figure mt-1">{formatIDR(p.price)}</p>
             <StockLine p={p} live={live} />
           </section>
+
+          {/* A group with one size on sale here reads like any other product. */}
+          {p.variants.length > 1 && <VariantPicker branchId={branchId} current={p.id} variants={p.variants} />}
 
           <div className="flex flex-col gap-2 border-y border-border py-4">
             {qty > 0 ? (

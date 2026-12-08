@@ -54,8 +54,18 @@ export const assistantCardSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("stock"),
     branch_id: uuid,
+    // The variant group the answer is about; null when it is about none or several
+    group_name: z.string().nullable(),
     items: z
-      .array(z.object({ product_id: uuid, name: z.string(), status: z.enum(["available", "low", "out"]) }))
+      .array(
+        z.object({
+          product_id: uuid,
+          name: z.string(),
+          status: z.enum(["available", "low", "out"]),
+          variant_label: z.string().nullable(),
+          is_ecer: z.boolean(),
+        }),
+      )
       .min(1)
       .max(3),
   }),

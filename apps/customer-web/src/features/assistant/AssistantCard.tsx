@@ -77,7 +77,11 @@ function StockCard({ card }: { card: Extract<Card, { type: "stock" }> }) {
         <li key={p.product_id} className="list-row flex-wrap">
           <div className="flex min-w-0 flex-1 basis-44 flex-col items-start gap-1">
             <p className="font-semibold">{p.name}</p>
-            <span className={`pill pill-dot ${STOCK[p.status].pill}`}>{STOCK[p.status].label}</span>
+            <span className="flex flex-wrap gap-1.5">
+              <span className={`pill pill-dot ${STOCK[p.status].pill}`}>{STOCK[p.status].label}</span>
+              {p.variant_label && <span className="pill">{p.variant_label}</span>}
+              {p.is_ecer && <span className="pill pill-info">Ecer</span>}
+            </span>
           </div>
           <Link to={`/b/${card.branch_id}/p/${p.product_id}`} className={ACTION} aria-label={`Lihat produk ${p.name}`}>
             Lihat produk

@@ -8,7 +8,7 @@ import { complaintHandoff, handoffCard } from "./complaint-handoff";
 import { ORDER_CODE } from "./mask";
 import { orderStatus } from "./order-status";
 import { shippingAnswer } from "./shipping-answer";
-import { stockAnswer } from "./stock-answer";
+import { asksVariant, stockAnswer } from "./stock-answer";
 
 // The thresholds below were measured on this model. Another model may spread its confidence very differently, so
 // until they are calibrated again every question goes to chat.
@@ -56,6 +56,10 @@ export const GATES: Record<HandlerName, Gate> = {
   komplain: { confidence: 0.3, margin: 0.1, channels: ["app", "telegram"] },
 };
 
+// The model spreads size and "ecer" questions thinly (0.27 to 0.29 for plain ones). When it already ranks them as
+// product questions, those words are evidence enough: the handler hands anything without a matching product to chat.
+const VARIANT_CONFIDENCE = 0.25;
+
 const isGated = (intent: AssistantIntent): intent is HandlerName => Object.hasOwn(GATES, intent);
 
 /** The order codes in a raw message, in the official `ORD-YYMMDD-XXXX` form. Call it before masking. */
@@ -91,7 +95,8 @@ export function decide(scored: MlIntentResponse, channel: Channel, masked: strin
     return { ...base, handler: null, belowThreshold: false };
   }
   const gate = GATES[intent];
-  const passed = confidence >= gate.confidence && margin >= (gate.margin ?? 0);
+  const needed = intent === "tanya_produk" && asksVariant(masked) ? VARIANT_CONFIDENCE : gate.confidence;
+  const passed = confidence >= needed && margin >= (gate.margin ?? 0);
   return { ...base, handler: passed ? intent : null, belowThreshold: !passed };
 }
 

@@ -187,7 +187,7 @@ Kartu `stock` yang ada diperluas secara aditif: setiap item mendapat `variant_la
 
 ## 9. Pertanyaan terbuka
 
-Langkah 14 menunggu jawaban **F1–F5 dan T1–T3**. T4 boleh dijawab belakangan.
+**Disepakati (dikonfirmasi Hafizh, 2026-12-08):** F1–F5 dan T1–T3 mengikuti usulan di dokumen ini. T4 belum dijawab dan tidak dikerjakan di langkah 14. Daftar produk ecer asli (T2) belum ada, jadi seed memakai angka tim.
 
 ### Untuk FS (Alga)
 

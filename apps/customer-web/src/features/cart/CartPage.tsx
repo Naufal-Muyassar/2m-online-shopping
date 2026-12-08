@@ -53,6 +53,7 @@ export function CartPage() {
                       <p className="t-label mt-1">
                         {formatIDR(i.price)} / {i.unit} · {i.weight_kg} kg
                       </p>
+                      {i.is_ecer && <span className="pill pill-info mt-1.5">Ecer</span>}
                     </div>
                     <button
                       aria-label={`Hapus ${i.name}`}

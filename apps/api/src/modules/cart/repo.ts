@@ -11,6 +11,7 @@ export interface CartLine {
   price: number;
   weight_kg: number;
   qty: number;
+  is_ecer: boolean;
 }
 
 export interface BranchLimits {
@@ -72,7 +73,7 @@ export async function lockOrCreateCart(tx: Tx, userId: string, branchId: string)
 // Only lines still sold by the branch; callers compare with countItems to detect delisted products.
 export async function getLines(db: Db, cartId: string, branchId: string): Promise<CartLine[]> {
   const res = await db.query<CartLine>(
-    `SELECT ci.product_id, p.sku, p.name, p.unit, bp.price, p.weight_kg::float8 AS weight_kg, ci.qty
+    `SELECT ci.product_id, p.sku, p.name, p.unit, bp.price, p.weight_kg::float8 AS weight_kg, ci.qty, p.is_ecer
      FROM cart_items ci
      JOIN products p ON p.id = ci.product_id
      JOIN branch_products bp ON bp.product_id = ci.product_id AND bp.branch_id = $2 AND bp.is_active
