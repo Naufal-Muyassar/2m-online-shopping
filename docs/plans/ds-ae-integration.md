@@ -153,7 +153,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** alur ujung ke ujung diverifikasi di stack lokal dengan screenshot, tes IDOR untuk ulasan, dan WP-52 dicentang.
 
 ### Langkah 13 — Desain varian ukuran & ecer
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Hasil: `docs/design/product-variants.md`. Varian = SKU penuh yang digrup (`product_groups`), ecer = SKU sendiri dengan `is_ecer` dan stok sendiri; keranjang, stok, dan pricing tidak berubah. Langkah 14 menunggu jawaban F1–F5 (Alga) dan T1–T3 (pemilik toko) di bagian 9.
 - **Model:** Opus 5.5, High. **Butuh:** –. **Cabang:** `docs/gas-13-variants-design`.
 - **Tujuan:** `docs/design/product-variants.md`, tanpa kode.
 - **Putuskan:** model data (`product_groups` + `products.group_id` + label varian, atau atribut di `products`), cara menandai bisa ecer (flag per SKU, atau SKU ecer tersendiri dengan `unit` dan berat sendiri, dan bagaimana stok ecer berhubungan dengan stok utuh), dampak ke katalog, keranjang, pricing (berat), dan stok, sumber data awal (`data-science/dashboard/data/master_sku.csv`? periksa isinya), serta jawaban chatbot ("minyak ada ukuran apa saja?", "gula bisa beli ½ kg?").
