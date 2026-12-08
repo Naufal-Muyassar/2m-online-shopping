@@ -3,7 +3,7 @@
 Satu-satunya pintu aplikasi ke ml-api. Route: `POST /api/v1/assistant/ask`, `GET /api/v1/assistant/history` (wajib login). Kanal Telegram memakai `askFromChat` dari modul `telegram`.
 
 - Data pribadi disamarkan (`mask.ts`) sebelum dikirim ke ml-api dan sebelum disimpan. Penyamarannya heuristik: nama dan alamat milik akun, email, kode pesanan, nomor 8 digit ke atas, pola alamat. Nama orang lain yang tidak berpola bisa lolos.
-- Router intent (`router.ts`, desain di `docs/design/ds-ae-router.md`): `/v1/intent` dulu (1,5 s, tanpa retry), lalu penangan template atau `/v1/chat`. Router gagal berarti jawaban lewat chat. Penangan template masih kosong sampai langkah 4–8.
+- Router intent (`router.ts`, desain di `docs/design/ds-ae-router.md`): `/v1/intent` dulu (1,5 s, tanpa retry), lalu penangan template atau `/v1/chat`. Router gagal berarti jawaban lewat chat. Penangan template: pesanan, stok, ongkir (`shipping-answer.ts`, memakai rumus yang sama dengan checkout); komplain masih jatuh ke chat sampai langkah 8.
 - Jawaban template dicatat dengan `model = 'template'`, tidak memotong kuota LLM, dan punya batas harian sendiri.
 - Batas harian (hari WIB) dihitung dari `llm_usage`; semua percobaan yang diteruskan dihitung, termasuk yang gagal.
 - Timeout tidak diulang. Galat jaringan dan 5xx diulang sekali.

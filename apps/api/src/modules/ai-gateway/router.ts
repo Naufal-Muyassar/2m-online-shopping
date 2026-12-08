@@ -6,6 +6,7 @@ import { logger } from "../../shared/logger";
 import { mlIntent, type MlIntentResponse } from "./client";
 import { ORDER_CODE } from "./mask";
 import { orderStatus } from "./order-status";
+import { shippingAnswer } from "./shipping-answer";
 import { stockAnswer } from "./stock-answer";
 
 // The thresholds below were measured on this model. Another model may spread its confidence very differently, so
@@ -38,7 +39,7 @@ export type Handler = (req: RouteRequest) => Promise<TemplateReply | null>;
 export const handlers: Record<HandlerName, Handler> = {
   cek_pesanan: orderStatus,
   tanya_produk: stockAnswer,
-  tanya_ongkir: async () => null,
+  tanya_ongkir: shippingAnswer,
   komplain: async () => null,
 };
 
