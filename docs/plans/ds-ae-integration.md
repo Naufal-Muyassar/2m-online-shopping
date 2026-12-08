@@ -132,7 +132,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** laporan ada dan angkanya berasal dari run yang benar-benar dijalankan.
 
 ### Langkah 11 — Model sentimen di ml-api (WP-52a)
-- [ ] Selesai
+- [x] Selesai (2026-12-08). `app/sentiment.py`, split beku `datasets/sentiment_v1.csv`; terpilih LinearSVC terkalibrasi (F1 makro test 0,821; image 105 MiB). Slang, negasi, dan sindiran sering salah (4/8 contoh), jadi di langkah 12 rating tetap sumber utama.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 1. **Cabang:** `feat/gas-11-sentiment-model`.
 - **Kerjakan:**
   1. Data: `data-science/sentiment/dataset_ulasan_clean_biner.csv` (positif 122 / negatif 121). Kelas `netral` hanya 7 baris, jadi model **biner**. Netral ditentukan dari rating di sisi aplikasi, bukan oleh model.

@@ -6,8 +6,9 @@ from fastapi import FastAPI
 from app.core.config import Settings, load_settings
 from app.core.errors import register_error_handlers
 from app.core.middleware import BodyLimitMiddleware, InternalKeyMiddleware
-from app.routers import chat, eta, health, intent
+from app.routers import chat, eta, health, intent, sentiment
 from app.eta import load_eta_model
+from app.sentiment import load_sentiment_model
 from app.services.chat import PROMPT_VERSION, ChatService
 from app.services.intent import IntentModel, load_intent_model
 from app.services.llm import create_embedder, create_llm
@@ -78,13 +79,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     app = FastAPI(
         title="2M ml-api (internal)",
-        version="0.3.0",
+        version="0.4.0",
         description="Internal ML service. Only the Node API calls it; /v1 requires `X-Internal-Key`.",
     )
     app.state.settings = settings
     app.state.intent_model = load_intent_model(settings.model_dir)
     app.state.chat = create_chat_service(settings, app.state.intent_model)
     app.state.eta_model = load_eta_model(settings.model_dir)
+    app.state.sentiment_model = load_sentiment_model(settings.model_dir)
     register_error_handlers(app)
     # The middleware added last runs first: the key is checked before the body is read.
     app.add_middleware(BodyLimitMiddleware, max_bytes=settings.max_body_bytes)
@@ -93,6 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(intent.router)
     app.include_router(chat.router)
     app.include_router(eta.router)
+    app.include_router(sentiment.router)
     return app
 
 
