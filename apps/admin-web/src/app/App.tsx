@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentType, type SVGProps } from "react";
-import { IconBoard, IconCash, IconChat, IconClipboard, IconRefund, IconSearch, IconSettings, IconStore, IconTruck, IconWallet } from "../components/Icons";
+import { IconBoard, IconCash, IconChat, IconClipboard, IconRefund, IconSearch, IconSettings, IconStar, IconStore, IconTruck, IconWallet } from "../components/Icons";
 import { Select } from "../components/Select";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useThumb } from "../components/Segmented";
@@ -14,8 +14,9 @@ import { BalanceTab } from "../features/couriers/BalanceTab";
 import { CouriersTab } from "../features/couriers/CouriersTab";
 import { LiveBoard } from "../features/live-board/LiveBoard";
 import { RefundsPage, useRefunds } from "../features/refunds/RefundsPage";
+import { ReviewsPage } from "../features/reviews/ReviewsPage";
 
-type TabId = "board" | "couriers" | "balance" | "refunds" | "messages" | "short-pick" | "cash" | "config";
+type TabId = "board" | "couriers" | "balance" | "refunds" | "reviews" | "messages" | "short-pick" | "cash" | "config";
 
 const TABS: { id: TabId; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; soon?: boolean }[] = [
   { id: "board", label: "Tracking", Icon: IconBoard },
@@ -23,6 +24,7 @@ const TABS: { id: TabId; label: string; Icon: ComponentType<SVGProps<SVGSVGEleme
   { id: "balance", label: "Saldo", Icon: IconWallet },
   { id: "refunds", label: "Refund", Icon: IconRefund },
   { id: "messages", label: "Pesan", Icon: IconChat },
+  { id: "reviews", label: "Ulasan", Icon: IconStar },
   { id: "short-pick", label: "Short Pick", Icon: IconClipboard, soon: true },
   { id: "cash", label: "Kas COD", Icon: IconCash, soon: true },
   { id: "config", label: "Config", Icon: IconSettings },
@@ -130,6 +132,7 @@ function Shell() {
             {tab === "couriers" && <CouriersTab onOpenChat={openCourierChat} />}
             {tab === "balance" && <BalanceTab />}
             {tab === "refunds" && <RefundsPage />}
+            {tab === "reviews" && <ReviewsPage />}
             {tab === "config" && <ConfigPage />}
             {tab === "messages" && (
               <MessagesPage

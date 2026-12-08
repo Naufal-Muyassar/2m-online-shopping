@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { customerReviewSchema } from "./reviews";
 import { ORDER_STATUSES } from "../constants";
 import { customerRefundSchema } from "./refunds";
 import { routePathSchema, routeSourceSchema } from "./routing";
@@ -264,6 +265,7 @@ export const customerOrderDetailSchema = z.object({
   refunds: z.array(customerRefundSchema),
   proof: z.object({ photo_url: z.string(), taken_at: z.string() }).nullable(),
   tracking_available: z.boolean(),
+  review: customerReviewSchema.nullable(),
 });
 export type CustomerOrderDetail = z.infer<typeof customerOrderDetailSchema>;
 

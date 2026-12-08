@@ -143,7 +143,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** pytest hijau, laporan dari run nyata, RAM tetap di bawah target.
 
 ### Langkah 12 — Fitur ulasan + ringkasan sentimen admin (WP-52b)
-- [ ] Selesai
+- [x] Selesai (2026-12-08). `modules/reviews`, tab admin "Ulasan", migrasi `1761000000023_order_reviews`. Positif/netral/negatif dihitung dari bintang; sentimen model hanya penanda di daftar ulasan negatif. Komentar yang belum dinilai diisi ulang tiap 5 menit.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 11. **Cabang:** `feat/gas-12-reviews`.
 - **Kerjakan:**
   1. Migrasi tabel `order_reviews` (satu per pesanan, hanya pesanan `DELIVERED` milik pelanggan, rating 1–5, komentar ≤500, `sentiment`, `sentiment_model_version`). Sertakan blok SQL Supabase.

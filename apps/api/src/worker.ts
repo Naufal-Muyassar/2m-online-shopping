@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { logger } from "./shared/logger";
 import { registerHandler, startOutboxLoop } from "./modules/events/service";
 import { startReconcileLoop } from "./modules/payments/service";
+import { startSentimentLoop } from "./modules/reviews/service";
 import {
   commitOrder,
   rebuildCounters,
@@ -13,6 +14,7 @@ import {
 
 const RECONCILE_INTERVAL_MS = 5 * 60_000;
 const SWEEP_INTERVAL_MS = 60_000;
+const SENTIMENT_INTERVAL_MS = 5 * 60_000;
 
 // Stock handlers must stay idempotent: the outbox can redeliver.
 registerHandler("STATUS_CHANGED", async (event) => {
@@ -41,8 +43,10 @@ export function startWorker(intervalMs = 1000): { stop: () => void } {
   const outbox = startOutboxLoop(intervalMs);
   const reconcile = startReconcileLoop(RECONCILE_INTERVAL_MS);
   const sweeper = startSweeperLoop(SWEEP_INTERVAL_MS);
+  const sentiment = startSentimentLoop(SENTIMENT_INTERVAL_MS);
   return {
     stop: () => {
+      sentiment.stop();
       outbox.stop();
       reconcile.stop();
       sweeper.stop();

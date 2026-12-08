@@ -78,7 +78,7 @@ Semua butir ❌ di Trello dan di repo. Kartu AI yang ada (Golden Set, LLM Cost C
 | AE-P1 | Cek dan tangani ketidakseimbangan kelas | ❌ | WP-42 |
 | AE-P2 | Peningkatan kinerja (augmentasi / tuning) + pengaruhnya | ❌ | WP-42 |
 | AE-P3 | Uji pada data uji tersisih, metrik sesuai, hasil di README | ❌ | WP-42 |
-| AE-P4 | Model tambahan (mis. sentimen) | ❌ | WP-52 (stretch) |
+| AE-P4 | Model tambahan (mis. sentimen) | ✅ | WP-52: model sentimen di ml-api (`eval/sentiment_report.md`, data sintetis), ulasan pelanggan dan ringkasan admin |
 | AE-G1 | RAG: generation + embedding + vector DB | ✅ | WP-14: `qwen2.5:14b` + `bge-m3` + FAISS lewat Ollama, aktif di pengembangan lokal (`services/ml-api/eval/retrieval_report.md`); deploy dengan Gemini belum dikalibrasi |
 | AE-G2 | Klasifikasi intent ≥4 kelas, dipakai untuk routing | 🟡 | WP-12 (model 6 kelas jadi), WP-14a (routing `di_luar_konteks` di `/v1/chat`) |
 | AE-G3 | Prompt terstruktur (template, few-shot) | ✅ | WP-14 (`prompts/faq-v1.md`, template + 3 contoh; golden set 23/25) |
@@ -244,7 +244,7 @@ Dibuat 2026-11-23 setelah D7 diputuskan. Detail tiap paket tetap di bloknya masi
 
 - [ ] **WP-50 Grocery List Parser** — Aturan dulu (pemisah baris/koma, regex jumlah+satuan), LLM hanya untuk baris sulit, keluaran JSON tervalidasi, LLM tidak boleh mengeluarkan ID SKU; butuh WP-51.
 - [x] **WP-51 Catalog Search** — Postgres FTS (`simple`) + `pg_trgm` + tabel `search_synonyms`; tanpa biaya LLM. Selesai 2026-12-08 (`/gas 5`): `searchProducts` di `modules/catalog/repo.ts`.
-- [ ] **WP-52 Ulasan + model sentimen (AE-P4)** — Tambah rating dan komentar pada order DELIVERED, latih klasifier positif/negatif, tampilkan di admin.
+- [x] **WP-52 Ulasan + model sentimen (AE-P4)** — Tambah rating dan komentar pada order DELIVERED, latih klasifier positif/negatif, tampilkan di admin. Selesai 2026-12-08 (`/gas 11` dan `/gas 12`).
 - [ ] **WP-53 SLM lokal (AE-G5)** — Provider `ollama` pada antarmuka LLM untuk pengembangan lokal; tidak dapat di-host di free tier sehingga hanya bernilai bila dapat diakses tim Web.
 - [ ] **WP-54 Adaptor WhatsApp** — Memakai nomor uji WhatsApp Cloud API; gunakan abstraksi kanal dari WP-40.
 

@@ -9,6 +9,7 @@ import { StatusPill } from "../../components/StatusPill";
 import { CourierChatButton } from "./CourierChatButton";
 import { TrackingCard } from "./TrackingCard";
 import { RefundSection } from "./RefundSection";
+import { ReviewSection } from "./ReviewSection";
 
 const LABEL = CUSTOMER_STATUS_LABELS;
 
@@ -131,6 +132,8 @@ export function OrderStatusPage() {
             </div>
           )}
 
+          {order.status === "DELIVERED" && <ReviewSection orderId={order.id} review={data.review} />}
+
           <RefundSection orderId={order.id} refunds={data.refunds} onImageError={onImageError} />
 
           {proof && (
@@ -225,13 +228,13 @@ export function OrderStatusPage() {
       </div>
 
       {/* Two equal keys on a phone, a right-aligned pair from sm. "Belanja lagi" is the primary
-          unless "Bayar sekarang" above already is. */}
+          unless "Bayar sekarang" or "Kirim ulasan" above already is. */}
       <nav aria-label="Lanjutan" className="grid grid-cols-2 gap-3 border-t border-border pt-4 sm:flex sm:justify-end">
         <Link to="/orders" className="btn btn-secondary">
           <IconReceipt />
           Pesanan saya
         </Link>
-        <Link to={shopAgainTo()} className={cn("btn", order.status === "PENDING_PAYMENT" ? "btn-secondary" : "btn-primary")}>
+        <Link to={shopAgainTo()} className={cn("btn", order.status === "PENDING_PAYMENT" || (order.status === "DELIVERED" && !data.review) ? "btn-secondary" : "btn-primary")}>
           <IconStore />
           Belanja lagi
         </Link>
