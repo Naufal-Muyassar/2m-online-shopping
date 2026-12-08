@@ -4,6 +4,7 @@ import type { AssistantCard, AssistantIntent } from "@2m/shared";
 import { env } from "../../config/env";
 import { logger } from "../../shared/logger";
 import { mlIntent, type MlIntentResponse } from "./client";
+import { complaintHandoff, handoffCard } from "./complaint-handoff";
 import { ORDER_CODE } from "./mask";
 import { orderStatus } from "./order-status";
 import { shippingAnswer } from "./shipping-answer";
@@ -35,12 +36,11 @@ export interface TemplateReply {
 // Null means "not mine after all" (no matching product, no branch): the question goes to chat.
 export type Handler = (req: RouteRequest) => Promise<TemplateReply | null>;
 
-// Filled in by later steps of docs/plans/ds-ae-integration.md; an empty one sends its intent to chat.
 export const handlers: Record<HandlerName, Handler> = {
   cek_pesanan: orderStatus,
   tanya_produk: stockAnswer,
   tanya_ongkir: shippingAnswer,
-  komplain: async () => null,
+  komplain: complaintHandoff,
 };
 
 interface Gate {
@@ -107,7 +107,8 @@ export interface RouteTrace {
 
 export type RouteResult = { trace: RouteTrace } & (
   | { reply: TemplateReply; intent: AssistantIntent }
-  | { reply: null }
+  // `card` goes along with the chat answer.
+  | { reply: null; card?: AssistantCard }
 );
 
 let warnedModel = false;
@@ -137,7 +138,13 @@ export async function route(req: RouteRequest): Promise<RouteResult> {
   const d = decide(scored, req.channel, req.message);
   const scores = { intent: d.intent, confidence: round(d.confidence), margin: round(d.margin), ...timing };
   if (!d.handler) {
-    return { reply: null, trace: { route: d.belowThreshold ? "chat:below_threshold" : "chat", ...scores } };
+    // A complaint too unsure to answer from a template still gets the admin button: a wrong one costs nothing.
+    const soft = d.intent === "komplain" && req.channel === "app";
+    return {
+      reply: null,
+      card: soft ? await handoffCard(req).catch(() => undefined) : undefined,
+      trace: { route: d.belowThreshold ? "chat:below_threshold" : "chat", ...scores },
+    };
   }
   try {
     const reply = await handlers[d.handler](req);

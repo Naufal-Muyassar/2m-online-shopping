@@ -1,14 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import jwt from "jsonwebtoken";
 import { assistantAskResponseSchema, type AssistantAskResponse, type AssistantHistoryResponse } from "@2m/shared";
 import { createApp } from "../../src/app";
 import { env } from "../../src/config/env";
-import { createFixture, type Fixture } from "../../src/modules/orders/test-fixtures";
+import { createFixture, insertOrder, type Fixture } from "../../src/modules/orders/test-fixtures";
 import { pool } from "../../src/shared/db";
 import { closeRedis } from "../../src/shared/redis";
 import { maskPii } from "../../src/modules/ai-gateway/mask";
+import { COMPLAINT_REPLY, COMPLAINT_REPLY_TELEGRAM, complaintHandoff } from "../../src/modules/ai-gateway/complaint-handoff";
 import { forgetMlContact } from "../../src/modules/ai-gateway/client";
 import { handlers, INTENT_MODEL_VERSION, type RouteRequest } from "../../src/modules/ai-gateway/router";
 
@@ -336,6 +338,61 @@ describe("intent router", () => {
     env.ASSISTANT_ROUTER_ENABLED = false;
     expect((await ask("pesanan saya mana?")).body.answer).toBe(answer.answer);
     expect(intentCalls).toHaveLength(0);
+  });
+});
+
+describe("complaints", () => {
+  const threads = async () =>
+    (await pool.query(`SELECT count(*)::int AS n FROM chat_threads WHERE customer_id = $1`, [fx.users.customer])).rows[0].n;
+  const orderOf = async (f: Fixture) => {
+    const id = await insertOrder(pool, f, "DELIVERED");
+    // The fixture's codes are not the official form, which is the only one read from a message.
+    const code = `ORD-261208-${randomUUID().slice(0, 4).toUpperCase()}`;
+    await pool.query(`UPDATE orders SET code = $2 WHERE id = $1`, [id, code]);
+    return { id, code };
+  };
+
+  it("apologises and offers the admin chat, without opening a thread", async () => {
+    intentReply = intent("komplain", 0.8);
+    const before = await threads();
+    const res = await ask("barang saya rusak", { branch_id: fx.branchId });
+    expect(res.body).toMatchObject({
+      answer: COMPLAINT_REPLY,
+      intent: "komplain",
+      card: { type: "handoff", branch_id: fx.branchId, order_id: null },
+    });
+    expect(calls).toHaveLength(0);
+    expect(await threads()).toBe(before);
+  });
+
+  it("names the customer's own order, and its branch, when the message has its code", async () => {
+    intentReply = intent("komplain", 0.8);
+    const mine = await orderOf(fx);
+    const res = await ask(`pesanan ${mine.code} rusak`);
+    expect(res.body.card).toEqual({ type: "handoff", branch_id: fx.branchId, order_id: mine.id });
+  });
+
+  it("treats another customer's code like one that does not exist", async () => {
+    intentReply = intent("komplain", 0.8);
+    const theirs = await orderOf(other);
+    for (const code of [theirs.code, "ORD-000000-ZZZZ"]) {
+      const res = await ask(`pesanan ${code} rusak`);
+      expect(res.body.card).toEqual({ type: "handoff", branch_id: null, order_id: null });
+    }
+  });
+
+  it("sends Telegram to the app, with no card", async () => {
+    const req: RouteRequest = { channel: "telegram", userId: null, branchId: null, message: "rusak", codes: [] };
+    expect(await complaintHandoff(req)).toEqual({ answer: COMPLAINT_REPLY_TELEGRAM });
+  });
+
+  it("adds the button to a chat answer when the complaint is too unsure", async () => {
+    intentReply = intent("komplain", 0.2);
+    const before = await threads();
+    const res = await ask("kok begini ya", { branch_id: fx.branchId });
+    expect(res.body.answer).toBe(answer.answer);
+    expect(res.body.card).toEqual({ type: "handoff", branch_id: fx.branchId, order_id: null });
+    expect(await threads()).toBe(before);
   });
 });
 
