@@ -99,7 +99,7 @@ async function respond(
     codes: q.codes,
   });
   try {
-    if (!routed.reply) return await run(start, limits, await q.past(), q.shape);
+    if (!routed.reply) return { ...(await run(start, limits, await q.past(), q.shape)), card: routed.card };
 
     // Templates are free, but without a cap one account could add queries and log rows without end.
     if ((await repo.templatesToday(start)) >= env.ASSISTANT_DAILY_TEMPLATE_LIMIT) {

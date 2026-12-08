@@ -114,7 +114,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** angka chatbot sama dengan angka checkout untuk alamat yang sama (ada tes), dan `ongkir.md` sesuai.
 
 ### Langkah 8 — Komplain diteruskan ke admin
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Penangan di `ai-gateway/complaint-handoff.ts`, termasuk kartu lunak di bawah ambang. Tombol memakai kartunya di langkah 9.
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 3. **Cabang:** `feat/gas-08-complaint-handoff`.
 - **Kerjakan:** penangan `komplain`: jawab dengan empati singkat lewat template, lalu tawarkan `card: handoff` yang membuka thread chat admin cabang (`chat/service.ts` `openThread`). Thread **tidak** dibuat otomatis; pelanggan yang menekan tombol. Bila pesan menyebut pesanan, sertakan `order_id` milik pelanggan.
 - **Selesai bila:** tes hijau dan tidak ada thread yang terbuat tanpa aksi pelanggan.

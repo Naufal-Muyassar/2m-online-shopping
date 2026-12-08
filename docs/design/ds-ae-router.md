@@ -231,6 +231,10 @@ Langkah 10 menambah evaluasi offline: skrip yang menjalankan `test_beku` lewat k
    - Sisa teks yang hanya berisi angka atau satuan ("5 kg") dianggap tidak menyebut produk.
    - Pertanyaan tentang beberapa produk sekaligus ("gula sama tepung") jatuh ke chat. Ini bahan evaluasi langkah 10.
 
+8. Ditambahkan saat langkah 8 (penangan komplain):
+   - Penangan ada di `ai-gateway/complaint-handoff.ts`. Di Telegram teksnya *"Maaf atas kendalanya."* + `COMPLAINT_NOTE`, karena tidak ada tombol di sana.
+   - `POST /chat/threads` mengabaikan `order_id` untuk pelanggan: thread admin satu per cabang. Bila langkah 9 ingin admin tahu pesanan mana, modul `chat` perlu diubah atau pelanggan yang menyebutnya.
+
 ## 12. Temuan sampingan (tidak dikerjakan di sini)
 
 - Ambang `t_oos = 0,6` di ml-api (`rag.py`, `DEFAULT_T_OOS`) tidak pernah tercapai oleh model ini: confidence `di_luar_konteks` tertinggi di `test_beku` hanya 0,50. Akibatnya, penolakan berbasis intent di `/v1/chat` praktis tidak aktif, dan gerbang retrieval yang bekerja sendirian. Perlu dikalibrasi ulang bersama langkah 10.

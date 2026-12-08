@@ -7,6 +7,7 @@ import { AppError } from "../../shared/errors";
 import { logger } from "../../shared/logger";
 import { getRedis } from "../../shared/redis";
 import type { MlChatResponse } from "../ai-gateway/client";
+import { COMPLAINT_NOTE } from "../ai-gateway/complaint-handoff";
 import { ORDER_IN_APP } from "../ai-gateway/order-status";
 import { askFromChat } from "../ai-gateway/service";
 import { sendMessage, sendTyping, telegramConfigured } from "./client";
@@ -26,8 +27,7 @@ export const WELCOME =
   "Halo, aku Asisten 2M. Tanyakan seputar belanja di 2M: ongkos kirim, jam buka, cara bayar, atau refund. " +
   "Jawaban diambil dari FAQ toko.\n\n" +
   "Asisten di Telegram tidak bisa melihat pesanan atau akunmu. Untuk itu, buka aplikasi 2M.";
-export { ORDER_IN_APP };
-export const COMPLAINT_NOTE = "Untuk keluhan tentang pesananmu, hubungi admin toko lewat menu Chat di aplikasi 2M.";
+export { COMPLAINT_NOTE, ORDER_IN_APP };
 export const TEXT_ONLY = "Kirim pertanyaan dalam bentuk teks, ya.";
 export const SLOW_DOWN = "Pesanmu terlalu cepat. Tunggu sebentar, lalu kirim lagi.";
 export const QUOTA_CHAT = "Kuota pertanyaan untuk chat ini hari ini sudah habis. Coba lagi besok, atau buka aplikasi 2M.";
