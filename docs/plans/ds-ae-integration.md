@@ -120,7 +120,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** tes hijau dan tidak ada thread yang terbuat tanpa aksi pelanggan.
 
 ### Langkah 9 — Tampilan jawaban terstruktur di customer-web
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Kartu di `features/assistant/AssistantCard.tsx`, termasuk kartu ongkir; halaman asisten kini mengirim `branch_id` cabang terakhir. Diverifikasi di stack lokal (desktop dan 375 px).
 - **Model:** Sonnet 5.5, Medium. **Butuh:** 4 (kartu lain ditambahkan bila langkahnya sudah selesai). **Cabang:** `feat/gas-09-assistant-cards`.
 - **Kerjakan:** di `apps/customer-web/src/features/assistant/AssistantMessage.tsx`, render `card`: status pesanan + rentang ETA + tombol "Lihat pesanan"; stok (daftar produk + tombol ke produk); handoff (tombol "Chat admin"). Semua aksi berupa `.btn`. Ikuti skill `2m-design`. Pesan lama tanpa `card` tetap tampil seperti sekarang.
 - **Selesai bila:** diverifikasi di browser pane pada stack lokal (desktop + preset mobile) dengan screenshot.

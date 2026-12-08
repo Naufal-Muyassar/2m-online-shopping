@@ -1,7 +1,7 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { describe, expect, it } from "vitest";
 import { ASSISTANT_MESSAGE_MAX } from "@2m/shared";
-import { assistantFailure, assistantFailureMessage, isComplaint, isNoAnswer, tooLongMessage } from "./errors";
+import { assistantFailure, assistantFailureMessage, isComplaint, isNoAnswer, needsAdminNotice, tooLongMessage } from "./errors";
 
 function apiError(status: number, code: string, details?: Record<string, unknown>) {
   const config = { headers: new AxiosHeaders() };
@@ -51,6 +51,12 @@ describe("assistant failures", () => {
   it("offers the admin chat for a complaint, answered or not", () => {
     expect(isComplaint({ intent: "komplain" })).toBe(true);
     expect(isComplaint({ intent: "cek_pesanan" })).toBe(false);
+  });
+
+  it("does not offer the admin twice when the card already does", () => {
+    const complaint = { intent: "komplain" as const, sources: [] };
+    expect(needsAdminNotice(complaint)).toBe(true);
+    expect(needsAdminNotice({ ...complaint, card: { type: "handoff", branch_id: null, order_id: null } })).toBe(false);
   });
 
   it("stops an over-long question before it is sent", () => {

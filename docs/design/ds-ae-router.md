@@ -234,6 +234,10 @@ Langkah 10 menambah evaluasi offline: skrip yang menjalankan `test_beku` lewat k
 8. Ditambahkan saat langkah 8 (penangan komplain):
    - Penangan ada di `ai-gateway/complaint-handoff.ts`. Di Telegram teksnya *"Maaf atas kendalanya."* + `COMPLAINT_NOTE`, karena tidak ada tombol di sana.
    - `POST /chat/threads` mengabaikan `order_id` untuk pelanggan: thread admin satu per cabang. Bila langkah 9 ingin admin tahu pesanan mana, modul `chat` perlu diubah atau pelanggan yang menyebutnya.
+9. Ditambahkan saat langkah 9 (tampilan):
+   - Halaman asisten sebelumnya tidak mengirim `branch_id`, sehingga penangan stok dan ongkir tidak pernah jalan dari aplikasi. Kini cabang yang terakhir dibuka ikut dikirim.
+   - Kartu `shipping` juga dirender, dengan tombol "Tambah alamat" atau "Ubah alamat". Jam di kartu pesanan selalu WIB, sama dengan teks jawaban.
+   - Kotak "tanyakan ke admin" milik halaman disembunyikan bila kartu sudah memuat tombol admin.
 
 ## 12. Temuan sampingan (tidak dikerjakan di sini)
 

@@ -127,6 +127,7 @@ export function AiAnswer({
   sources,
   time,
   animate = false,
+  children,
 }: {
   text: string;
   fallback: boolean;
@@ -134,6 +135,8 @@ export function AiAnswer({
   /** Already formatted, for answers from the history. */
   time?: string;
   animate?: boolean;
+  /** A card for the answer, shown once the text has fully appeared. */
+  children?: ReactNode;
 }) {
   const blocks = useMemo(() => parseRich(text), [text]);
   const total = useMemo(() => blockLength(blocks), [blocks]);
@@ -150,6 +153,7 @@ export function AiAnswer({
         <div className={cn("ai-prose", !done && "is-writing")} aria-hidden="true">
           {renderBlocks(blocks, shown)}
         </div>
+        {done && children && <div className="animate-fade-in">{children}</div>}
         {done && (
           <div className="ai-msg-foot animate-fade-in">
             {sources && sources.length > 0 && (
