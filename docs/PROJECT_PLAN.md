@@ -14,7 +14,7 @@
 ## 1. Ringkasan eksekutif
 
 - Checklist punya **63 butir**: Full-Stack (FS) 22, AI Engineer (AE) 20, Data Science (DS) 21. Main Quest wajib: FS 6, AE 7, DS 7.
-- **Posisi per 2026-12-10:** 54 dari 63 butir ✅, 6 🟡, 3 ❌ (bagian 3.4). Uraian FS/AE/DS di bawah adalah kondisi audit awal 8 Nov, disimpan sebagai riwayat.
+- **Posisi per 2026-12-10:** 58 dari 63 butir ✅, 4 🟡, 1 ❌ (bagian 3.4). Uraian FS/AE/DS di bawah adalah kondisi audit awal 8 Nov, disimpan sebagai riwayat.
   - FS: sisi pelanggan (katalog, keranjang, alamat dengan peta, checkout, bayar simulasi, status dan tracking, chat) sudah ada di kode. Trello dan briefing FS masih menulis "belum tercatat selesai".
   - AE: nol. `services/ml-api/*`, `contracts/*`, `data-science/data_dictionary.md` semuanya file 0 byte. Tidak ada kode AI sama sekali di `apps/` dan `packages/`.
   - DS: nol di repo. Analisis tarif ada di luar repo (`Draft_DS_Kurir_v2.xlsx`). `db/metrics/`, `data-science/notebooks/`, `data-science/sql/` kosong.
@@ -71,8 +71,8 @@ Status per 2026-12-10, dicocokkan dengan kode, laporan evaluasi, dan layanan onl
 | AE-M1 | README menjelaskan masalah yang diselesaikan model | ✅ | WP-03; data, alur, dan contoh request/response di README diisi 2026-12-10 |
 | AE-M2 | Model AI disesuaikan dengan data dari tim DS | ✅ | WP-11, WP-12 (`intent_v1.csv`, gabungan DS + AE) |
 | AE-M3 | Preprocessing sebelum dipakai model | ✅ | WP-11 (`services/ml-api/app/preprocess.py`) |
-| AE-M4 | Sumber API/dataset/library dicantumkan di README | ✅ | WP-03 (`docs/SOURCES.md`) |
-| AE-M5 | Fitur generatif dengan API model proprietary | 🟡 | WP-14, WP-15, WP-16: asisten ter-deploy dan Gemini diuji dari laptop (22/25 FAQ benar). Sisa: satu tanya-jawab di URL publik yang terbukti dijawab Gemini, bukan fallback |
+| AE-M4 | Sumber API/dataset/library dicantumkan di README | ✅ | WP-03: daftar sumber ditulis langsung di `README.md` (2026-12-10), lengkapnya di `docs/SOURCES.md` |
+| AE-M5 | Fitur generatif dengan API model proprietary | ✅ | WP-14, WP-15, WP-16: asisten FAQ memakai Gemini; diuji dari laptop 2026-12-10, FAQ benar 37/37. Konfigurasi Gemini ter-deploy di Render. Checklist asli tidak meminta bukti di URL publik; satu tanya-jawab di sana tetap dicek sebelum demo (WP-62) |
 | AE-M6 | Bandingkan ≥2 model/konfigurasi, tabel + alasan di README | ✅ | WP-12 (README, `services/ml-api/eval/intent_report.md`) |
 | AE-M7 | REST API FastAPI/Flask online, diakses backend | ✅ | WP-10, WP-13 |
 | AE-P1 | Cek dan tangani ketidakseimbangan kelas | ✅ | WP-42: kelas seimbang (train 54–58, test 25–26 per kelas); `class_weight` diuji, tidak membantu; ditulis di `README.md` |
@@ -83,7 +83,7 @@ Status per 2026-12-10, dicocokkan dengan kode, laporan evaluasi, dan layanan onl
 | AE-G2 | Klasifikasi intent ≥4 kelas, dipakai untuk routing | ✅ | WP-12 (6 kelas) dan router di `ai-gateway` (`/gas 3`–`/gas 10`); akurasi routing 0,872 pada golden set sintetis yang belum ditinjau tim |
 | AE-G3 | Prompt terstruktur (template, few-shot) | ✅ | WP-14 (`prompts/faq-v1.md`, template + 3 contoh; golden set 23/25) |
 | AE-G4 | Tolak pertanyaan di luar konteks, uji ≥10 pertanyaan | ✅ | WP-41: `oos.jsonl` 12/12 ditolak, dengan Ollama maupun Gemini (`eval/retrieval_report.md`); hasilnya ditulis di `README.md` (2026-12-10) |
-| AE-G5 | Bonus: SLM/LLM open-source lokal sebagai generation | 🟡 | WP-53: `qwen2.5:14b` lewat Ollama jalan lewat alur aplikasi lokal. Cara membagikannya ke tim web (ml-api + ngrok) ada di `services/ml-api/README.md`. Sisa: dibuka sekali dan dipakai tim web |
+| AE-G5 | Catatan nilai tambah (bukan kotak centang di checklist): LLM open-source lokal sebagai generation, "selama model dapat diakses oleh tim Web" | 🟡 | WP-53: `qwen2.5:14b` lewat Ollama jalan lewat alur aplikasi lokal. Cara membagikannya ke tim web (ml-api + ngrok) ada di `services/ml-api/README.md`. Sisa: dibuka sekali dan dipakai tim web |
 | AE-S1 | Kontrak API disepakati dengan FS sebelum coding | ✅ | WP-02 |
 | AE-S2 | Tangani input tidak valid dan kegagalan/kuota AI | ✅ | WP-14a, WP-14b (input tidak valid, kegagalan dan kuota LLM; pytest); WP-43: `AI_CHAOS` untuk mendemokan fallback, dicek di customer-web lokal |
 | AE-S3 | Integrasi ke kanal UMKM (Telegram/WhatsApp) | 🟡 | WP-40: kode di-merge (PR #37). Webhook publik masih menjawab 404 (2026-12-10), artinya token bot dan secret belum diisi di Render |
@@ -123,10 +123,10 @@ Per 2026-12-10. Urutan kolom: ✅ / 🟡 / ❓ / ❌.
 
 | LP | Main Quest | Side Quest | Total |
 |---|---|---|---|
-| FS | 4 / 1 / 0 / 1 (6) | 15 / 0 / 0 / 1 (16) | 19 / 1 / 0 / 2 (22) |
-| AE | 6 / 1 / 0 / 0 (7) | 9 / 3 / 0 / 1 (13) | 15 / 4 / 0 / 1 (20) |
+| FS | 5 / 1 / 0 / 0 (6) | 15 / 0 / 0 / 1 (16) | 20 / 1 / 0 / 1 (22) |
+| AE | 7 / 0 / 0 / 0 (7) | 11 / 2 / 0 / 0 (13) | 18 / 2 / 0 / 0 (20) |
 | DS | 7 / 0 / 0 / 0 (7) | 13 / 1 / 0 / 0 (14) | 20 / 1 / 0 / 0 (21) |
-| **Semua** | | | **54 / 6 / 0 / 3 (63)** |
+| **Semua** | | | **58 / 4 / 0 / 1 (63)** |
 
 Hitung ulang dari tabel per butir (3.1–3.3) setiap kali status berubah.
 
@@ -336,3 +336,4 @@ Spesifikasi dataset ETA (DS): `order_id, branch_id, distance_km, weight_kg, item
 | 2026-12-10 | **WP-23 selesai di kode** (branch `feat/wp-23-42-guide-and-tuning`, belum di-merge dan belum di-deploy). `/bantuan` di tiga aplikasi, dibuka dari header; onboarding pertama kali: kartu (customer, kurir) dan dialog (admin). Catatan dialog "Batalkan order" di admin diperbaiki: refund dibuat otomatis, bukan manual. Dicek di stack lokal pada 375, 1100 dan 1440 px (customer juga 768; kurir hanya 375); tes API 551, customer-web 13, shared 30 lulus. **Temuan, belum diubah:** `knowledge/pesanan.md` dan `refund.md` menyebut pesanan tetap dikirim bila ada barang kosong, padahal server menolak berangkat sebelum semua barang lengkap (`PICKING_INCOMPLETE`). Panduan mengikuti perilaku aplikasi; tim perlu memilih mana yang benar. |
 | 2026-12-10 | **WP-42 selesai di kode** (branch yang sama dengan WP-23). `services/ml-api/eval/tune_intent.py` menguji 72 pengaturan dengan GridSearchCV pada train saja: CV macro-F1 0,806 → 0,822, `test_beku` 0,800 → 0,828 (7 pesan membaik, 3 memburuk, jadi belum bisa dibedakan dari kebetulan). `class_weight` sendirian tidak membantu; augmentasi typo hanya menaikkan skor teks typo 0,009. Model yang dilayani tetap `intent-v1-a-45ada3d9`, karena menggantinya berarti mengalibrasi ulang ambang router. pytest 172 lulus. AE-P1 dan AE-P2 → ✅. Hitungan di 3.4 belum diperbarui. |
 | 2026-12-10 | **WP-41 dan WP-43 selesai di kode** (branch `feat/wp-41-43-ai-engineer-close`, belum di-merge). `AI_CHAOS=timeout\|quota\|down` membuat panggilan LLM gagal (diabaikan di Render); di customer-web lokal ketiganya menghasilkan kutipan berlabel, dan ml-api yang mati menampilkan pesan dengan tombol ke admin. Ambang retrieval dikalibrasi ulang. Uji ulang lewat `/v1/chat` dari laptop: OOS 12/12 ditolak di kedua konfigurasi, FAQ benar 36/37 (Ollama) dan 37/37 (Gemini). README utama memuat data, alur, contoh request, uji penolakan, dan tautan Swagger. pytest 178 lulus. Sisa AE: bukti Gemini di situs publik (AE-M5), token bot di Render (AE-S3), LLM lokal dipakai tim web (AE-G5). |
+| 2026-12-10 | **Status AE dicocokkan dengan CSV checklist asli.** AE-M5 → ✅: checklist meminta fitur yang memakai API proprietary, bukan bukti di URL publik. AE-G5 ternyata catatan nilai tambah, bukan kotak centang; syaratnya memang akses tim Web. AE-M4: daftar sumber kini ada di README, bukan hanya tautan. Kotak centang AE: 18 dari 19, sisa AE-S3 (token bot Telegram). Hitungan 3.4 dihitung ulang, termasuk WP-23 dan WP-42. |
