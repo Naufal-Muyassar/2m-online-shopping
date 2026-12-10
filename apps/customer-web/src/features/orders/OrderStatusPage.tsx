@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CUSTOMER_STATUS_LABELS, CUSTOMER_TIMELINE, formatIDR, type OrderStatus } from "@2m/shared";
-import { useOrder } from "../../lib/queries";
+import { useOrder, usePaymentCheck } from "../../lib/queries";
 import { paymentMethodLabel } from "../../lib/payment";
 import { cn } from "../../lib/utils";
 import { IconReceipt, IconStore } from "../../components/Icons";
@@ -39,6 +39,7 @@ const shopAgainTo = () => {
 export function OrderStatusPage() {
   const { orderId = "" } = useParams();
   const { data, isLoading, isError, refetch } = useOrder(orderId);
+  usePaymentCheck(orderId, data?.order.status === "PENDING_PAYMENT");
   const [zoom, setZoom] = useState(false);
   const refetchedOnImageError = useRef(false);
 

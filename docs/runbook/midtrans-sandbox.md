@@ -21,7 +21,7 @@ Pembayaran uji lewat halaman Midtrans Snap. Tidak ada uang yang dipindahkan.
 ## URL notifikasi
 Di dashboard, isi Payment Notification URL dengan `https://<host-api>/api/v1/webhooks/midtrans`.
 
-Midtrans tidak bisa memanggil `localhost`. Untuk uji lokal, buka port API lewat tunnel (`ngrok http 3000`) dan pakai alamatnya. Tanpa notifikasi, status baru berubah saat rekonsiliasi, sekitar 15 sampai 20 menit setelah checkout.
+Midtrans tidak bisa memanggil `localhost`. Untuk uji lokal, buka port API lewat tunnel (`ngrok http 3000`) dan pakai alamatnya. Tanpa notifikasi, status tetap berubah dalam beberapa detik selama pelanggan membuka halaman pesanan atau halaman kembali: keduanya meminta API mengecek langsung ke Midtrans (`POST /orders/:id/payment/check`). Kalau halamannya sudah ditutup, status baru berubah saat rekonsiliasi, sekitar 15 sampai 20 menit setelah checkout. Jadi URL notifikasi tetap perlu diisi.
 
 ## Uji lokal
 Variabel dari shell menang atas `infra/docker/local.env`, jadi berkas itu tidak perlu diubah:

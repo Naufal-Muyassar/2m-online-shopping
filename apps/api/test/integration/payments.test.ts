@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
 import { createApp } from "../../src/app";
 import { pool } from "../../src/shared/db";
-import { closeRedis } from "../../src/shared/redis";
+import { closeRedis, getRedis } from "../../src/shared/redis";
 import { createFixture, giveStock, reconcileFirst, type Fixture } from "../../src/modules/orders/test-fixtures";
 import * as cart from "../../src/modules/cart/service";
 import { cancelPendingPaymentOrder, getCustomerOrder } from "../../src/modules/orders/customer";
@@ -11,8 +11,8 @@ import * as address from "../../src/modules/address/service";
 import { placeOrder as checkoutOnce } from "../../src/modules/orders/test-fixtures";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
-import type { Invoice } from "../../src/modules/payments/provider";
-import { handleMidtransWebhook } from "../../src/modules/payments/service";
+import { PaymentProviderError, type Invoice } from "../../src/modules/payments/provider";
+import { checkCustomerPayment, handleMidtransWebhook } from "../../src/modules/payments/service";
 
 let fx: Fixture;
 let productId: string;
@@ -271,6 +271,53 @@ describe("reconciliation", () => {
     await expireDeadline(order.id, "2 hours");
     await reconcileFirst(pool, [order.id]);
     expect(await statusOf(order.id)).toBe("CANCELLED");
+  });
+});
+
+describe("customer payment check", () => {
+  const check = (orderId: string, userId = fx.users.customer) => checkCustomerPayment(userId, orderId);
+  const nextWindow = (orderId: string) => getRedis().del(`payment:check:${orderId}`);
+
+  it("settles a paid order without any notification, once", async () => {
+    const order = await placeOrder();
+    fake.pay(fake.latest().id);
+    await Promise.all([check(order.id), check(order.id), callback(fake.latest())]);
+    expect(await check(order.id)).toBe("PAID");
+    expect(await count(`SELECT count(*) AS n FROM order_state_transitions WHERE order_id = $1 AND to_status = 'PAID'`, [order.id])).toBe(1);
+    expect(await count(`SELECT count(*) AS n FROM outbox_events WHERE aggregate_id = $1 AND event_type = 'PAYMENT_SUCCESS'`, [order.id])).toBe(1);
+  });
+
+  it("asks the gateway at most once per window", async () => {
+    const order = await placeOrder();
+    expect(await Promise.all([check(order.id), check(order.id), check(order.id)])).toEqual(Array(3).fill("PENDING_PAYMENT"));
+    expect(fake.getCalls).toBe(1);
+    fake.pay(fake.latest().id);
+    await nextWindow(order.id);
+    expect(await check(order.id)).toBe("PAID");
+  });
+
+  it("keeps an order whose payment page was not used yet, and one paid with the wrong amount", async () => {
+    const unused = await placeOrder();
+    fake.invoices.delete(fake.latest().id);
+    expect(await check(unused.id)).toBe("PENDING_PAYMENT");
+
+    const wrong = await placeOrder();
+    fake.pay(fake.latest().id, 1000);
+    expect(await check(wrong.id)).toBe("PENDING_PAYMENT");
+  });
+
+  it("answers with the current status when the gateway is down", async () => {
+    const order = await placeOrder();
+    fake.getInvoice = () => Promise.reject(new PaymentProviderError("down", true));
+    expect(await check(order.id)).toBe("PENDING_PAYMENT");
+  });
+
+  it("hides other customers' orders and never asks the gateway about them", async () => {
+    const order = await placeOrder();
+    fake.pay(fake.latest().id);
+    await expect(check(order.id, randomUUID())).rejects.toMatchObject({ code: "ORDER_NOT_FOUND" });
+    expect(fake.getCalls).toBe(0);
+    expect(await statusOf(order.id)).toBe("PENDING_PAYMENT");
   });
 });
 

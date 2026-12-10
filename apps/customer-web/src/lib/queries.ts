@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   Address,
@@ -16,6 +17,7 @@ import type {
   CustomerOrderDetail,
   MetaConfigResponse,
   OrderListResponse,
+  PaymentCheckResponse,
   PriceBreakdown,
   CalculatePriceRequest,
   ProductDetail,
@@ -188,6 +190,24 @@ export const useOrder = (id: string, pollMs = 10_000) =>
       return d.refunds.some((r) => r.status !== "COMPLETED") ? 30_000 : false;
     },
   });
+
+// While an order waits for payment, has the API ask the gateway instead of waiting for its notification. Paused while
+// the tab is hidden and run again on return, which is when a customer comes back from their banking app.
+export function usePaymentCheck(orderId: string, waiting: boolean) {
+  const qc = useQueryClient();
+  const { data: status } = useQuery({
+    queryKey: ["payment-check", orderId],
+    queryFn: async () => (await api.post<PaymentCheckResponse>(`/orders/${orderId}/payment/check`)).data.status,
+    enabled: waiting,
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchInterval: 5_000,
+  });
+  useEffect(() => {
+    if (waiting && status && status !== "PENDING_PAYMENT") void qc.invalidateQueries({ queryKey: ["order", orderId] });
+  }, [qc, orderId, waiting, status]);
+}
 
 export const useTracking = (orderId: string, enabled: boolean) =>
   useQuery({
