@@ -41,7 +41,7 @@ Ketiga dataset adalah data **sintetis** buatan tim, tanpa data pelanggan asli. A
 
 ### Contoh request dan response
 
-Dokumentasi yang bisa dicoba: **[Swagger ml-api](https://twom-ml-api.onrender.com/docs)**. Endpoint `/v1` butuh header `X-Internal-Key`; minta kuncinya ke tim AE, lalu jalankan dari Node, `curl`, atau Postman. Daftar endpoint dan kode error ada di [`services/ml-api/README.md`](services/ml-api/README.md).
+Dokumentasi yang bisa dicoba: **[Swagger ml-api](https://twom-ml-api.onrender.com/docs)**. Untuk mencoba endpoint `/v1`, minta kunci ke tim AE, klik **Authorize**, isi kuncinya, lalu pakai **Try it out**. Daftar endpoint dan kode error ada di [`services/ml-api/README.md`](services/ml-api/README.md).
 
 Klasifikasi intent, `POST /v1/intent` di ml-api (angka dibulatkan):
 
@@ -201,7 +201,43 @@ pnpm dev
 
 ## Sumber dan lisensi
 
-Setiap dataset, API, dan library dicatat di [`docs/SOURCES.md`](docs/SOURCES.md) beserta lisensinya.
+Sumber yang dipakai model AI dan analisis data. Daftar lengkap seluruh aplikasi, dengan versi, ketentuan, dan lokasi pemakaian, ada di [`docs/SOURCES.md`](docs/SOURCES.md).
+
+**API dan model**
+
+| Sumber | Lisensi / ketentuan | Untuk apa |
+|---|---|---|
+| [Gemini API](https://ai.google.dev/gemini-api/docs) (`gemini-3.5-flash-lite`, `gemini-embedding-001`) | [Ketentuan Gemini API](https://ai.google.dev/gemini-api/terms), free tier | LLM dan embedding asisten saat deploy |
+| [qwen2.5:14b](https://ollama.com/library/qwen2.5) | Apache-2.0 | LLM asisten saat pengembangan |
+| [bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT | Embedding asisten saat pengembangan |
+| [nomic-embed-text](https://ollama.com/library/nomic-embed-text) | Apache-2.0 | Embedding pembanding (kandidat C model intent) |
+| [Telegram Bot API](https://core.telegram.org/bots/api) | [Ketentuan bot Telegram](https://telegram.org/tos/bot-developers) | Kanal Telegram asisten |
+| [openrouteservice](https://openrouteservice.org) dan [OSRM](https://project-osrm.org/) | Data © OpenStreetMap contributors (ODbL) | Rute dan perkiraan tiba di peta |
+
+**Dataset**
+
+| Sumber | Asal | Untuk apa |
+|---|---|---|
+| `intent_v1.csv` | Sintetis, dibuat tim DS dan AE | Model intent |
+| `sentiment_v1.csv` | Sintetis, ditulis tim DS | Model sentimen ulasan |
+| `dataset_model_order.csv` | Sintetis, simulasi order oleh tim DS | Model ETA dan dasbor |
+| `sumber_data_sekunder_raw.csv` | Data publik: harga Pertalite, UMK 2026 Bekasi/Bogor, tarif ojol, konsumsi BBM motor | Parameter biaya kurir |
+| `services/ml-api/knowledge/` | Ditulis tim | FAQ sumber jawaban asisten |
+| `services/ml-api/eval/golden_set/` | Ditulis tim, sebagian dibuat LLM dan diberi label `synthetic` | Pertanyaan uji asisten |
+
+**Library**
+
+| Sumber | Lisensi | Untuk apa |
+|---|---|---|
+| [FastAPI](https://github.com/fastapi/fastapi), [Uvicorn](https://github.com/encode/uvicorn) | MIT, BSD-3-Clause | REST API model dan Swagger |
+| [scikit-learn](https://github.com/scikit-learn/scikit-learn), [joblib](https://github.com/joblib/joblib) | BSD-3-Clause | Melatih, menguji, dan menyimpan model |
+| [FAISS](https://github.com/facebookresearch/faiss), [NumPy](https://github.com/numpy/numpy) | MIT, BSD-3-Clause | Vector database RAG |
+| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | Memanggil Gemini dan Ollama |
+| [Ollama](https://github.com/ollama/ollama) | MIT | Menjalankan LLM lokal |
+| [Ragas](https://github.com/vibrantlabsai/ragas), [DeepEval](https://github.com/confident-ai/deepeval) | Apache-2.0 | Menilai mutu jawaban asisten |
+| [pytest](https://github.com/pytest-dev/pytest) | MIT | Tes ml-api |
+| [pandas](https://github.com/pandas-dev/pandas), [openpyxl](https://foss.heptapod.net/openpyxl/openpyxl), [Matplotlib](https://github.com/matplotlib/matplotlib) | BSD-3-Clause, MIT, Matplotlib License | Pengolahan dan analisis data |
+| [Streamlit](https://github.com/streamlit/streamlit) | Apache-2.0 | Dasbor data |
 
 ## Keterbatasan
 
