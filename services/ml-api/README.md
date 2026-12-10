@@ -196,6 +196,14 @@ $env:ML_API_KEY = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("
 $env:LLM_PROVIDER = "ollama"; $env:EMBED_PROVIDER = "ollama"; $env:EMBED_MODEL = "bge-m3"; .venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
 
+Muat model sampai selesai sebelum tim mencoba (bisa lebih dari 30 detik):
+
+```powershell
+ollama run qwen2.5:14b "halo"
+```
+
+Model dilepas dari GPU setelah 10 menit tanpa pertanyaan. Sesudah itu bertanya lagi tidak memuatnya kembali, karena tiap permintaan berhenti di batas 4 detik dan jawabannya tetap kutipan FAQ. Jalankan lagi perintah di atas.
+
 Di terminal kedua:
 
 ```powershell
