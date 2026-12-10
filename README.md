@@ -37,7 +37,35 @@ Data `intent_v1.csv` (sintetis): 339 baris train, 154 baris `test_beku`. Semua k
 - Logistic Regression langsung memberi probabilitas untuk bidang `confidence`; LinearSVC perlu dikalibrasi dulu.
 - Ringan, tanpa layanan tambahan saat deploy (muat di Render free).
 
-**Keterbatasan:** data sintetis, jadi angka di pesan pelanggan asli bisa lebih rendah. Kelas terlemah `info_umum` (F1 0,57), sering tertukar dengan `tanya_ongkir` dan `cek_pesanan`, dan sebagian `di_luar_konteks` terbaca sebagai `info_umum`. Kandidat C memakai model embedding yang tidak dilatih khusus Bahasa Indonesia, jadi hasilnya tidak mewakili embedding multilingual. Perbaikan (tuning, data) dikerjakan di WP-42.
+**Keterbatasan:** data sintetis, jadi angka di pesan pelanggan asli bisa lebih rendah. Kelas terlemah `info_umum` (F1 0,57), sering tertukar dengan `tanya_ongkir` dan `cek_pesanan`, dan sebagian `di_luar_konteks` terbaca sebagai `info_umum`. Kandidat C memakai model embedding yang tidak dilatih khusus Bahasa Indonesia, jadi hasilnya tidak mewakili embedding multilingual. Upaya perbaikannya ada di bagian berikut.
+
+### Keseimbangan kelas, tuning, dan augmentasi
+
+Laporan lengkap: [`services/ml-api/eval/tuning_report.md`](services/ml-api/eval/tuning_report.md), dibuat ulang dengan `python -m eval.tune_intent` dari `services/ml-api`.
+
+**Keseimbangan kelas.** Enam kelas hampir sama besar: 54–58 baris per kelas di train dan 25–26 di `test_beku` (terbesar 1,07 kali terkecil). `class_weight="balanced"` tetap diuji dan sendirian tidak membantu (selisih macro-F1 −0,002), jadi tidak perlu penanganan khusus.
+
+**Tuning dan augmentasi.** GridSearchCV mencoba 72 pengaturan (n-gram, fitur kata, `C`, `class_weight`, salinan data berisi typo dan singkatan) pada train saja, 5 lipatan per `group_id` × 3 acakan. Teks typo adalah data validasi yang sekitar 30% kata panjangnya sengaja dirusak.
+
+| Perubahan | CV macro-F1 | Selisih | CV macro-F1 teks typo |
+|---|---|---|---|
+| Model sekarang | 0,806 | – | 0,775 |
+| `class_weight=balanced` saja | 0,804 | −0,002 | 0,771 |
+| Augmentasi typo saja | 0,807 | +0,000 | 0,784 |
+| `C` terbaik saja | 0,814 | +0,008 | 0,771 |
+| Fitur kata saja | 0,813 | +0,007 | 0,785 |
+| **Terbaik dari grid** (karakter 2-4 + kata 1-2, `C=10`, `balanced`) | 0,822 | +0,015 | 0,785 |
+
+**Hasil di `test_beku`** (tidak ikut memilih pengaturan):
+
+| Metrik | Sebelum | Sesudah |
+|---|---|---|
+| Macro-F1 | 0,800 | 0,828 |
+| Akurasi | 0,799 | 0,825 |
+| F1 `info_umum` (kelas terlemah) | 0,566 | 0,643 |
+| Macro-F1 teks typo | 0,784 | 0,779 |
+
+Kenaikannya kecil: dari 154 pesan, 7 yang salah menjadi benar dan 3 yang benar menjadi salah, jadi belum bisa dibedakan dari kebetulan. Augmentasi typo hanya sedikit membantu teks typo dan tidak menaikkan skor teks biasa. **Model yang melayani aplikasi belum diganti**, karena ambang router diukur pada confidence model sekarang dan harus dikalibrasi ulang bila modelnya berubah.
 
 ## URL publik
 

@@ -36,7 +36,25 @@ Laporan lengkap, termasuk kandidat C (perlu Ollama dengan `nomic-embed-text`):
 .venv\Scripts\python -m app.train --embed-model nomic-embed-text --report eval/intent_report.md
 ```
 
+Tuning, `class_weight`, dan augmentasi typo (sekitar satu menit; hanya membuat laporan `eval/tuning_report.md`, tidak mengganti model di `models/`):
+
+```powershell
+.venv\Scripts\python -m eval.tune_intent --report eval/tuning_report.md
+```
+
+Memakai pengaturan terbaik di aplikasi berarti mengubah `build("A")` di `app/train.py`, menaikkan nama versinya (`model_version` hanya memuat hash data, jadi tidak berubah sendiri), lalu mengalibrasi ulang ambang dan `INTENT_MODEL_VERSION` di `router.ts`.
+
 Image Docker melatih model saat `docker build`, jadi tidak ada berkas model yang di-commit atau diunduh.
+
+## Routing intent di aplikasi
+
+Model intent di atas dipakai oleh router di `apps/api/src/modules/ai-gateway/router.ts`, bukan langsung oleh frontend. Di atas ambang keyakinan, router memilih penangan (cek pesanan, stok, ongkir, komplain, tanya produk, atau chat). Jawaban yang berasal dari data dibuat dengan template di Node, tanpa LLM. Evaluasi routing per intent:
+
+```powershell
+pnpm --filter api eval:routing
+```
+
+Laporan ada di bagian "Evaluasi routing" `eval/intent_report.md`.
 
 ## `POST /v1/intent`
 

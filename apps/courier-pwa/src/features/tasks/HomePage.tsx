@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { FaArrowRight, FaBoxOpen, FaCommentDots, FaHistory, FaMotorcycle, FaWallet } from "react-icons/fa";
+import { FaArrowRight, FaBoxOpen, FaCommentDots, FaHistory, FaMotorcycle, FaQuestion, FaWallet } from "react-icons/fa";
 import { BalanceAmount } from "@/features/balance/BalanceAmount";
 import { unreadIn, useChatThreads } from "@/features/chat/hooks";
+import { WelcomeCard } from "@/features/help/WelcomeCard";
 import { useSession } from "@/features/session/session";
 import { ErrorCard, LoadingBlock, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
@@ -141,6 +142,9 @@ export function HomePage() {
           <p className="t-label">{greeting(new Date().getHours())}</p>
           <h1 className="truncate font-extrabold capitalize tracking-tight">{user.name}</h1>
         </div>
+        <Link to="/bantuan" aria-label="Panduan kurir" className="icon-btn">
+          <FaQuestion aria-hidden="true" className="text-sm" />
+        </Link>
       </header>
 
       <main className="app-main">
@@ -174,6 +178,8 @@ export function HomePage() {
           )}
         </section>
         {setStatus.isError && <p role="alert" className="alert-box">{errorMessage(setStatus.error)}</p>}
+
+        <WelcomeCard />
 
         <BalanceBar />
 

@@ -4,6 +4,7 @@ import { AccountPage } from "../features/auth/AccountPage";
 import { ChatListPage } from "../features/chat/ChatListPage";
 import { ChatRoomPage } from "../features/chat/ChatRoomPage";
 import { AssistantPage } from "../features/assistant/AssistantPage";
+import { HelpPage } from "../features/help/HelpPage";
 import { AddressPage } from "../features/address/AddressPage";
 import { BranchPicker } from "../features/catalog/BranchPicker";
 import { CatalogPage } from "../features/catalog/CatalogPage";
@@ -25,6 +26,7 @@ export function App() {
         <Route path="/" element={<BranchPicker />} />
         <Route path="/b/:branchId" element={<CatalogPage />} />
         <Route path="/b/:branchId/p/:productId" element={<ProductPage />} />
+        <Route path="/bantuan" element={<HelpPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/mock-pay/:invoiceId" element={<MockPayPage />} />
           <Route path="/b/:branchId/cart" element={<CartPage />} />

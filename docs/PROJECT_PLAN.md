@@ -14,11 +14,11 @@
 ## 1. Ringkasan eksekutif
 
 - Checklist punya **63 butir**: Full-Stack (FS) 22, AI Engineer (AE) 20, Data Science (DS) 21. Main Quest wajib: FS 6, AE 7, DS 7.
-- Posisi sebenarnya di repo jauh lebih maju daripada yang tercatat di Trello untuk **FS**, dan hampir kosong untuk **AE** dan **DS**.
+- **Posisi per 2026-12-10:** 54 dari 63 butir ✅, 6 🟡, 3 ❌ (bagian 3.4). Uraian FS/AE/DS di bawah adalah kondisi audit awal 8 Nov, disimpan sebagai riwayat.
   - FS: sisi pelanggan (katalog, keranjang, alamat dengan peta, checkout, bayar simulasi, status dan tracking, chat) sudah ada di kode. Trello dan briefing FS masih menulis "belum tercatat selesai".
   - AE: nol. `services/ml-api/*`, `contracts/*`, `data-science/data_dictionary.md` semuanya file 0 byte. Tidak ada kode AI sama sekali di `apps/` dan `packages/`.
   - DS: nol di repo. Analisis tarif ada di luar repo (`Draft_DS_Kurir_v2.xlsx`). `db/metrics/`, `data-science/notebooks/`, `data-science/sql/` kosong.
-- Hitungan status di repo (bagian 3.4, dari 63 butir): Ada 14, Sebagian 2, Perlu verifikasi 0, Belum 47. Yang "Belum" hampir semuanya AE (20) dan DS (21), dan saling bergantung (dataset DS → model AE → serving → integrasi FS).
+- Hitungan status saat audit 8 Nov (dari 63 butir): Ada 14, Sebagian 2, Belum 47. Hitungan terbaru ada di bagian 3.4.
 - Jalur kritis capstone: **kontrak API + format dataset (WP-02) → service FastAPI online (WP-10) → model terlatih + perbandingan (WP-11, WP-12) → chatbot RAG lewat backend (WP-14, WP-15)**. Deploy publik (WP-20) harus dipastikan lebih dulu karena service Python butuh tempat hidup.
 - Rekomendasi inti (alasan di bagian 5): satu service FastAPI, satu fitur utama (**asisten chatbot FAQ dengan klasifikasi intent + RAG**) yang menutup sebagian besar butir AE, dan model prediksi ETA sebagai pekerjaan bersama DS di Side Quest.
 
@@ -39,94 +39,94 @@ Legenda: ✅ ada, 🟡 sebagian, ❌ belum, ❓ perlu verifikasi. Kolom **Trello
 
 | ID | Butir | Trello | Repo | Bukti / catatan | WP |
 |---|---|---|---|---|---|
-| FS-M1 | Satu masalah UMKM yang jelas | ✅ | ✅ | Pesan online + kurir mandiri. `README.md` masih generik ("Grocery Delivery"), tulis ulang | WP-03 |
-| FS-M2 | Minimal 2 fitur utama | 🟡 | ✅ ⬆ | `apps/customer-web/src/features/{catalog,cart,checkout,address,orders,chat}`, `courier-pwa`, `admin-web` | – |
-| FS-M3 | Hasil sesuai aksi pengguna | 🟡 | ✅ ⬆ | Test API di `apps/api/test/integration/*` (customer-order, order-tracking, mock-payments, dst.) dan `demo:smoke`. Belum dijalankan di audit ini | WP-21 |
-| FS-M4 | Tanda berhasil / gagal / diproses | ❌ | 🟡 ⬆ | Toast di 3 app, `States.tsx`, penanda loading di 27 berkas. Belum diaudit konsistensinya | WP-22 |
-| FS-M5 | Mudah dipakai UMKM, ada panduan | ❌ | ❌ | Tidak ada halaman bantuan / onboarding | WP-23 |
-| FS-M6 | Dapat diakses publik, termasuk ponsel | ❌ | ✅ (laporan pemilik) | `render.yaml` mendefinisikan API + 3 situs statis; `deploy-api.yml` sudah manual-only dengan komentar "API hosted on Render". Log deploy Render 7 Nov 15:33 UTC: build sukses, "Your service is live", API listening di port 3000, worker in-process jalan, "stock counters rebuilt" (30 counter). Tetapi probe `GET https://twom-online-shopping.onrender.com/health` dari mesin ini pada 8 Nov ±04:10–04:17 UTC **tidak dijawab sama sekali (4 percobaan, sampai 170 dtk)**. Pemilik melaporkan situs statis sudah pernah didemokan dan jalan, dan diamnya API pada 8 Nov dinilai cold start free tier | WP-00, WP-20 |
-| FS-A1 | FE dan BE terpisah, terhubung lewat network call | 🟡 | ✅ | Monorepo `apps/api` + 3 frontend, proxy `/api` | – |
-| FS-A2 | Front-end memakai bundler | cek repo | ✅ | Vite di semua frontend | – |
-| FS-A3 | Express + URL `/api/v1/resource` | cek repo | ✅ ⬆ | Semua router di bawah `/api/v1` (`apps/api/src/app.ts`). Teks Trello "endpoint tanpa prefix" sudah usang | – |
-| FS-A4 | CSS framework + komponen UI modern | cek repo | ✅ | Tailwind + `class-variance-authority` + `components.json` gaya shadcn, komponen sendiri; tidak ada paket Radix | – |
-| FS-A5 | Networking memakai Axios | cek repo | ✅ | `axios` di 4 paket; `packages/shared/src/api-client` | – |
+| FS-M1 | Satu masalah UMKM yang jelas | ✅ | ✅ | Pesan online + kurir mandiri; masalah dan pengguna ditulis di `README.md` | WP-03 |
+| FS-M2 | Minimal 2 fitur utama | ✅ | ✅ | `apps/customer-web/src/features/{catalog,cart,checkout,address,orders,chat}`, `courier-pwa`, `admin-web` | – |
+| FS-M3 | Hasil sesuai aksi pengguna | ✅ | ✅ | Test API di `apps/api/test/integration/*` (customer-order, order-tracking, mock-payments, dst.) dan `demo:smoke`. `demo:smoke` 19 langkah lulus di stack lokal (`docs/reports/baseline-2026-11-08.md`); belum ada laporan untuk versi terbaru | WP-21 |
+| FS-M4 | Tanda berhasil / gagal / diproses | 🟡 | 🟡 | Toast di 3 app, `States.tsx`, penanda loading di 27 berkas. Belum diaudit konsistensinya | WP-22 |
+| FS-M5 | Mudah dipakai UMKM, ada panduan | ❌ | ✅ | `/bantuan` di customer-web, admin-web, dan courier-pwa (tombol di header), onboarding pertama kali yang bisa ditutup; belum di-deploy dan belum dicoba pengguna UMKM | WP-23 |
+| FS-M6 | Dapat diakses publik, termasuk ponsel | 🟡 | ✅ | Dicek 2026-12-10: API `/health` 200 dan tiga situs di README menjawab 200 (API bangun dari tidur ±38 dtk). Alur demo dari ponsel di URL publik belum dicatat | WP-20 |
+| FS-A1 | FE dan BE terpisah, terhubung lewat network call | ✅ | ✅ | Monorepo `apps/api` + 3 frontend, proxy `/api` | – |
+| FS-A2 | Front-end memakai bundler | ✅ | ✅ | Vite di semua frontend | – |
+| FS-A3 | Express + URL `/api/v1/resource` | ✅ | ✅ | Semua router di bawah `/api/v1` (`apps/api/src/app.ts`) | – |
+| FS-A4 | CSS framework + komponen UI modern | ✅ | ✅ | Tailwind + `class-variance-authority` + `components.json` gaya shadcn, komponen sendiri; tidak ada paket Radix | – |
+| FS-A5 | Networking memakai Axios | ✅ | ✅ | `axios` di 4 paket; `packages/shared/src/api-client` | – |
 | FS-I1 | Data persisten | ✅ | ✅ | Postgres, 28 tabel (`CREATE TABLE`) di `db/migrations/*` | – |
-| FS-I2 | Layanan Gen AI diakses lewat backend | ❌ | 🟡 | `ai-gateway` ada dan dites dengan ml-api palsu; `/v1/chat` di ml-api menunggu WP-14 | WP-15 |
-| FS-I3 | Hasil DS tampil di fitur relevan | ❌ | 🟡 | Prediksi ETA tampil di halaman lacak pelanggan (WP-45); dasbor belum di-embed, `metrics-embed/` masih `.gitkeep` | WP-44, WP-45 |
-| FS-I4 | Riwayat hasil Gen AI di database | ❌ | ✅ | Tabel `llm_usage` (migrasi 017) dan `GET /api/v1/assistant/history`; belum di-deploy | WP-15 |
-| FS-K1 | Backend memvalidasi data dengan schema validation | tidak disebut | ✅ | Memakai **zod** (kontrak di `packages/shared/src/contracts`), setara Joi. Catat di README. Belum dicek apakah semua route tervalidasi | WP-46 |
-| FS-K2 | Kegagalan aplikasi dan layanan AI/DS ditangani dengan pesan jelas | ❌ | 🟡 | Pemetaan error → Bahasa Indonesia sudah ada di `lib/api.ts` tiap app; asisten customer-web memetakan `AI_*` dan menampilkan pesan berbeda per kegagalan (WP-16); sisa saklar uji WP-43 | WP-16, WP-43 |
+| FS-I2 | Layanan Gen AI diakses lewat backend | ✅ | ✅ | `ai-gateway` memanggil ml-api dengan `X-Internal-Key`; keduanya online, `/health` ml-api melaporkan `llm: up` (2026-12-10) | WP-15 |
+| FS-I3 | Hasil DS tampil di fitur relevan | ✅ | ✅ | Prediksi ETA di halaman lacak pelanggan dan jawaban asisten, sentimen di tab admin "Ulasan"; kodenya ada di situs yang ter-deploy. Embed dasbor dicatat di DS-D5 | WP-45, WP-52 |
+| FS-I4 | Riwayat hasil Gen AI di database | ✅ | ✅ | Tabel `llm_usage` (migrasi 017) dan `GET /api/v1/assistant/history`; rute sudah online | WP-15 |
+| FS-K1 | Backend memvalidasi data dengan schema validation | ✅ | ✅ | Memakai **zod** (kontrak di `packages/shared/src/contracts`), setara Joi. Catat di README. Belum dicek apakah semua route tervalidasi | WP-46 |
+| FS-K2 | Kegagalan aplikasi dan layanan AI/DS ditangani dengan pesan jelas | ✅ | ✅ | Error dipetakan ke Bahasa Indonesia di `lib/api.ts` tiap app; asisten diuji dengan ml-api mati, timeout, dan kuota habis (WP-16); tanpa prediksi ETA, lacak kembali ke hitungan jarak. Saklar demo `AI_CHAOS` belum dibuat | WP-16, WP-43 |
 | FS-U1 | Mockup dibuat sebelum pengembangan | ❌ | ❌ | Tidak ada berkas mockup. Ada `docs/DESIGN_SYSTEM.md` (42 KB) yang bisa jadi dasar penjelasan | WP-46 |
-| FS-U2 | Responsif dengan keputusan desain jelas | 🟡 | ✅ ⬆ | Redesign + `DESIGN_SYSTEM.md` (token warna, kolom 30rem, admin lebar) | WP-46 (dokumentasi) |
-| FS-C1 | Riwayat kode dengan Git/GitHub | ✅ | ✅ | 40 commit | – |
-| FS-C2 | Kontrak API/format data disepakati dengan AE dan DS | ❌ | ✅ | `contracts/ml-api.openapi.json` v0.2.0 + `data-science/data_dictionary.md` v0.2, disetujui Hafizh, Alga, Ida 2026-11-26 | WP-02 |
-| FS-C3 | Deploy ke layanan free tier | ❌ | ✅ (laporan pemilik) | Lihat FS-M6; `render.yaml` memang free tier, tetapi belum terbukti jalan | WP-00, WP-20 |
+| FS-U2 | Responsif dengan keputusan desain jelas | ✅ | ✅ | Redesign + `DESIGN_SYSTEM.md` (token warna, kolom 30rem, admin lebar) | WP-46 (dokumentasi) |
+| FS-C1 | Riwayat kode dengan Git/GitHub | ✅ | ✅ | Riwayat commit dan PR di GitHub (PR #52 terakhir di-merge 8 Des) | – |
+| FS-C2 | Kontrak API/format data disepakati dengan AE dan DS | ✅ | ✅ | `contracts/ml-api.openapi.json` v0.2.0 + `data-science/data_dictionary.md` v0.2, disetujui Hafizh, Alga, Ida 2026-11-26 | WP-02 |
+| FS-C3 | Deploy ke layanan free tier | 🟡 | ✅ | Render + Supabase, URL di README. `docs/runbook/deploy.md` masih menjelaskan VPS, langkah Render belum ditulis | WP-20 |
 
 ### 3.2 AI Engineer (Hafizh, Naufal)
 
-Semua butir ❌ di Trello dan di repo. Kartu AI yang ada (Golden Set, LLM Cost Control, Address Parser, Grocery Parser, Substitution, Catalog Search) hanya desain, berbasis LLM atau aturan, dan Trello menyatakan fitur AI di luar scope demo 31 Okt.
+Status per 2026-12-10, dicocokkan dengan kode, laporan evaluasi, dan layanan online. Trello disamakan pada tanggal yang sama.
 
 | ID | Butir | Status | Paket |
 |---|---|---|---|
-| AE-M1 | README menjelaskan masalah yang diselesaikan model | 🟡 | WP-03 (masalah UMKM ditulis; bagian model masih placeholder, diisi WP-60) |
+| AE-M1 | README menjelaskan masalah yang diselesaikan model | ✅ | WP-03 (masalah ditulis; bagian data dan contoh request di README utama masih kosong, diisi WP-60) |
 | AE-M2 | Model AI disesuaikan dengan data dari tim DS | ✅ | WP-11, WP-12 (`intent_v1.csv`, gabungan DS + AE) |
 | AE-M3 | Preprocessing sebelum dipakai model | ✅ | WP-11 (`services/ml-api/app/preprocess.py`) |
 | AE-M4 | Sumber API/dataset/library dicantumkan di README | ✅ | WP-03 (`docs/SOURCES.md`) |
-| AE-M5 | Fitur generatif dengan API model proprietary | 🟡 | WP-14, WP-15, WP-16 |
+| AE-M5 | Fitur generatif dengan API model proprietary | 🟡 | WP-14, WP-15, WP-16: asisten ter-deploy dan Gemini diuji dari laptop (22/25 FAQ benar). Sisa: satu tanya-jawab di URL publik yang terbukti dijawab Gemini, bukan fallback |
 | AE-M6 | Bandingkan ≥2 model/konfigurasi, tabel + alasan di README | ✅ | WP-12 (README, `services/ml-api/eval/intent_report.md`) |
 | AE-M7 | REST API FastAPI/Flask online, diakses backend | ✅ | WP-10, WP-13 |
-| AE-P1 | Cek dan tangani ketidakseimbangan kelas | ❌ | WP-42 |
-| AE-P2 | Peningkatan kinerja (augmentasi / tuning) + pengaruhnya | ❌ | WP-42 |
-| AE-P3 | Uji pada data uji tersisih, metrik sesuai, hasil di README | ❌ | WP-42 |
+| AE-P1 | Cek dan tangani ketidakseimbangan kelas | ✅ | WP-42: kelas seimbang (train 54–58, test 25–26 per kelas); `class_weight` diuji, tidak membantu; ditulis di `README.md` |
+| AE-P2 | Peningkatan kinerja (augmentasi / tuning) + pengaruhnya | ✅ | WP-42: GridSearchCV + augmentasi typo, test macro-F1 0,800 → 0,828 (`eval/tuning_report.md`); model yang dilayani belum diganti |
+| AE-P3 | Uji pada data uji tersisih, metrik sesuai, hasil di README | ✅ | WP-12: `test_beku` 154 baris, macro-F1 0,800, tabel di README |
 | AE-P4 | Model tambahan (mis. sentimen) | ✅ | WP-52: model sentimen di ml-api (`eval/sentiment_report.md`, data sintetis), ulasan pelanggan dan ringkasan admin |
-| AE-G1 | RAG: generation + embedding + vector DB | ✅ | WP-14: `qwen2.5:14b` + `bge-m3` + FAISS lewat Ollama, aktif di pengembangan lokal (`services/ml-api/eval/retrieval_report.md`); deploy dengan Gemini belum dikalibrasi |
-| AE-G2 | Klasifikasi intent ≥4 kelas, dipakai untuk routing | 🟡 | WP-12 (model 6 kelas jadi), WP-14a (routing `di_luar_konteks` di `/v1/chat`) |
+| AE-G1 | RAG: generation + embedding + vector DB | ✅ | WP-14: `qwen2.5:14b` + `bge-m3` + FAISS lewat Ollama, aktif di pengembangan lokal (`services/ml-api/eval/retrieval_report.md`). Deploy: `gemini-3.5-flash-lite` + `gemini-embedding-001`, ambang dikalibrasi 2026-12-02 tetapi belum diulang sesudah knowledge berubah di PR #35 |
+| AE-G2 | Klasifikasi intent ≥4 kelas, dipakai untuk routing | ✅ | WP-12 (6 kelas) dan router di `ai-gateway` (`/gas 3`–`/gas 10`); akurasi routing 0,872 pada golden set sintetis yang belum ditinjau tim |
 | AE-G3 | Prompt terstruktur (template, few-shot) | ✅ | WP-14 (`prompts/faq-v1.md`, template + 3 contoh; golden set 23/25) |
-| AE-G4 | Tolak pertanyaan di luar konteks, uji ≥10 pertanyaan | ❌ | WP-41 |
-| AE-G5 | Bonus: SLM/LLM open-source lokal sebagai generation | ❌ | WP-53 (opsional) |
+| AE-G4 | Tolak pertanyaan di luar konteks, uji ≥10 pertanyaan | ✅ | WP-41: `oos.jsonl` 12/12 ditolak, dengan Ollama maupun Gemini (`eval/retrieval_report.md`); sisa: tulis hasilnya di README |
+| AE-G5 | Bonus: SLM/LLM open-source lokal sebagai generation | 🟡 | WP-53: `qwen2.5:14b` lewat Ollama jalan di pengembangan; tidak bisa diakses tim web (opsional) |
 | AE-S1 | Kontrak API disepakati dengan FS sebelum coding | ✅ | WP-02 |
 | AE-S2 | Tangani input tidak valid dan kegagalan/kuota AI | ✅ | WP-14a, WP-14b (input tidak valid, kegagalan dan kuota LLM; pytest); demo fallback di WP-43 |
-| AE-S3 | Integrasi ke kanal UMKM (Telegram/WhatsApp) | ❌ | WP-40 |
-| AE-S4 | Dokumentasi API yang bisa dicoba (Swagger/OpenAPI) | 🟡 | WP-10, WP-43 |
+| AE-S3 | Integrasi ke kanal UMKM (Telegram/WhatsApp) | 🟡 | WP-40: kode di-merge (PR #37). Webhook publik masih menjawab 404 (2026-12-10), artinya token bot dan secret belum diisi di Render |
+| AE-S4 | Dokumentasi API yang bisa dicoba (Swagger/OpenAPI) | ✅ | WP-10: `/docs` online dan memuat semua endpoint kontrak. Versi belum sama: aplikasi 0.4.0, kontrak 0.3.0. Tautan di README menyusul (WP-43) |
 
 ### 3.3 Data Science (Ida, Dian)
 
-Semua ❌ di repo. Di luar repo: analisis tarif kurir (xlsx) menyentuh DS-M1, DS-M4, DS-M5 secara parsial (temuan: 2M mulai rugi di sekitar 2,25 km).
+Status per 2026-12-10. Paket DS masuk repo 5 Des (`data-science/`). Semua data order, intent, dan ulasan **sintetis**; data asli 2M belum ada. Skrip DS tidak dijalankan ulang saat pengecekan ini.
 
 | ID | Butir | Trello | Repo | Paket |
 |---|---|---|---|---|
-| DS-M1 | Identifikasi masalah UMKM + peran data | 🟡 | ❌ | WP-30 |
-| DS-M2 | Rumuskan pertanyaan bisnis | ❌ | ❌ | WP-30 |
-| DS-M3 | Seluruh tahap data wrangling | ❌ | ❌ | WP-31 |
-| DS-M4 | Olah dan analisis, jelaskan proses + hasil | 🟡 | ❌ | WP-32 |
-| DS-M5 | Sajikan temuan dan rekomendasi | 🟡 | ❌ | WP-32 |
-| DS-M6 | Data/hasil bisa dipakai anggota tim lain + cara pakai | ❌ | ❌ | WP-31 |
-| DS-M7 | Periksa ketepatan data dan hasil | ❌ | ❌ | WP-33 |
-| DS-D1 | Dasbor interaktif (Streamlit atau lain) | ❌ | ❌ | WP-44 |
-| DS-D2 | Indikator bisnis + filter relevan | ❌ | ❌ | WP-44 |
-| DS-D3 | Pembaruan data lewat upload / koneksi | ❌ | ❌ | WP-44 |
-| DS-D4 | Prioritaskan data primer, dummy/publik jika kurang | ❌ | ❌ | WP-31 |
-| DS-D5 | Dasbor terintegrasi ke web app | ❌ | ❌ | WP-44 |
-| DS-L1 | Sepakati kebutuhan/format data dengan tim Gen AI | ❌ | ✅ | WP-02 |
-| DS-L2 | Pelabelan, transformasi, feature engineering | ❌ | ✅ | WP-11, WP-45 |
-| DS-L3 | Kamus data | ❌ | ❌ (file 0 byte) | WP-31 |
-| DS-L4 | Split train/test + cegah kebocoran | ❌ | ✅ | WP-11, WP-45 |
-| DS-P1 | Model klasifikasi/regresi/forecasting sesuai fitur | ❌ | ✅ | WP-45 |
-| DS-P2 | Feature engineering + pengaruhnya | ❌ | ✅ | WP-45 |
-| DS-P3 | Uji pada data yang tidak dipakai training | ❌ | ✅ | WP-45 |
-| DS-P4 | Bandingkan hasil >1 model + keterbatasan | ❌ | ✅ | WP-45 |
-| DS-P5 | Integrasi prediksi ke web app | ❌ | 🟡 | WP-45 (lacak pelanggan; belum di-deploy, admin belum) |
+| DS-M1 | Identifikasi masalah UMKM + peran data | ✅ | ✅ | `wrangling_dan_analisis/docs/01_…` (WP-30) |
+| DS-M2 | Rumuskan pertanyaan bisnis | ✅ | ✅ | 5 pertanyaan bisnis, `wrangling_dan_analisis/docs/01_…` (WP-30) |
+| DS-M3 | Seluruh tahap data wrangling | ✅ | ✅ | `wrangling_dan_analisis/run_all.py`, `src/`, notebook (WP-31) |
+| DS-M4 | Olah dan analisis, jelaskan proses + hasil | ✅ | ✅ | `wrangling_dan_analisis/docs/02_…` (WP-32) |
+| DS-M5 | Sajikan temuan dan rekomendasi | ✅ | ✅ | `wrangling_dan_analisis/docs/02_…`, `output/grafik/` (WP-32) |
+| DS-M6 | Data/hasil bisa dipakai anggota tim lain + cara pakai | ✅ | ✅ | `wrangling_dan_analisis/data/clean/`, `docs/03_…` (WP-31) |
+| DS-M7 | Periksa ketepatan data dan hasil | ✅ | ✅ | `wrangling_dan_analisis/docs/04_…`: 28 PASS, 0 FAIL, 3 temuan (WP-33) |
+| DS-D1 | Dasbor interaktif (Streamlit atau lain) | ✅ | ✅ | https://dasbor-2m-sembako.streamlit.app, dibuka 2026-12-10; tertidur bila lama tidak dikunjungi (WP-44) |
+| DS-D2 | Indikator bisnis + filter relevan | ✅ | ✅ | 6 indikator; filter cabang, periode, kategori, SKU (WP-44) |
+| DS-D3 | Pembaruan data lewat upload / koneksi | ✅ | ✅ | Unggah CSV atau `DASH_ORDER_CSV` (WP-44); unggahan tidak dicoba di versi online |
+| DS-D4 | Prioritaskan data primer, dummy/publik jika kurang | ✅ | ✅ | Data asli belum ada, dipakai data dummy berlabel (WP-31) |
+| DS-D5 | Dasbor terintegrasi ke web app | 🟡 | 🟡 | WP-44: `dashboard/embed/DashboardEmbed.tsx` siap, belum dipasang di admin-web (`metrics-embed/` masih `.gitkeep`) |
+| DS-L1 | Sepakati kebutuhan/format data dengan tim Gen AI | ✅ | ✅ | WP-02 |
+| DS-L2 | Pelabelan, transformasi, feature engineering | ✅ | ✅ | WP-11, WP-45 |
+| DS-L3 | Kamus data | ✅ | ✅ | `data_dictionary.md`, `kamus_data.csv`, `kamus_data_model.csv` (WP-31) |
+| DS-L4 | Split train/test + cegah kebocoran | ✅ | ✅ | WP-11, WP-45 |
+| DS-P1 | Model klasifikasi/regresi/forecasting sesuai fitur | ✅ | ✅ | WP-45 |
+| DS-P2 | Feature engineering + pengaruhnya | ✅ | ✅ | WP-45 |
+| DS-P3 | Uji pada data yang tidak dipakai training | ✅ | ✅ | WP-45 |
+| DS-P4 | Bandingkan hasil >1 model + keterbatasan | ✅ | ✅ | WP-45 |
+| DS-P5 | Integrasi prediksi ke web app | ✅ | ✅ | WP-45: lacak pelanggan dan jawaban asisten, kodenya sudah ter-deploy (prediksi dilihat di stack lokal); tampilan di admin belum |
 
 ### 3.4 Hitungan status (repo, bukan Trello)
 
-Urutan kolom: ✅ / 🟡 / ❓ / ❌.
+Per 2026-12-10. Urutan kolom: ✅ / 🟡 / ❓ / ❌.
 
 | LP | Main Quest | Side Quest | Total |
 |---|---|---|---|
-| FS | 4 / 1 / 0 / 1 (6) | 10 / 1 / 0 / 5 (16) | 14 / 2 / 0 / 6 (22) |
-| AE | 0 / 0 / 0 / 7 (7) | 0 / 0 / 0 / 13 (13) | 0 / 0 / 0 / 20 (20) |
-| DS | 0 / 0 / 0 / 7 (7) | 0 / 0 / 0 / 14 (14) | 0 / 0 / 0 / 21 (21) |
-| **Semua** | | | **14 / 2 / 0 / 47 (63)** |
+| FS | 4 / 1 / 0 / 1 (6) | 15 / 0 / 0 / 1 (16) | 19 / 1 / 0 / 2 (22) |
+| AE | 6 / 1 / 0 / 0 (7) | 9 / 3 / 0 / 1 (13) | 15 / 4 / 0 / 1 (20) |
+| DS | 7 / 0 / 0 / 0 (7) | 13 / 1 / 0 / 0 (14) | 20 / 1 / 0 / 0 (21) |
+| **Semua** | | | **54 / 6 / 0 / 3 (63)** |
 
 Hitung ulang dari tabel per butir (3.1–3.3) setiap kali status berubah.
 
@@ -221,20 +221,20 @@ Dibuat 2026-11-23 setelah D7 diputuskan. Detail tiap paket tetap di bloknya masi
 - [ ] **WP-20 Deploy publik terverifikasi (FS-M6, FS-C3)** — Owner: Hafizh (bersama Zoel untuk situs FS). **Diperkecil 2026-11-08**: pemilik melaporkan tiga situs statis sudah pernah didemokan dan jalan, jadi yang tersisa hanya mencatat URL dan langkah deploy di README, bukti tertulis (tangkapan layar / laporan) untuk WP-21, dan ping anti-tidur opsional agar demo tidak kena cold start. Teks asli paket ini di bawah. Lanjutan WP-00. Pasang Redis hosted dan penyimpanan objek, isi env di Render, jalankan migrasi dan seed demo (`db:reset:demo` **hanya** di database demo, bukan database yang menyimpan data lain), uji tiga situs dari ponsel. Pertimbangkan ping berkala agar tidak tertidur saat demo. Tulis URL dan langkah ulang di README. Selesai bila tiga URL terbuka di ponsel dan alur 10 langkah di `docs/runbook/demo.md` lolos pada URL publik.
 - [ ] **WP-21 Bukti alur pelanggan end-to-end (FS-M3)** — Jalankan `pnpm local:*` lalu `pnpm demo:smoke` di stack Docker terisolasi (lihat `CLAUDE.md`), simpan keluarannya dan beberapa tangkapan layar di `docs/reports/`. Selesai bila ada laporan uji dengan tanggal.
 - [ ] **WP-22 Audit tanda berhasil/gagal/proses (FS-M4)** — Buat tabel aksi utama (login, tambah ke keranjang, checkout, bayar, terima order, ambil job, kirim bukti, catat penarikan, kirim chat) × (loading, sukses, gagal) dan rapikan yang bolong dengan komponen yang sudah ada (`toast`, `States.tsx`, `feedback.tsx`). Selesai bila tabel penuh dan tersimpan di `docs/reports/`.
-- [ ] **WP-23 Panduan pengguna (FS-M5)** — Halaman `/bantuan` di customer-web dan admin-web (cara pesan, bayar, lacak; cara terima, picking, kelola kurir, catat penarikan), tip singkat di courier-pwa, onboarding pertama kali yang bisa ditutup. Selesai bila terlihat dari navigasi utama.
+- [x] **WP-23 Panduan pengguna (FS-M5)** — Halaman `/bantuan` di customer-web dan admin-web (cara pesan, bayar, lacak; cara terima, picking, kelola kurir, catat penarikan), tip singkat di courier-pwa, onboarding pertama kali yang bisa ditutup. Selesai bila terlihat dari navigasi utama.
 
 **DS (dimiliki Ida dan Dian; struktur repo disediakan di sini)**
 
-- [ ] **WP-30 Problem statement dan pertanyaan bisnis (DS-M1, DS-M2)** — `data-science/README.md`: 1 halaman masalah, 3–5 pertanyaan (mis. di jarak berapa ongkir menutup biaya kurir, jam/cabang mana pesanan menumpuk, SKU apa paling sering dipesan, durasi antar per zona).
-- [ ] **WP-31 Dataset dan wrangling (DS-M3, DS-M6, DS-D4, DS-L3)** — Notebook/skrip di `data-science/notebooks/` dan `data-science/sql/` yang bisa diulang (gathering, assessing, cleaning), keluaran CSV bersih di `data-science/datasets/`, kamus data di `data-science/data_dictionary.md`, README cara pakai. Label sumber data di setiap baris.
-- [ ] **WP-32 Analisis dan rekomendasi (DS-M4, DS-M5)** — Laporan 2–3 halaman atau visual di `docs/reports/`.
-- [ ] **WP-33 Pengecekan ketepatan (DS-M7)** — Checklist QA: duplikat, nilai kosong, outlier, rekonsiliasi total; kaitkan dengan kartu Data Quality Guard.
+- [x] **WP-30 Problem statement dan pertanyaan bisnis (DS-M1, DS-M2)** — `data-science/README.md`: 1 halaman masalah, 3–5 pertanyaan (mis. di jarak berapa ongkir menutup biaya kurir, jam/cabang mana pesanan menumpuk, SKU apa paling sering dipesan, durasi antar per zona). Selesai, masuk repo 2026-12-05 di `data-science/wrangling_dan_analisis/` (5 pertanyaan bisnis).
+- [x] **WP-31 Dataset dan wrangling (DS-M3, DS-M6, DS-D4, DS-L3)** — Notebook/skrip di `data-science/notebooks/` dan `data-science/sql/` yang bisa diulang (gathering, assessing, cleaning), keluaran CSV bersih di `data-science/datasets/`, kamus data di `data-science/data_dictionary.md`, README cara pakai. Label sumber data di setiap baris. Selesai, masuk repo 2026-12-05 di `data-science/wrangling_dan_analisis/` (data sintetis berlabel).
+- [x] **WP-32 Analisis dan rekomendasi (DS-M4, DS-M5)** — Laporan 2–3 halaman atau visual di `docs/reports/`. Selesai, masuk repo 2026-12-05 di `data-science/wrangling_dan_analisis/` (laporan di `docs/02_…`, bukan `docs/reports/`).
+- [x] **WP-33 Pengecekan ketepatan (DS-M7)** — Checklist QA: duplikat, nilai kosong, outlier, rekonsiliasi total; kaitkan dengan kartu Data Quality Guard. Selesai, masuk repo 2026-12-05 di `data-science/wrangling_dan_analisis/` (28 PASS, 0 FAIL).
 
 ### Tahap 2 — Side Quest
 
 - [ ] **WP-40 Kanal Telegram (AE-S3)** — Owner: Hafizh. Webhook `POST /api/v1/webhooks/telegram` dengan token rahasia, dipasang sebelum `express.json()` seperti webhook Xendit bila butuh body mentah. Hanya intent publik (ongkir, produk, info umum); cek pesanan **hanya di aplikasi** karena butuh login (catat di README). Batas laju per `chat_id`. Selesai bila bot menjawab di Telegram dari URL publik.
 - [ ] **WP-41 Uji penolakan di luar konteks (AE-G4)** — Owner: Hafizh. `services/ml-api/eval/golden_set/oos.jsonl` ≥10 pertanyaan, dijalankan oleh `eval/run_eval.py`; hasil dicatat di README. Selesai bila semua ditolak dengan sopan.
-- [ ] **WP-42 Kualitas model (AE-P1, AE-P2, AE-P3)** — Owner: Hafizh. Laporkan distribusi kelas dan penanganannya (`class_weight`, augmentasi typo/slang), tuning (GridSearchCV) dengan metrik sebelum/sesudah, dan hasil di test beku. Selesai bila README memuat ketiganya.
+- [x] **WP-42 Kualitas model (AE-P1, AE-P2, AE-P3)** — Owner: Hafizh. Laporkan distribusi kelas dan penanganannya (`class_weight`, augmentasi typo/slang), tuning (GridSearchCV) dengan metrik sebelum/sesudah, dan hasil di test beku. Selesai bila README memuat ketiganya.
 - [ ] **WP-43 Penanganan kegagalan dan Swagger (AE-S2, AE-S4, FS-K2)** — Owner: Hafizh. Saklar uji `AI_CHAOS=timeout|quota|down` di ml-api (hanya non-production) untuk mendemokan fallback; tautan Swagger di README. Selesai bila ketiga mode menghasilkan pesan yang jelas, bukan layar kosong.
 - [ ] **WP-44 Dasbor (DS-D1, D2, D3, D5, FS-I3)** — Streamlit di `data-science/dashboard/` (≥4 indikator; filter cabang, periode, SKU; unggah CSV untuk memperbarui data), di-embed lewat iframe di `apps/admin-web/src/features/metrics-embed/` (yang sekarang `.gitkeep`), dengan state galat jika dasbor tidak bisa dimuat.
 - [x] **WP-45 Model ETA (DS-P1–P5, DS-L2, DS-L4, FS-I3)** — **Selesai 2026-12-05 untuk halaman lacak pelanggan**; tampilan di admin belum. Teks asli: DS melatih ≥2 model pada data simulasi/pilot berlabel; AE menyajikan lewat `POST /v1/predict/eta`; FS menampilkan di `apps/api/src/modules/orders/tracking.ts` (sekarang ETA = jarak ÷ `TRACKING_AVG_SPEED_KMH`) dan di admin. Fitur kandidat: jarak rute, berat, jumlah item, jam, hari, cluster motor. Catat bahwa data bersifat simulasi sebagai keterbatasan.
@@ -251,7 +251,7 @@ Dibuat 2026-11-23 setelah D7 diputuskan. Detail tiap paket tetap di bloknya masi
 ### Tahap 4 — Penutup
 
 - [ ] **WP-60 README final** — Owner: Hafizh. Masalah, URL publik, cara menjalankan, tabel perbandingan model, hasil held-out, hasil uji penolakan, contoh request/response, sumber dan lisensi, keterbatasan (data dummy, cold start).
-- [ ] **WP-61 Sinkronisasi Trello** — Perbarui kartu "Checklist Tech Stack" sesuai bagian 3 (terutama koreksi bagian 4) dan sebut pay kurir order FAILED (bagian 2).
+- [x] **WP-61 Sinkronisasi Trello** — Perbarui kartu "Checklist Tech Stack" sesuai bagian 3 (terutama koreksi bagian 4) dan sebut pay kurir order FAILED (bagian 2). Selesai 2026-12-10 (15 kartu "Checklist Tech Stack"; catatan pay FAILED sudah diposting 2026-12-01). Ulangi bila status berubah.
 - [ ] **WP-62 Skrip demo dan pembekuan** — Owner: Hafizh. Perbarui `docs/runbook/demo.md` dengan langkah asisten dan ETA, uji ulang di URL publik dari ponsel, bekukan versi.
 
 ## 7. Aturan kerja di repo
@@ -310,6 +310,8 @@ Spesifikasi dataset ETA (DS): `order_id, branch_id, distance_km, weight_kg, item
 | 2026-12-01 | **WP-14 selesai dan dicentang** (Ollama `qwen2.5:14b`, retrieval leksikal, `t_ret` 0,19). `faq.jsonl` 25: 23 dijawab LLM dari sumber yang benar, 2 ditolak ("ada cod gak min": potongan benar tidak masuk top-3; "lacak kurir": skor 0,184 di bawah ambang), 0 sumber salah. `oos.jsonl` 12/12 ditolak. Latensi LLM hangat median 1,4 s, maks 3,6 s (batas 4 s). Mutu jawaban lemah pada 3 pertanyaan (total berubah, barang kurang saat diterima, menit perkiraan tiba). Dense `nomic-embed-text` tidak mencapai recall 90% (21/25), jadi tidak dipakai. Belum: uji ulang dengan Gemini setelah migrasi, `ml-api` online dengan LLM, cap bulanan di Node. |
 | 2026-12-01 | **Dense `bge-m3` dikalibrasi** (Ollama, MIT): potongan benar di top-3 24/25, `t_ret` 0,5683, 0 OOS di atas ambang. Lewat `/v1/chat` dengan `qwen2.5:14b`, leksikal dan dense sama-sama 23/25 benar dan 12/12 OOS ditolak; dense menjawab "lacak kurir" tetapi menolak "produk habis"; "ada cod gak min" gagal di keduanya. AE-G1 → ✅ untuk pengembangan lokal. Tabel di `services/ml-api/eval/retrieval_report.md`. Belum: kalibrasi embedding Gemini; muat ulang `bge-m3` (1,8 s) melewati batas embedding 1,5 s. |
 | 2026-12-01 | **Gemini diuji terhadap API asli** (free tier, `gemini-3.5-flash-lite` + `gemini-embedding-001`, dari laptop). Adapter jalan tanpa perubahan kode. `t_ret` Gemini 0,7225 (top-3 25/25); golden set leksikal dan dense sama-sama 22/25 benar, 12/12 OOS ditolak, latensi maks 2,0 s. Env deploy ditambahkan di `render.yaml`. Belum: env diisi di dashboard Render, uji online, batas RPM/RPD proyek dicek di AI Studio, pemberitahuan ke pengguna bahwa pertanyaan diproses Google (free tier dipakai untuk pengembangan produk dan bisa dibaca peninjau). AE-M5 tetap 🟡 sampai uji online. |
+| 2026-12-10 | **Status checklist dihitung ulang untuk tiga LP** dan kartu Trello "Checklist Tech Stack" disamakan: 54 ✅ / 6 🟡 / 3 ❌. Dicek dari luar: API, ml-api (`llm: up`, model intent dan sentimen termuat), tiga situs, dan dasbor Streamlit hidup. Pencarian sinonim ("migor") dan field varian sudah jalan di API publik, jadi migrasi 022 dan 024 terpasang; tabel `pgmigrations` tidak dibaca langsung. WP-30–33 dicentang dari isi paket DS. Belum: AE-P2, FS-M5, FS-U1; tes, skrip DS, dan alur belanja di URL publik tidak dijalankan. |
+| 2026-12-08 | **Penutup plan DS-AE (`/gas 1`–`/gas 15`).** Langkah 1–14 selesai: router intent di `ai-gateway`, cek pesanan + ETA, katalog (WP-51), stok, ongkir, komplain, tampilan kartu, evaluasi routing (akurasi golden set 0,861 sebelum varian; 0,872 sesudah langkah 14), sentimen (WP-52a), ulasan + ringkasan admin (WP-52b), dan varian ukuran/ecer. Status AE-P4, FS-I3, DS-P5, WP-51, WP-52 diperbarui. Belum: deploy (migrasi 022–024 ke Supabase, build ml-api), tinjauan tim atas golden set routing, dan jawaban F1–F5 (Alga) serta T1–T3 (pemilik toko) untuk varian. |
 | 2026-12-05 | **WP-45 ETA disajikan.** `services/ml-api/app/eta.py` melatih ulang model DS (Ridge α=100) saat build image; test beku sama dengan DS (MAE 2,905, RMSE 4,224, R² 0,726). `POST /v1/predict/eta` sesuai kontrak v0.2. Node memanggilnya saat kurir mengambil pesanan, menyimpan di `orders.eta_*` (migrasi 021), dan halaman lacak pelanggan menampilkan jendela tiba. Belum: deploy (migrasi Supabase + build ml-api), tampilan admin, uji di URL publik. 2 tes `payments` reconciliation gagal juga di `main` tanpa perubahan ini. |
 
 ## 10. Risiko
@@ -331,3 +333,5 @@ Spesifikasi dataset ETA (DS): `order_id, branch_id, distance_km, weight_kg, item
 | 2026-12-01 | **WP-13 selesai di kode, belum dicentang** (branch `feat/wp-13-intent`): `POST /v1/intent` sesuai kontrak 0.2.1, `/health` melaporkan `model_version`, `mlIntent` di Node dan `pnpm --filter api ml:check`. Diuji lokal: pytest 45 lulus, `pnpm test` API 241 lulus, image Docker dipanggil dari Node (RAM sekitar 104 MB). Belum: merge, deploy Render, dan `ml:check` ke URL online. AE-M7 tetap 🟡 sampai itu lulus. |
 | 2026-12-01 | **WP-13 selesai.** PR #15 di-merge dan `2m-ml-api` ter-deploy: `/health` melaporkan `intent-v1-a-45ada3d9`, `POST /v1/intent` tanpa kunci 401. Pemilik menjalankan `ml:check` (klien Node `mlIntent`, dari laptop) ke URL online dan mendapat `cek_pesanan` (645 ms, instance hangat). AE-M7 → ✅. Belum diuji: panggilan dari proses `2m-api` yang ter-deploy (belum ada rute yang memakai `mlIntent`) dan waktu cold start. |
 | 2026-12-01 | **WP-16 selesai di kode** (branch `feat/wp-16-assistant-ui`): tombol mengambang di customer-web (bulat di ponsel, pil berlabel dari 768px; disembunyikan di keranjang, alamat, checkout, bayar) membuka `/asisten` dengan riwayat `GET /history`, titik mengetik, label "Ringkasan langsung dari FAQ" saat `fallback_used`, dan pesan berbeda untuk layanan mati/timeout, kuota habis, terlalu panjang (dicek sebelum kirim) dan tanpa jawaban (`sources` kosong), dengan tombol "Chat admin toko". Diuji di stack lokal pada 375px melawan API asli (503 tanpa ml-api) dan ml-api tiruan untuk jawaban, tolak, timeout dan kuota; customer-web 5 tes, API 240/241 (`checkout-idempotency` flaky di run penuh, lulus 2× sendiri). Belum: uji di ponsel pada URL publik (menunggu ml-api `/v1/chat` WP-14 ter-deploy). AE-M5 → 🟡. |
+| 2026-12-10 | **WP-23 selesai di kode** (branch `feat/wp-23-42-guide-and-tuning`, belum di-merge dan belum di-deploy). `/bantuan` di tiga aplikasi, dibuka dari header; onboarding pertama kali: kartu (customer, kurir) dan dialog (admin). Catatan dialog "Batalkan order" di admin diperbaiki: refund dibuat otomatis, bukan manual. Dicek di stack lokal pada 375, 1100 dan 1440 px (customer juga 768; kurir hanya 375); tes API 551, customer-web 13, shared 30 lulus. **Temuan, belum diubah:** `knowledge/pesanan.md` dan `refund.md` menyebut pesanan tetap dikirim bila ada barang kosong, padahal server menolak berangkat sebelum semua barang lengkap (`PICKING_INCOMPLETE`). Panduan mengikuti perilaku aplikasi; tim perlu memilih mana yang benar. |
+| 2026-12-10 | **WP-42 selesai di kode** (branch yang sama dengan WP-23). `services/ml-api/eval/tune_intent.py` menguji 72 pengaturan dengan GridSearchCV pada train saja: CV macro-F1 0,806 → 0,822, `test_beku` 0,800 → 0,828 (7 pesan membaik, 3 memburuk, jadi belum bisa dibedakan dari kebetulan). `class_weight` sendirian tidak membantu; augmentasi typo hanya menaikkan skor teks typo 0,009. Model yang dilayani tetap `intent-v1-a-45ada3d9`, karena menggantinya berarti mengalibrasi ulang ambang router. pytest 172 lulus. AE-P1 dan AE-P2 → ✅. Hitungan di 3.4 belum diperbarui. |

@@ -3,7 +3,7 @@ import { Link, Navigate, Outlet, useLocation, useMatch } from "react-router-dom"
 import { useAuth } from "../lib/auth";
 import { useBranches, useCart, useChatThreads } from "../lib/queries";
 import { cn } from "../lib/utils";
-import { IconCart, IconChat, IconChevron, IconPin, IconReceipt, IconSearch, IconStore, IconUser } from "../components/Icons";
+import { IconCart, IconChat, IconChevron, IconHelp, IconPin, IconReceipt, IconSearch, IconStore, IconUser } from "../components/Icons";
 import { PageSkeleton } from "../components/States";
 import { AssistantFab } from "../features/assistant/AssistantFab";
 
@@ -112,18 +112,27 @@ export function Layout() {
                 {t.badge?.(BADGE_INLINE)}
               </Link>
             ))}
+            <Link to="/bantuan" aria-current={pathname === "/bantuan" ? "page" : undefined} className="nav-link">
+              Bantuan
+            </Link>
           </nav>
 
-          {onCatalog && (
-            <button
-              type="button"
-              aria-label="Cari produk"
-              onClick={() => document.getElementById(CATALOG_SEARCH_ID)?.focus()}
-              className="icon-btn ml-auto md:hidden"
-            >
-              <IconSearch />
-            </button>
-          )}
+          {/* The phone tab bar is full at five, so help sits in the header there. */}
+          <div className="ml-auto flex shrink-0 gap-2 md:hidden">
+            {onCatalog && (
+              <button
+                type="button"
+                aria-label="Cari produk"
+                onClick={() => document.getElementById(CATALOG_SEARCH_ID)?.focus()}
+                className="icon-btn"
+              >
+                <IconSearch />
+              </button>
+            )}
+            <Link to="/bantuan" aria-label="Bantuan" aria-current={pathname === "/bantuan" ? "page" : undefined} className="icon-btn">
+              <IconHelp />
+            </Link>
+          </div>
         </div>
       </header>
 

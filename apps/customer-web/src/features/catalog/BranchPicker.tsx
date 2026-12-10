@@ -2,11 +2,13 @@ import { Link } from "react-router-dom";
 import { useBranches } from "../../lib/queries";
 import { IconChevron, IconPin } from "../../components/Icons";
 import { ErrorCard, rise } from "../../components/States";
+import { WelcomeCard } from "../help/WelcomeCard";
 
 export function BranchPicker() {
   const { data, isLoading, isError } = useBranches();
   return (
     <main className="app-main">
+      <WelcomeCard />
       <h1 className="t-headline">Pilih cabang</h1>
       {isLoading && (
         <div className="space-y-3" aria-busy="true" aria-label="Memuat">

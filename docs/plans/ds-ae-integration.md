@@ -166,7 +166,7 @@ Urutan saran: 1 → 2 → 3 → 4 → 9 (demo pertama: "pesanan saya sampai kapa
 - **Selesai bila:** tes hijau dan diverifikasi di browser.
 
 ### Langkah 15 — Penutup
-- [ ] Selesai
+- [x] Selesai (2026-12-08). Status di `PROJECT_PLAN.md` (AE-P4, FS-I3, DS-P5, WP-51, WP-52) dan satu baris log bagian 9; README ml-api mendapat bagian routing. SOURCES tidak berubah: sumber sentimen (scikit-learn, `sentiment_v1.csv`) dan routing sudah tercatat di langkah sebelumnya.
 - **Model:** Haiku 5.5, Low. **Butuh:** langkah yang sudah dikerjakan. **Cabang:** `docs/gas-15-wrap`.
 - **Kerjakan:** perbarui status butir di `docs/PROJECT_PLAN.md` (AE-P4, FS-I3, DS-P5, WP-51, WP-52), tambah satu baris log di bagian 9, README ml-api (endpoint sentimen, routing), dan `docs/SOURCES.md`. Jangan mengubah bagian lain.
 - **Selesai bila:** diff hanya menyentuh dokumen.
