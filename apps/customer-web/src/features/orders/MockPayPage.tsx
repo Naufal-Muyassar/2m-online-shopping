@@ -3,6 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { formatIDR, type MockInvoice } from "@2m/shared";
 import { api, errorMessage } from "../../lib/api";
+import { paymentMethodLabel } from "../../lib/payment";
 import { useToast } from "../../lib/toast";
 import { ErrorCard, PageSkeleton } from "../../components/States";
 import { DemoBanner } from "../../components/DemoBanner";
@@ -19,7 +20,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-// Stand-in for the hosted payment page (API runs with PAYMENT_PROVIDER=mock and DEMO_MODE=true).
+// Stand-in for the hosted payment page: the SIMULATION method, or every method when the API runs with PAYMENT_PROVIDER=mock.
 export function MockPayPage() {
   const { invoiceId = "" } = useParams();
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ export function MockPayPage() {
           <p className="t-figure mt-1">{formatIDR(inv.amount)}</p>
           <dl className="card-footer grid gap-x-8 gap-y-2 sm:grid-cols-2">
             <Row label="Metode">
-              <span className="font-semibold">{inv.method}</span>
+              <span className="font-semibold">{paymentMethodLabel(inv.method)}</span>
             </Row>
             <Row label="Status">
               <span className={`pill pill-dot ${pending ? "pill-warning" : "pill-info"}`}>{inv.status}</span>

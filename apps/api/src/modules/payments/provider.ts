@@ -11,6 +11,7 @@ export interface Invoice {
   invoiceUrl: string;
   expiresAt: Date;
   feesPaidAmount: number | null;
+  qrCodeUrl?: string;
 }
 
 export interface CreateInvoiceInput {
@@ -42,8 +43,10 @@ export class PaymentProviderError extends Error {
 export interface PaymentProvider {
   createInvoice(input: CreateInvoiceInput): Promise<Invoice>;
   getInvoice(invoiceId: string): Promise<Invoice>;
-  findInvoiceByExternalId(externalId: string): Promise<Invoice | null>;
+  // With retryInput a provider that cannot look up an unopened payment page may create it again under the same id.
+  findInvoiceByExternalId(externalId: string, retryInput?: CreateInvoiceInput): Promise<Invoice | null>;
+  getQrCode?(invoiceId: string): Promise<Uint8Array>;
   // Signature only: refunds are out of scope until the refunds module exists.
   refund(input: RefundInput): Promise<never>;
-  verifyCallbackToken(token: string | undefined): boolean;
+  verifyCallback(payload: unknown, token?: string): boolean;
 }

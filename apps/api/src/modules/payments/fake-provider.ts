@@ -7,9 +7,10 @@ import {
   type RefundInput,
 } from "./provider";
 
+const FAKE_MIDTRANS_SIGNATURE = "a".repeat(128);
+
 // In-memory provider for tests: invoices only change through pay() / expire().
 export class FakeProvider implements PaymentProvider {
-  readonly callbackToken = "test-callback-token";
   readonly invoices = new Map<string, Invoice>();
   createCalls = 0;
   getCalls = 0;
@@ -44,7 +45,7 @@ export class FakeProvider implements PaymentProvider {
 
   async getInvoice(invoiceId: string): Promise<Invoice> {
     this.getCalls++;
-    const invoice = this.invoices.get(invoiceId);
+    const invoice = this.invoices.get(invoiceId) ?? [...this.invoices.values()].find((item) => item.externalId === invoiceId);
     if (!invoice) throw new PaymentProviderError("not found", false, 404);
     return { ...invoice };
   }
@@ -58,8 +59,9 @@ export class FakeProvider implements PaymentProvider {
     throw new PaymentProviderError("not implemented", false);
   }
 
-  verifyCallbackToken(token: string | undefined): boolean {
-    return token === this.callbackToken;
+  verifyCallback(payload: unknown): boolean {
+    return !!payload && typeof payload === "object" &&
+      (payload as { signature_key?: unknown }).signature_key === FAKE_MIDTRANS_SIGNATURE;
   }
 
   pay(invoiceId: string, paidAmount?: number, status: "PAID" | "SETTLED" = "PAID"): void {

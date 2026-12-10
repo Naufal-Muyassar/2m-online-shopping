@@ -195,7 +195,7 @@ pnpm dev
 
 - Courier PWA http://localhost:5173, Admin http://localhost:5174, Customer http://localhost:5175, API http://localhost:3000
 - Login demo: password `demo1234`; email `super@2m.local` (super admin) dan `admin@2m.local` (admin cabang). Kurir dan customer memakai nomor HP di `db/seeds/demo/constants.ts` (mis. `081200000011`).
-- Jangan commit `.env`. Key Xendit boleh kosong untuk dev.
+- Jangan commit `.env`. Key Midtrans boleh kosong untuk dev (`PAYMENT_PROVIDER=mock`); cara memakai sandbox ada di `docs/runbook/midtrans-sandbox.md`.
 - Tanpa Docker: isi `DATABASE_URL` di `.env` dengan Postgres lain (lokal atau Neon), lalu `pnpm db:reset:demo`. Upload foto bukti (MinIO) tidak berfungsi.
 - Edit UI cukup di `apps/*/src`; Vite hot-reload otomatis.
 

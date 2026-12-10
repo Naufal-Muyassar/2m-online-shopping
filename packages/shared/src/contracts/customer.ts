@@ -4,7 +4,8 @@ import { ORDER_STATUSES } from "../constants";
 import { customerRefundSchema } from "./refunds";
 import { routePathSchema, routeSourceSchema } from "./routing";
 
-export const PAYMENT_METHODS = ["QRIS", "VA_BCA", "VA_BNI", "VA_BRI", "VA_MANDIRI", "EWALLET"] as const;
+// SIMULATION settles through the demo payment page and is only offered when DEMO_MODE=true.
+export const PAYMENT_METHODS = ["QRIS", "VA_BCA", "VA_BNI", "VA_BRI", "VA_MANDIRI", "EWALLET", "SIMULATION"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 
@@ -198,9 +199,16 @@ export const orderSummarySchema = z.object({
 });
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
-// POST /orders response: the customer is redirected to invoice_url (Xendit hosted payment page).
+// POST /orders response: the customer is redirected to invoice_url (Midtrans Snap, or the demo payment page).
 export const createdOrderSchema = orderSummarySchema.extend({ invoice_url: z.string().url() });
 export type CreatedOrder = z.infer<typeof createdOrderSchema>;
+
+// POST /orders/:id/cancel (customer, own order, only while PENDING_PAYMENT)
+export const customerCancelOrderRequestSchema = z.object({
+  reason: z.string().trim().min(1).max(200),
+  idempotency_key: uuid,
+});
+export type CustomerCancelOrderRequest = z.infer<typeof customerCancelOrderRequestSchema>;
 
 // GET /orders?cursor=&limit= (customer, own orders, newest first)
 export const orderListQuerySchema = z.object({
@@ -230,6 +238,9 @@ export const FAILURE_LABELS: Record<string, string> = {
   CUSTOMER_UNREACHABLE: "Kurir tidak dapat menghubungi penerima",
   ADDRESS_NOT_FOUND: "Alamat tidak ditemukan",
   REFUSED: "Pesanan ditolak penerima",
+  CUSTOMER_CANCELLED: "Pesanan Anda batalkan sebelum dibayar",
+  PAYMENT_EXPIRED: "Waktu pembayaran habis",
+  PAYMENT_INIT_FAILED: "Pembayaran tidak bisa dimulai",
 };
 export const FAILURE_LABEL_DEFAULT = "Pengantaran tidak berhasil";
 

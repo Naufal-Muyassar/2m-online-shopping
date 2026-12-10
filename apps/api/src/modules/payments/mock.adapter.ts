@@ -19,11 +19,11 @@ interface MockInvoiceRow {
   paid_at: Date | null;
 }
 
-// A PENDING invoice past its expiry reads as EXPIRED, like the hosted Xendit invoice does.
+// A PENDING invoice past its expiry reads as EXPIRED, like a hosted gateway invoice.
 const COLUMNS = `invoice_id, external_id, amount, method, expires_at, paid_at,
   CASE WHEN status = 'PENDING' AND expires_at <= now() THEN 'EXPIRED' ELSE status END AS status`;
 
-// Dev/demo stand-in for Xendit, backed by the mock_invoices table. Never selected in production (see env.ts).
+// Demo-only payment adapter backed by mock_invoices. It is selected only for the SIMULATION method or mock mode.
 export class MockAdapter implements PaymentProvider {
   constructor(
     private readonly db: Pick<Pool, "query">,
@@ -70,8 +70,8 @@ export class MockAdapter implements PaymentProvider {
     throw new PaymentProviderError("Refunds are not implemented", false);
   }
 
-  // The mock has no gateway callbacks, so the Xendit webhook is always refused.
-  verifyCallbackToken(_token: string | undefined): boolean {
+  // Simulation invoices do not have gateway callbacks.
+  verifyCallback(_payload: unknown, _token?: string): boolean {
     return false;
   }
 

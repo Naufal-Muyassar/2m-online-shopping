@@ -11,17 +11,19 @@ export interface LockedOrder {
   status: OrderStatus;
   grand_total: number;
   invoice_id: string | null;
+  payment_method: string | null;
 }
 
 export async function lockOrderByCode(tx: Tx, code: string): Promise<LockedOrder | null> {
   const res = await tx.query<LockedOrder>(
-    `SELECT id, code, branch_id, status, grand_total, invoice_id FROM orders WHERE code = $1 FOR UPDATE`,
+    `SELECT id, code, branch_id, status, grand_total, invoice_id, payment_method FROM orders WHERE code = $1 FOR UPDATE`,
     [code],
   );
   return res.rows[0] ?? null;
 }
 
 export interface PaymentEventInput {
+  provider: "midtrans";
   invoiceId: string;
   externalId: string | null;
   status: string;
@@ -32,11 +34,11 @@ export interface PaymentEventInput {
 // A duplicate (invoice_id, status) returns the stored row, so the caller can skip work that is already processed.
 export async function recordEvent(db: Db, e: PaymentEventInput): Promise<{ id: string; processed: boolean }> {
   const inserted = await db.query<{ id: string }>(
-    `INSERT INTO payment_events (invoice_id, external_id, status, raw_body, headers)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO payment_events (provider, invoice_id, external_id, status, raw_body, headers)
+     VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT (invoice_id, status) DO NOTHING
      RETURNING id`,
-    [e.invoiceId, e.externalId, e.status, e.rawBody, JSON.stringify(e.headers)],
+    [e.provider, e.invoiceId, e.externalId, e.status, e.rawBody, JSON.stringify(e.headers)],
   );
   if (inserted.rows[0]) return { id: inserted.rows[0].id, processed: false };
   const existing = await db.query<{ id: string; processed_at: Date | null }>(
@@ -58,12 +60,21 @@ export interface PendingInvoiceOrder {
   id: string;
   code: string;
   invoice_id: string;
+  payment_method: string;
+  grand_total: number;
+  invoice_expires_at: Date;
+  expired: boolean;
+  // Far past its expiry: the gateway had ample time to report an outcome.
+  abandoned: boolean;
 }
 
-// Orders whose invoice has expired or that have waited longer than maxAgeMin: Xendit is asked for the truth.
+// Orders whose invoice has expired or that have waited longer than maxAgeMin: the configured gateway is asked for the truth.
 export async function listStalePending(db: Db, maxAgeMin: number, limit: number): Promise<PendingInvoiceOrder[]> {
   const res = await db.query<PendingInvoiceOrder>(
-    `SELECT id, code, invoice_id FROM orders
+    `SELECT id, code, invoice_id, payment_method, grand_total, invoice_expires_at,
+            COALESCE(invoice_expires_at < now(), false) AS expired,
+            COALESCE(invoice_expires_at < now() - interval '1 hour', false) AS abandoned
+     FROM orders
      WHERE status = 'PENDING_PAYMENT' AND invoice_id IS NOT NULL
        AND (invoice_expires_at < now() OR created_at < now() - make_interval(mins => $1))
      ORDER BY created_at
@@ -74,9 +85,9 @@ export async function listStalePending(db: Db, maxAgeMin: number, limit: number)
 }
 
 // Orders that never got their invoice attached (crash between Tx1 and Tx2).
-export async function listStuckCreated(db: Db, maxAgeMin: number, limit: number): Promise<{ id: string; code: string }[]> {
-  const res = await db.query<{ id: string; code: string }>(
-    `SELECT id, code FROM orders
+export async function listStuckCreated(db: Db, maxAgeMin: number, limit: number): Promise<{ id: string; code: string; payment_method: string }[]> {
+  const res = await db.query<{ id: string; code: string; payment_method: string }>(
+    `SELECT id, code, payment_method FROM orders
      WHERE status = 'CREATED' AND created_at < now() - make_interval(mins => $1)
      ORDER BY created_at
      LIMIT $2`,

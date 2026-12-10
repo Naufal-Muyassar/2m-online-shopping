@@ -8,7 +8,7 @@ import * as cartRepo from "../../src/modules/cart/repo";
 import { placeOrder } from "../../src/modules/orders/test-fixtures";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
-import { handleXenditWebhook } from "../../src/modules/payments/service";
+import { settleFromInvoice } from "../../src/modules/payments/service";
 import { processBatch } from "../../src/modules/events/service";
 import * as ordersRepo from "../../src/modules/orders/repo";
 import { rebuildCounters, releaseOrder, setStock, sweepExpired } from "../../src/modules/inventory/service";
@@ -104,10 +104,10 @@ async function drainOutbox(): Promise<void> {
 const reservationStatuses = async (orderId: string) =>
   (await pool.query(`SELECT status FROM stock_reservations WHERE order_id = $1 ORDER BY product_id`, [orderId])).rows.map((r) => r.status);
 
-const pay = (inv: { id: string; externalId: string; amount: number }) =>
-  handleXenditWebhook(JSON.stringify({ id: inv.id, external_id: inv.externalId, status: "PAID", amount: inv.amount }), {
-    "x-callback-token": fake.callbackToken,
-  });
+const pay = async (inv: { id: string }) => {
+  fake.pay(inv.id);
+  return settleFromInvoice(await fake.getInvoice(inv.id));
+};
 
 describe("stock reservation", () => {
   it("lets exactly one of 50 parallel checkouts take the last unit", async () => {
@@ -232,8 +232,7 @@ describe("stock reservation", () => {
       (await pool.query(`SELECT invoice_id FROM stock_reservations WHERE order_id = $1`, [order.id])).rows[0].invoice_id,
     ).toBe(inv.id);
 
-    fake.pay(inv.id);
-    expect(await pay(inv)).toBe(200);
+    expect(await pay(inv)).toBe("PAID");
     await drainOutbox();
 
     expect(await reservationStatuses(order.id)).toEqual(["COMMITTED"]);

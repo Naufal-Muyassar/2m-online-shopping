@@ -7,7 +7,7 @@ import * as cart from "../../src/modules/cart/service";
 import { createOrder } from "../../src/modules/orders/customer";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
-import { handleXenditWebhook } from "../../src/modules/payments/service";
+import { settleFromInvoice } from "../../src/modules/payments/service";
 import { processBatch } from "../../src/modules/events/service";
 import { sweepExpired } from "../../src/modules/inventory/service";
 import { counterKey, readCounter } from "../../src/modules/inventory/counters";
@@ -213,9 +213,7 @@ describe("stock guards behind the Redis counter", () => {
 
     const inv = fake.latest();
     fake.pay(inv.id);
-    await handleXenditWebhook(JSON.stringify({ id: inv.id, external_id: inv.externalId, status: "PAID", amount: inv.amount }), {
-      "x-callback-token": fake.callbackToken,
-    });
+    await settleFromInvoice(await fake.getInvoice(inv.id));
     await drainOutbox();
     expect((await pool.query(`SELECT status FROM stock_reservations WHERE order_id = $1`, [order.id])).rows[0].status).toBe("COMMITTED");
     expect(await readCounter(fx.branchId, productId)).toBe(1);

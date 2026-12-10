@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import type { Address, CalculatePriceRequest, PriceBreakdown } from "@2m/shared";
 import type { Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
+import { env } from "../../config/env";
 import * as addressRepo from "../address/repo";
 import { assertInCoverage } from "../address/service";
 import { stockProvider } from "../catalog/stock";
@@ -39,6 +40,9 @@ export async function quote(
   opts: { lockCart?: boolean } = {},
 ): Promise<Quote> {
   if (req.voucher_code) throw new AppError(400, "VOUCHER_UNSUPPORTED", "Vouchers are not supported yet");
+  if (req.payment_method === "SIMULATION" && !env.DEMO_MODE) {
+    throw new AppError(400, "SIMULATION_NOT_AVAILABLE", "Simulation payments are only available in demo mode");
+  }
 
   const { limits, pricing } = await requireBranchConfig(db, req.branch_id);
   const address = await addressRepo.find(db, userId, req.address_id);
@@ -75,7 +79,8 @@ export async function quote(
   const { fee_floor: feeFloor, fee_cap: feeCap, ...shippingFees } = shipping;
   const wageFull = courierWageFull(pricing, distanceKm);
   const voucherDiscount = 0;
-  const paymentFee = computePaymentFee(await paymentFeeConfig(db, req.payment_method), subtotal + shipping.final_shipping_cost);
+  const feeMethod = req.payment_method === "SIMULATION" ? "QRIS" : req.payment_method;
+  const paymentFee = computePaymentFee(await paymentFeeConfig(db, feeMethod), subtotal + shipping.final_shipping_cost);
 
   return {
     cartId,

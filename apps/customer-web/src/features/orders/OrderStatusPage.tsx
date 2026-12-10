@@ -2,11 +2,13 @@ import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CUSTOMER_STATUS_LABELS, CUSTOMER_TIMELINE, formatIDR, type OrderStatus } from "@2m/shared";
 import { useOrder } from "../../lib/queries";
+import { paymentMethodLabel } from "../../lib/payment";
 import { cn } from "../../lib/utils";
 import { IconReceipt, IconStore } from "../../components/Icons";
 import { ErrorCard, PageSkeleton } from "../../components/States";
 import { StatusPill } from "../../components/StatusPill";
 import { CourierChatButton } from "./CourierChatButton";
+import { PendingPaymentCard } from "./PendingPaymentCard";
 import { TrackingCard } from "./TrackingCard";
 import { RefundSection } from "./RefundSection";
 import { ReviewSection } from "./ReviewSection";
@@ -122,14 +124,7 @@ export function OrderStatusPage() {
           </ol>
 
           {order.status === "PENDING_PAYMENT" && (
-            <div className="notice flex flex-col items-start gap-3">
-              <p>Pesanan menunggu pembayaran.</p>
-              {data.invoice_url && (
-                <a href={data.invoice_url} className="btn btn-primary">
-                  Bayar sekarang
-                </a>
-              )}
-            </div>
+            <PendingPaymentCard key={order.id} orderId={order.id} invoiceUrl={data.invoice_url} expiresAt={data.invoice_expires_at} />
           )}
 
           {order.status === "DELIVERED" && <ReviewSection orderId={order.id} review={data.review} />}
@@ -219,7 +214,7 @@ export function OrderStatusPage() {
             <dl className="card-footer flex items-baseline justify-between gap-3">
               <div>
                 <dt className="t-label">Pembayaran</dt>
-                <dd className="mt-0.5 font-semibold">{payment.method ?? "-"}</dd>
+                <dd className="mt-0.5 font-semibold">{paymentMethodLabel(payment.method)}</dd>
               </div>
               {payment.paid_at && <dd className="t-label text-right tabular-nums">Dibayar {fmtTime(payment.paid_at)}</dd>}
             </dl>

@@ -27,7 +27,7 @@
 - Produk: pemesanan sembako online dan kurir mandiri 2M, multi-cabang. Tiga aplikasi web (`customer-web`, `courier-pwa`, `admin-web`), satu API Express, Postgres, Redis, penyimpanan objek untuk foto bukti.
 - Tim (dari briefing): FS Alga Firmansyah dan Zoelkiflie Ahmadhani; AE Mohammad Hafizh Ayatillah (juga Project Lead) dan Naufal Muyassar (di Trello tertulis "Noval Muyasar", samakan ejaan); DS Dian Anggun Sari dan Ida Masruroh.
 - Remote GitHub: `Naufal-Muyassar/2m-online-shopping`. Git user lokal: `hafizhayatillah-bit`.
-- Mode demo: pembayaran **simulasi** (`PAYMENT_PROVIDER=mock`, `DEMO_MODE=true`) adalah jalur resmi. Adapter Xendit ada tetapi ditunda. Order hasil simulasi ditandai `orders.is_demo_payment`.
+- Mode demo: pembayaran **simulasi** (`PAYMENT_PROVIDER=mock`, `DEMO_MODE=true`) adalah jalur resmi. Midtrans Snap sandbox tersedia lewat `PAYMENT_PROVIDER=midtrans` (`docs/runbook/midtrans-sandbox.md`), menggantikan adapter Xendit. Order hasil simulasi ditandai `orders.is_demo_payment`.
 - Bahasa UI dan pesan error untuk pengguna: Indonesia.
 - Catatan Trello yang harus ikut saat update berikutnya: pay kurir untuk order **FAILED** ikut dikreditkan ke saldo (`courier_pay_final = round(courier_wage × failed_pay_fraction)`), selain DELIVERED.
 
@@ -232,7 +232,7 @@ Dibuat 2026-11-23 setelah D7 diputuskan. Detail tiap paket tetap di bloknya masi
 
 ### Tahap 2 — Side Quest
 
-- [ ] **WP-40 Kanal Telegram (AE-S3)** — Owner: Hafizh. Webhook `POST /api/v1/webhooks/telegram` dengan token rahasia, dipasang sebelum `express.json()` seperti webhook Xendit bila butuh body mentah. Hanya intent publik (ongkir, produk, info umum); cek pesanan **hanya di aplikasi** karena butuh login (catat di README). Batas laju per `chat_id`. Selesai bila bot menjawab di Telegram dari URL publik.
+- [ ] **WP-40 Kanal Telegram (AE-S3)** — Owner: Hafizh. Webhook `POST /api/v1/webhooks/telegram` dengan token rahasia, dipasang sebelum `express.json()` seperti webhook pembayaran bila butuh body mentah. Hanya intent publik (ongkir, produk, info umum); cek pesanan **hanya di aplikasi** karena butuh login (catat di README). Batas laju per `chat_id`. Selesai bila bot menjawab di Telegram dari URL publik.
 - [x] **WP-41 Uji penolakan di luar konteks (AE-G4)** — Owner: Hafizh. `services/ml-api/eval/golden_set/oos.jsonl` ≥10 pertanyaan, dijalankan oleh `eval/run_eval.py`; hasil dicatat di README. Selesai bila semua ditolak dengan sopan.
 - [x] **WP-42 Kualitas model (AE-P1, AE-P2, AE-P3)** — Owner: Hafizh. Laporkan distribusi kelas dan penanganannya (`class_weight`, augmentasi typo/slang), tuning (GridSearchCV) dengan metrik sebelum/sesudah, dan hasil di test beku. Selesai bila README memuat ketiganya.
 - [x] **WP-43 Penanganan kegagalan dan Swagger (AE-S2, AE-S4, FS-K2)** — Owner: Hafizh. Saklar uji `AI_CHAOS=timeout|quota|down` di ml-api (hanya non-production) untuk mendemokan fallback; tautan Swagger di README. Selesai bila ketiga mode menghasilkan pesan yang jelas, bukan layar kosong.
