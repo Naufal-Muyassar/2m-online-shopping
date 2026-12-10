@@ -11,7 +11,7 @@ from app.eta import load_eta_model
 from app.sentiment import load_sentiment_model
 from app.services.chat import PROMPT_VERSION, ChatService
 from app.services.intent import IntentModel, load_intent_model
-from app.services.llm import create_embedder, create_llm
+from app.services.llm import ChaosLLM, create_embedder, create_llm
 from app.services.rag import DenseIndex, load_knowledge_base, load_thresholds
 from app.services.resilience import CircuitBreaker, RateLimiter
 
@@ -37,7 +37,11 @@ def create_chat_service(settings: Settings, intent_model: IntentModel | None) ->
     # A broken AI configuration degrades to extractive answers; it must not stop the service.
     llm, system_prompt, embedder = None, "", None
     try:
-        llm = create_llm(settings.llm_provider, settings.llm_model, settings.ollama_url, settings.gemini_api_key)
+        if settings.ai_chaos:
+            llm = ChaosLLM(settings.ai_chaos)
+            logger.warning("AI_CHAOS=%s: every LLM call fails on purpose", settings.ai_chaos)
+        else:
+            llm = create_llm(settings.llm_provider, settings.llm_model, settings.ollama_url, settings.gemini_api_key)
         if llm:
             system_prompt = (settings.prompts_dir / f"{PROMPT_VERSION}.md").read_text(encoding="utf-8")
     except (ValueError, OSError) as exc:
@@ -79,7 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
     app = FastAPI(
         title="2M ml-api (internal)",
-        version="0.4.0",
+        version="0.3.0",
         description="Internal ML service. Only the Node API calls it; /v1 requires `X-Internal-Key`.",
     )
     app.state.settings = settings

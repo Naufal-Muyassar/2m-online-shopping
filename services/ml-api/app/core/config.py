@@ -1,3 +1,4 @@
+import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -9,6 +10,8 @@ from app.services.rag import DEFAULT_KNOWLEDGE_DIR
 # 500-char message plus 6 history turns of 1000 chars fits well under this, even JSON-escaped.
 DEFAULT_MAX_BODY_BYTES = 64 * 1024
 DEFAULT_PROMPTS_DIR = Path(__file__).resolve().parents[2] / "prompts"
+
+logger = logging.getLogger("ml-api")
 
 
 @dataclass(frozen=True)
@@ -30,6 +33,17 @@ class Settings:
     chat_deadline: float = 6.5
     llm_rpm: int = 0
     llm_rpd: int = 0
+    # Demo switch: makes every LLM call fail as "timeout", "quota" or "down". "" is normal operation.
+    ai_chaos: str = ""
+
+
+def _ai_chaos() -> str:
+    mode = os.environ.get("AI_CHAOS", "").strip().lower()
+    # Render sets RENDER on every service: a switch left on there would break the public assistant.
+    if mode and os.environ.get("RENDER"):
+        logger.warning("AI_CHAOS is ignored on Render")
+        return ""
+    return mode
 
 
 def load_settings() -> Settings:
@@ -48,4 +62,5 @@ def load_settings() -> Settings:
         chat_deadline=float(os.environ.get("CHAT_DEADLINE_S") or 6.5),
         llm_rpm=int(os.environ.get("LLM_RPM") or 0),
         llm_rpd=int(os.environ.get("LLM_RPD") or 0),
+        ai_chaos=_ai_chaos(),
     )

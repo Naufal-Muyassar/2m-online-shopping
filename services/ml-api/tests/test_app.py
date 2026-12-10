@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,11 @@ def test_health_needs_no_key(client):
     res = client.get("/health")
     assert res.status_code == 200
     assert res.json() == {"status": "ok", "model_version": "none", "sentiment_model_version": "none", "llm": "down"}
+
+
+def test_version_matches_the_contract(client):
+    contract = json.loads((Path(__file__).parents[3] / "contracts" / "ml-api.openapi.json").read_text(encoding="utf-8"))
+    assert client.get("/openapi.json").json()["info"]["version"] == contract["info"]["version"]
 
 
 def test_docs_and_schema_are_open(client):

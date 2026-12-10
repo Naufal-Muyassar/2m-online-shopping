@@ -303,6 +303,29 @@ class FakeLLM:
         return json.dumps({"answer": f"Lihat: {title}.", "source_ids": [found.group(1)], "answerable": True})
 
 
+CHAOS_MODES = ("timeout", "quota", "down")
+
+
+class ChaosLLM:
+    """Fails every call the way a real provider would (AI_CHAOS), to demonstrate the fallback."""
+
+    name = "chaos"
+
+    def __init__(self, mode: str) -> None:
+        if mode not in CHAOS_MODES:
+            raise ValueError(f"unknown AI_CHAOS {mode!r}; use one of {', '.join(CHAOS_MODES)}")
+        self.mode = mode
+        self.model = f"chaos-{mode}"
+
+    def generate(self, prompt: Prompt, *, max_tokens: int, timeout: float) -> LLMResult:
+        if self.mode == "timeout":
+            time.sleep(timeout)
+            raise ProviderTimeout("AI_CHAOS=timeout")
+        if self.mode == "quota":
+            raise QuotaExceeded("AI_CHAOS=quota")
+        raise ProviderError("AI_CHAOS=down")
+
+
 class FakeEmbedder:
     """Deterministic bag-of-words vectors, so tests have a working dense index without a model."""
 
