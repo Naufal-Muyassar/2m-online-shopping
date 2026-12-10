@@ -51,3 +51,20 @@ Diukur 2026-12-01 dari laptop (bukan dari Render) lewat `POST /v1/chat`, LLM `ge
 | "produk tulisannya habis, kapan ada lagi" | benar | ditolak LLM |
 
 Catatan: ambang dipilih dari set yang sama (optimistis) dan sengaja tidak diturunkan. Jumlah benar kedua retriever sama; dense dipakai saat deploy karena potongan yang benar selalu masuk top-3 dan memenuhi RAG dengan embedding + vector DB (AE-G1). Model `gemini-2.5-*` tidak dipakai (sudah digantikan Google). Parameter thinking tidak diatur: pada uji coba, `gemini-3.5-flash-lite` tidak melaporkan token thinking.
+
+## Uji ulang 2026-12-10
+
+Knowledge `d29f3aee92d4` (FAQ ongkir berubah), ambang dikalibrasi ulang, `faq.jsonl` kini 37 dan `oos.jsonl` 12, prompt `faq-v2`, semuanya lewat `POST /v1/chat` dari laptop.
+
+| | `qwen2.5:14b` + `bge-m3` | `gemini-3.5-flash-lite` + `gemini-embedding-001` |
+|---|---|---|
+| Ambang dense (leksikal 0,1871) | 0,5683 | 0,727 |
+| FAQ benar | 36/37 | 37/37 |
+| FAQ ditolak / sumber salah | 0 / 1 | 0 / 0 |
+| Dijawab kutipan (fallback) | 1 | 1 (Gemini HTTP 503) |
+| OOS ditolak | 12/12 | 12/12 |
+| Latensi pertanyaan yang memanggil LLM, median / maks | 1,64 / 2,66 s | 1,50 / 3,67 s |
+
+Yang salah sumber: "barang yang dikirim beda sama yang aku pesan, gimana?" dijawab dari `pesanan#barang-yang-diterima-kurang`.
+
+Bila indeks Gemini gagal dibangun (terjadi sekali karena kuota embedding per menit habis), pencarian jatuh ke leksikal: FAQ benar turun ke 34/37, OOS tetap 12/12 ditolak.
