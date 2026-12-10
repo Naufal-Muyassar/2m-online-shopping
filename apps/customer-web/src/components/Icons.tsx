@@ -290,6 +290,13 @@ export const IconForward = (p: IconProps) => (
   </Svg>
 );
 
+export const IconTelegram = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M17 7.4L6.4 11.5l3.2 1.2 4.4-3-3.2 3.9 3.9 2.9z" fill="currentColor" stroke="none" />
+  </Svg>
+);
+
 export const IconHelp = (p: IconProps) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="9" />
