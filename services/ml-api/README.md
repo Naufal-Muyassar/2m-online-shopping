@@ -150,6 +150,7 @@ Tanpa `LLM_PROVIDER`, atau bila LLM gagal, kuota habis, atau jawabannya tidak lo
 | `GEMINI_API_KEY` | Hanya di ml-api, jangan di frontend. |
 | `LLM_TIMEOUT_S`, `CHAT_DEADLINE_S` | Default 4 dan 6,5. Node menyerah setelah 8 detik. |
 | `LLM_RPM`, `LLM_RPD` | Batas permintaan LLM per menit dan per hari (0 = tanpa batas). Isi di bawah batas free tier. |
+| `AI_CHAOS` | `timeout`, `quota`, atau `down`: setiap panggilan LLM sengaja gagal, untuk demo. Kosong = normal. Diabaikan di Render. |
 | `ML_API_KEY` | Nilai header `X-Internal-Key` untuk `/v1`. Kosong berarti semua `/v1` ditolak. |
 | `ML_API_KNOWLEDGE_DIR` | Folder basis pengetahuan (default `knowledge/`). |
 | `ML_API_MAX_BODY_BYTES` | Batas ukuran body request (default 65536). |
@@ -170,6 +171,44 @@ $env:ML_API_KEY = "dev-key"; $env:LLM_PROVIDER = "ollama"; $env:EMBED_PROVIDER =
 ```
 
 Pemuatan pertama model bisa memakan puluhan detik dan melewati timeout 4 detik, jadi jawaban pertama ekstraktif. Muat dulu dengan `ollama run qwen2.5:14b "halo"`.
+
+### Mendemokan kegagalan LLM
+
+`AI_CHAOS` mengganti LLM dengan tiruan yang selalu gagal, jadi Ollama dan kunci Gemini tidak diperlukan:
+
+```powershell
+$env:ML_API_KEY = "dev-key"; $env:AI_CHAOS = "timeout"; .venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+Tanyakan "toko buka jam berapa?" di asisten. Pada ketiga mode (`timeout`, `quota`, `down`) jawabannya kutipan FAQ berlabel "Ringkasan langsung dari FAQ"; mode `timeout` baru menjawab setelah 4 detik. Pertanyaan pendek yang dibaca sebagai lanjutan obrolan ditolak dengan sopan, karena kutipan tidak bisa menjawabnya. Untuk melihat pesan "Asisten sedang tidak bisa dihubungi", hentikan ml-api. Setelah selesai, hapus variabelnya dengan `Remove-Item Env:AI_CHAOS`.
+
+### Membagikan LLM lokal ke tim web
+
+`qwen2.5:14b` butuh GPU, jadi tidak bisa di-host di Render free. Tim web memakainya lewat ml-api di laptop pemilik GPU, yang dibuka sementara dengan [ngrok](https://ngrok.com). Yang dibuka ml-api, **bukan** Ollama (port 11434), karena Ollama tidak punya kunci.
+
+Di laptop pemilik GPU, pakai kunci acak baru, bukan `dev-key` dan bukan kunci produksi:
+
+```powershell
+$env:ML_API_KEY = [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N"); Set-Clipboard $env:ML_API_KEY
+```
+
+```powershell
+$env:LLM_PROVIDER = "ollama"; $env:EMBED_PROVIDER = "ollama"; $env:EMBED_MODEL = "bge-m3"; .venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+
+Di terminal kedua:
+
+```powershell
+ngrok http 8000
+```
+
+Kirim alamat `https://….ngrok-free.app` dan kuncinya ke tim web lewat pesan pribadi. Di laptop tim web, API Node lokal memakai keduanya (frontend tetap hanya memanggil Node):
+
+```powershell
+$env:ML_API_URL = "https://….ngrok-free.app"; $env:ML_API_KEY = "<kunci>"; pnpm local:api
+```
+
+Tutup ngrok dengan Ctrl+C setelah selesai. `/health` dan `/docs` terbuka tanpa kunci selama ngrok menyala.
 
 ### Gemini (deploy)
 

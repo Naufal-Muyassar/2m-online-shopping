@@ -10,7 +10,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import Settings
+from app.core.config import Settings, load_settings
 from app.main import create_app
 from app.services.chat import PROMPT_VERSION, REFUSALS, follow_up_query, parse_reply
 from app.services.llm import (
@@ -536,3 +536,39 @@ def test_network_error_mapping(raised, error):
 
     with pytest.raises(error):
         OllamaLLM(transport=httpx.MockTransport(handle)).generate(PROMPT, max_tokens=1, timeout=1)
+
+
+# --- AI_CHAOS (WP-43) ---
+
+
+@pytest.mark.parametrize("mode", ["timeout", "quota", "down"])
+def test_chaos_modes_fall_back_to_a_quote(mode):
+    app = create_app(
+        Settings(
+            internal_key="test-key",
+            model_dir=Path("no-model-here"),
+            knowledge_dir=FIXTURES,
+            llm_provider="fake",
+            llm_timeout=0.01,
+            ai_chaos=mode,
+        )
+    )
+    body = TestClient(app).post("/v1/chat", json={"message": QUESTION}, headers=HEADERS).json()
+    assert body["answer"] == EXTRACTIVE
+    assert body["fallback_used"] is True
+    assert [s["id"] for s in body["sources"]] == [ONGKIR]
+
+
+def test_an_unknown_chaos_mode_turns_the_llm_off_instead_of_stopping_the_service():
+    app = create_app(
+        Settings(internal_key="test-key", model_dir=Path("no-model-here"), knowledge_dir=FIXTURES, ai_chaos="banjir")
+    )
+    assert app.state.chat.llm is None
+
+
+def test_chaos_is_ignored_on_render(monkeypatch):
+    monkeypatch.setenv("AI_CHAOS", "down")
+    monkeypatch.delenv("RENDER", raising=False)
+    assert load_settings().ai_chaos == "down"
+    monkeypatch.setenv("RENDER", "true")
+    assert load_settings().ai_chaos == ""
