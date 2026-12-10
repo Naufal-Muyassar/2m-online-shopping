@@ -201,7 +201,8 @@ export function AssistantPage() {
         </div>
       </header>
 
-      <main ref={mainRef} onScroll={onScroll} className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-3 md:px-6" aria-live="polite">
+      {/* `relative` keeps the absolute sr-only answers inside this scroller; without it they stretch the whole page. */}
+      <main ref={mainRef} onScroll={onScroll} className="relative flex flex-1 flex-col gap-5 overflow-y-auto px-4 py-3 md:px-6" aria-live="polite">
         {history.isLoading && (
           <div className="space-y-3 pt-2" aria-busy="true" aria-label="Memuat riwayat">
             <div className="skeleton ml-auto h-10 w-1/2" />
