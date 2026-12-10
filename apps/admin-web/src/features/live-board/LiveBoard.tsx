@@ -230,7 +230,7 @@ function CancelDialog({ order, onClose }: { order: AdminOrder; onClose: () => vo
           placeholder="Tulis alasan atau pilih di atas"
         />
       </label>
-      <p className="notice">Uang yang sudah dibayar pelanggan belum dikembalikan otomatis. Proses refund-nya secara manual.</p>
+      <p className="notice">Refund penuh dibuat otomatis. Transfer dananya dari menu Refund setelah pelanggan mengisi rekening.</p>
       {cancel.isError && (
         <p className="alert-box" role="alert">
           {errorMessage(cancel.error)}

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaArrowRight, FaCommentDots, FaHistory, FaIdCard, FaPhone, FaSignInAlt, FaSignOutAlt, FaUser, FaWallet } from "react-icons/fa";
+import { FaArrowRight, FaCommentDots, FaHistory, FaIdCard, FaPhone, FaQuestionCircle, FaSignInAlt, FaSignOutAlt, FaUser, FaWallet } from "react-icons/fa";
 import { BalanceAmount } from "@/features/balance/BalanceAmount";
 import { useSession } from "./session";
 
@@ -62,6 +62,7 @@ export function ProfilePage() {
           <LinkRow to="/history" icon={<FaHistory aria-hidden="true" />} label="Riwayat pengantaran" />
           <LinkRow to="/chat/admin"icon={<FaCommentDots aria-hidden="true" />} label="Chat admin" />
           {user && <LinkRow to="/balance" icon={<FaWallet aria-hidden="true" />} label="Saldo keuntungan" value={<BalanceAmount />} />}
+          <LinkRow to="/bantuan" icon={<FaQuestionCircle aria-hidden="true" />} label="Panduan kurir" />
         </nav>
         <div className="list">
           <InfoRow icon={<FaIdCard aria-hidden="true" />} label="ID" value={user?.id ?? "Belum tersedia"} />

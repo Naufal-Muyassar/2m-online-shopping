@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentType, type SVGProps } from "react";
-import { IconBoard, IconCash, IconChat, IconClipboard, IconRefund, IconSearch, IconSettings, IconStar, IconStore, IconTruck, IconWallet } from "../components/Icons";
+import { IconBoard, IconCash, IconChat, IconClipboard, IconHelp, IconRefund, IconSearch, IconSettings, IconStar, IconStore, IconTruck, IconWallet } from "../components/Icons";
 import { Select } from "../components/Select";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useThumb } from "../components/Segmented";
@@ -12,11 +12,15 @@ import { useUnreadChats } from "../features/chat/hooks";
 import { MessagesPage, type InboxChannel } from "../features/chat/MessagesPage";
 import { BalanceTab } from "../features/couriers/BalanceTab";
 import { CouriersTab } from "../features/couriers/CouriersTab";
+import { HelpPage } from "../features/help/HelpPage";
+import { WelcomeDialog } from "../features/help/WelcomeDialog";
 import { LiveBoard } from "../features/live-board/LiveBoard";
 import { RefundsPage, useRefunds } from "../features/refunds/RefundsPage";
 import { ReviewsPage } from "../features/reviews/ReviewsPage";
 
-type TabId = "board" | "couriers" | "balance" | "refunds" | "reviews" | "messages" | "short-pick" | "cash" | "config";
+type TabId = "board" | "couriers" | "balance" | "refunds" | "reviews" | "messages" | "short-pick" | "cash" | "config" | "help";
+
+const HELP_PATH = "/bantuan";
 
 const TABS: { id: TabId; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>>; soon?: boolean }[] = [
   { id: "board", label: "Tracking", Icon: IconBoard },
@@ -33,7 +37,12 @@ const TABS: { id: TabId; label: string; Icon: ComponentType<SVGProps<SVGSVGEleme
 function Shell() {
   const { user, logout } = useAuth();
   const { branchId, branches, setBranchId } = useBranch();
-  const [tab, setTab] = useState<TabId>("board");
+  const [tab, showTab] = useState<TabId>(() => (window.location.pathname === HELP_PATH ? "help" : "board"));
+  // Help is the only tab with its own address, so it can be linked to and survives a reload.
+  const setTab = (next: TabId) => {
+    showTab(next);
+    window.history.replaceState(null, "", next === "help" ? HELP_PATH : "/");
+  };
   const [search, setSearch] = useState("");
   const [inbox, setInbox] = useState<InboxChannel>("customer_admin");
   const [threadId, setThreadId] = useState<string | null>(null);
@@ -117,6 +126,16 @@ function Shell() {
                 }}
               />
             )}
+            <button
+              type="button"
+              aria-label="Bantuan"
+              aria-pressed={tab === "help"}
+              className="btn btn-secondary shrink-0 px-3 sm:px-4"
+              onClick={() => setTab("help")}
+            >
+              <IconHelp className="text-lg" />
+              <span className="hidden sm:inline">Bantuan</span>
+            </button>
             <span className="avatar" aria-hidden="true">
               {user?.name?.charAt(0)}
             </span>
@@ -134,6 +153,7 @@ function Shell() {
             {tab === "refunds" && <RefundsPage />}
             {tab === "reviews" && <ReviewsPage />}
             {tab === "config" && <ConfigPage />}
+            {tab === "help" && <HelpPage onOpen={setTab} />}
             {tab === "messages" && (
               <MessagesPage
                 channel={inbox}
@@ -150,6 +170,7 @@ function Shell() {
           </ErrorBoundary>
         </main>
       </div>
+      {tab !== "help" && <WelcomeDialog onOpenGuide={() => setTab("help")} />}
     </div>
   );
 }

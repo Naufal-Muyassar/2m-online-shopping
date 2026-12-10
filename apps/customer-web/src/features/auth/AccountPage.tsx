@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
-import { IconChat, IconChevron, IconLogout, IconReceipt } from "../../components/Icons";
+import { IconChat, IconChevron, IconHelp, IconLogout, IconReceipt } from "../../components/Icons";
 
 export function AccountPage() {
   const { user, logout } = useAuth();
@@ -25,6 +25,11 @@ export function AccountPage() {
         <Link to="/chat" className="list-row font-semibold">
           <IconChat className="shrink-0 text-xl text-primary" />
           <span className="flex-1">Chat toko</span>
+          <IconChevron className="row-arrow" />
+        </Link>
+        <Link to="/bantuan" className="list-row font-semibold">
+          <IconHelp className="shrink-0 text-xl text-primary" />
+          <span className="flex-1">Panduan belanja</span>
           <IconChevron className="row-arrow" />
         </Link>
         <button type="button" onClick={() => void logout()} className="list-row font-semibold text-destructive">

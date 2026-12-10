@@ -5,6 +5,7 @@ import { LoginPage } from "@/features/session/LoginPage";
 import { ProfilePage } from "@/features/session/ProfilePage";
 import { AdminChatPage, ChatRoomPage } from "@/features/chat/ChatRoom";
 import { ChatListPage } from "@/features/chat/ChatListPage";
+import { HelpPage } from "@/features/help/HelpPage";
 import { HistoryPage } from "@/features/tasks/HistoryPage";
 import { HomePage } from "@/features/tasks/HomePage";
 import { OrderDetailPage } from "@/features/tasks/OrderDetailPage";
@@ -69,6 +70,7 @@ export function App() {
         <Route path="/history" element={<HistoryPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/balance" element={<BalancePage />} />
+        <Route path="/bantuan" element={<HelpPage />} />
         <Route path="/chat" element={<ChatListPage />} />
         <Route path="/chat/admin" element={<AdminChatPage />} />
         <Route path="/chat/:threadId" element={<ChatRoomPage />} />

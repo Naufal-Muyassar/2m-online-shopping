@@ -222,6 +222,18 @@ function designSystem({ addBase, addComponents }) {
     },
     "a.list-row:active, button.list-row:active": { backgroundColor: c("muted") },
     ".row-arrow": { flexShrink: "0", color: c("muted-foreground"), transition: `transform 220ms ${ease.settle}, color 160ms ease` },
+    // Numbered instructions in the help pages: the number hangs left, hairlines separate the steps.
+    ".steps": { counterReset: "step", lineHeight: "1.5" },
+    ".steps > li": { counterIncrement: "step", position: "relative", padding: "0.75rem 0 0.75rem 2rem" },
+    ".steps > li + li": { borderTop: `1px solid ${c("border")}` },
+    ".steps > li::before": {
+      content: "counter(step)",
+      position: "absolute",
+      left: "0",
+      fontWeight: "800",
+      fontVariantNumeric: "tabular-nums",
+      color: c("primary"),
+    },
     // The heaviest surface: solid ink. One per screen at most.
     ".panel-ink": {
       backgroundColor: c("rail"),
