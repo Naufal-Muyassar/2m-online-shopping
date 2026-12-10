@@ -10,6 +10,7 @@ import {
   type CreateOrderRequest,
   type CreateReviewRequest,
   type OrderListQuery,
+  type PaymentCheckResponse,
   type RefundDestinationRequest,
 } from "@2m/shared";
 import { pool } from "../../shared/db";
@@ -20,7 +21,7 @@ import * as customer from "./customer";
 import { IDEMPOTENCY_HEADER } from "./idempotency";
 import * as tracking from "./tracking";
 import * as refunds from "../refunds/service";
-import { getCustomerPaymentQr } from "../payments/service";
+import { checkCustomerPayment, getCustomerPaymentQr } from "../payments/service";
 import * as reviews from "../reviews/service";
 
 export const ordersRoutes = Router();
@@ -78,6 +79,18 @@ ordersRoutes.post(
     );
     if (result.replayed) res.setHeader("Idempotent-Replayed", "true");
     res.json({ order: { id: result.order.id, status: result.order.status } });
+  }),
+);
+
+// Asks the payment gateway now instead of waiting for its notification.
+ordersRoutes.post(
+  "/:id/payment/check",
+  authenticate,
+  requireRole("customer"),
+  validate(z.object({ id: z.string().uuid() }), "params"),
+  asyncHandler(async (req, res) => {
+    const body: PaymentCheckResponse = { status: await checkCustomerPayment(req.auth!.sub, req.params.id as string) };
+    res.json(body);
   }),
 );
 

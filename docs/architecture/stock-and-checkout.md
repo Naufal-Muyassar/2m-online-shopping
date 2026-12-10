@@ -58,6 +58,8 @@ ACTIVE ──PAYMENT_EXPIRED / CANCELLED / FAILED──▶ RELEASED
   dan meng-commit milik pesanan yang sudah dibayar tapi belum di-commit.
 - Webhook: event disimpan dulu, status diambil ulang dari provider, `settleInTx` mengunci baris pesanan dan memeriksa
   status, jadi webhook ganda/terlambat dan rekonsiliasi aman dijalankan berulang.
+- Selama pelanggan membuka pesanan yang belum dibayar, customer-web memanggil `POST /orders/:id/payment/check`. API
+  menanyakan transaksinya ke provider lewat jalur yang sama, paling banyak sekali per 4 detik per pesanan.
 
 ## Refund (`apps/api/src/modules/refunds`)
 

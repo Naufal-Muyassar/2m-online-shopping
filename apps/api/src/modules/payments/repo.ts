@@ -68,12 +68,24 @@ export interface PendingInvoiceOrder {
   abandoned: boolean;
 }
 
+const PENDING_INVOICE_COLUMNS = `id, code, invoice_id, payment_method, grand_total, invoice_expires_at,
+            COALESCE(invoice_expires_at < now(), false) AS expired,
+            COALESCE(invoice_expires_at < now() - interval '1 hour', false) AS abandoned`;
+
+// null when the order does not exist or belongs to someone else.
+export async function getCustomerInvoice(
+  db: Db,
+  orderId: string,
+  customerId: string,
+): Promise<(Omit<PendingInvoiceOrder, "invoice_id"> & { status: OrderStatus; invoice_id: string | null }) | null> {
+  const res = await db.query(`SELECT status, ${PENDING_INVOICE_COLUMNS} FROM orders WHERE id = $1 AND customer_id = $2`, [orderId, customerId]);
+  return res.rows[0] ?? null;
+}
+
 // Orders whose invoice has expired or that have waited longer than maxAgeMin: the configured gateway is asked for the truth.
 export async function listStalePending(db: Db, maxAgeMin: number, limit: number): Promise<PendingInvoiceOrder[]> {
   const res = await db.query<PendingInvoiceOrder>(
-    `SELECT id, code, invoice_id, payment_method, grand_total, invoice_expires_at,
-            COALESCE(invoice_expires_at < now(), false) AS expired,
-            COALESCE(invoice_expires_at < now() - interval '1 hour', false) AS abandoned
+    `SELECT ${PENDING_INVOICE_COLUMNS}
      FROM orders
      WHERE status = 'PENDING_PAYMENT' AND invoice_id IS NOT NULL
        AND (invoice_expires_at < now() OR created_at < now() - make_interval(mins => $1))

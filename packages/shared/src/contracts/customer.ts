@@ -210,6 +210,10 @@ export const customerCancelOrderRequestSchema = z.object({
 });
 export type CustomerCancelOrderRequest = z.infer<typeof customerCancelOrderRequestSchema>;
 
+// POST /orders/:id/payment/check (customer, own order): the status after asking the payment gateway
+export const paymentCheckResponseSchema = z.object({ status: z.enum(ORDER_STATUSES) });
+export type PaymentCheckResponse = z.infer<typeof paymentCheckResponseSchema>;
+
 // GET /orders?cursor=&limit= (customer, own orders, newest first)
 export const orderListQuerySchema = z.object({
   cursor: z.string().min(1).max(200).optional(),

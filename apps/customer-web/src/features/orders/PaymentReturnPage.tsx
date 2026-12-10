@@ -1,11 +1,11 @@
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
-import { useOrder } from "../../lib/queries";
+import { useOrder, usePaymentCheck } from "../../lib/queries";
 import { fmtClock } from "../../lib/payment";
 import { IconAlert } from "../../components/Icons";
 import { ErrorCard, PageSkeleton } from "../../components/States";
 
 // Midtrans Snap (or the demo payment page) sends the customer here after the hosted page. The redirect proves nothing: the page only shows what the
-// API reports, polling until the webhook (or reconciliation) has moved the order out of PENDING_PAYMENT. The
+// API reports, polling while the API asks the gateway, until the order leaves PENDING_PAYMENT. The
 // transaction_status Midtrans adds to the URL only picks the wording while the order is still unpaid.
 const PAID_AT_GATEWAY = ["settlement", "capture"];
 
@@ -13,6 +13,7 @@ export function PaymentReturnPage() {
   const { orderId = "" } = useParams();
   const [params] = useSearchParams();
   const { data, isError } = useOrder(orderId, 3_000);
+  usePaymentCheck(orderId, data?.order.status === "PENDING_PAYMENT");
 
   if (isError) {
     return (

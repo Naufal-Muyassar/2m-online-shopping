@@ -1,7 +1,8 @@
-import { midtransNotificationSchema, paymentMethodSchema } from "@2m/shared";
+import { midtransNotificationSchema, paymentMethodSchema, type OrderStatus } from "@2m/shared";
 import { pool, withTransaction, type Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { logger } from "../../shared/logger";
+import { getRedis } from "../../shared/redis";
 import { env } from "../../config/env";
 import * as ordersRepo from "../orders/repo";
 import { linkInvoice, releaseOrder } from "../inventory/service";
@@ -17,6 +18,7 @@ export const FIRST_ATTEMPT = 1;
 const CREATE_TRIES = 2;
 const STALE_AFTER_MIN = 20;
 const RECONCILE_BATCH = 100;
+const CUSTOMER_CHECK_EVERY_SEC = 4;
 const ORDER_CODE_IN_EXTERNAL_ID = /^(ORD-\d{6}-[A-Z0-9]{4})-\d+$/;
 const SYSTEM: TransitionActor = { id: null, role: "system" };
 
@@ -252,6 +254,25 @@ async function staleInvoice(order: repo.PendingInvoiceOrder): Promise<Invoice> {
     if (isNotFound(err) && order.expired) return expired;
     throw err;
   }
+}
+
+// Asked by the customer's own pages while the order waits for payment, so a late or misconfigured notification does not
+// hold up a paid order. The gateway's record decides, exactly as in reconciliation. A gateway failure is not the
+// customer's problem: the current status is returned and the next poll tries again.
+export async function checkCustomerPayment(userId: string, orderId: string): Promise<OrderStatus> {
+  const order = await repo.getCustomerInvoice(pool, orderId, userId);
+  if (!order) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+  if (order.status !== "PENDING_PAYMENT" || !order.invoice_id) return order.status;
+  try {
+    // At most one gateway call per order in the window, however many tabs are polling.
+    if ((await getRedis().set(`payment:check:${orderId}`, "1", "EX", CUSTOMER_CHECK_EVERY_SEC, "NX")) !== "OK") return order.status;
+    await settleFromInvoice(await staleInvoice({ ...order, invoice_id: order.invoice_id }));
+  } catch (err) {
+    // Not found is normal here: the customer has not picked a channel on the Snap page yet.
+    if (!isNotFound(err)) logger.warn({ err, order_id: orderId }, "payment check failed");
+    return order.status;
+  }
+  return (await repo.getCustomerInvoice(pool, orderId, userId))?.status ?? order.status;
 }
 
 // Safety net for lost webhooks and for orders orphaned between Tx1 and Tx2 of order creation.
