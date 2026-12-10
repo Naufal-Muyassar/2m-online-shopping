@@ -1,5 +1,4 @@
-import type { IncomingHttpHeaders } from "node:http";
-import { paymentMethodSchema, xenditInvoiceCallbackSchema } from "@2m/shared";
+import { midtransNotificationSchema, paymentMethodSchema } from "@2m/shared";
 import { pool, withTransaction, type Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { logger } from "../../shared/logger";
@@ -10,7 +9,7 @@ import { transition, type TransitionActor } from "../orders/service";
 import { onLatePayment } from "../refunds/service";
 import { PaymentProviderError, type Invoice } from "./provider";
 import { MockAdapter } from "./mock.adapter";
-import { getPaymentProvider } from "./registry";
+import { getPaymentProvider, isSandboxPayment } from "./registry";
 import * as repo from "./repo";
 
 export const INVOICE_DURATION_SEC = 900;
@@ -32,35 +31,46 @@ export type SettleOutcome =
   | "UNKNOWN_ORDER"
   | "NOT_READY";
 
-async function obtainInvoice(order: repo.PaymentOrderInfo, attempt: number): Promise<Invoice> {
-  const provider = getPaymentProvider();
+function invoiceInput(order: repo.PaymentOrderInfo, attempt: number) {
   const externalId = externalIdFor(order.code, attempt);
   const paymentMethod = paymentMethodSchema.parse(order.payment_method);
   const returnUrl = `${env.CUSTOMER_WEB_URL}/orders/${order.id}/return`;
+  return {
+    externalId,
+    amount: order.grand_total,
+    durationSec: INVOICE_DURATION_SEC,
+    description: `Pesanan ${order.code}`,
+    paymentMethod,
+    successRedirectUrl: returnUrl,
+    failureRedirectUrl: returnUrl,
+  };
+}
+
+async function obtainInvoice(order: repo.PaymentOrderInfo, attempt: number): Promise<Invoice> {
+  const input = invoiceInput(order, attempt);
+  const provider = getPaymentProvider(input.paymentMethod);
+  const externalId = input.externalId;
 
   let lastErr: unknown;
   for (let i = 0; i < CREATE_TRIES; i++) {
     try {
       // After a failed try the invoice may exist on the provider side, so look it up before creating another.
       if (i > 0) {
-        const existing = await provider.findInvoiceByExternalId(externalId);
-        if (existing) return existing;
+        const existing = await provider.findInvoiceByExternalId(externalId, input);
+        if (existing) return attachPaymentPage(order.id, existing);
       }
-      return await provider.createInvoice({
-        externalId,
-        amount: order.grand_total,
-        durationSec: INVOICE_DURATION_SEC,
-        description: `Pesanan ${order.code}`,
-        paymentMethod,
-        successRedirectUrl: returnUrl,
-        failureRedirectUrl: returnUrl,
-      });
+      return attachPaymentPage(order.id, await provider.createInvoice(input));
     } catch (err) {
       lastErr = err;
       if (err instanceof PaymentProviderError && !err.retryable) break;
     }
   }
   throw lastErr;
+}
+
+function attachPaymentPage(orderId: string, invoice: Invoice): Invoice {
+  if (!invoice.qrCodeUrl) return invoice;
+  return { ...invoice, invoiceUrl: `${env.CUSTOMER_WEB_URL}/orders/${orderId}/payment` };
 }
 
 async function attachInvoice(tx: Tx, orderId: string, invoice: Invoice) {
@@ -153,7 +163,7 @@ export async function settleInTx(tx: Tx, invoice: Invoice): Promise<SettleOutcom
     meta: {
       reason: "PAYMENT_SUCCESS",
       payment_fee_actual: invoice.feesPaidAmount ?? undefined,
-      demo_payment: getPaymentProvider() instanceof MockAdapter,
+      demo_payment: order.payment_method === "SIMULATION" || getPaymentProvider() instanceof MockAdapter || isSandboxPayment(),
     },
   });
   await ordersRepo.insertOutboxEvent(tx, {
@@ -165,58 +175,94 @@ export async function settleInTx(tx: Tx, invoice: Invoice): Promise<SettleOutcom
   return "PAID";
 }
 
-const SENSITIVE_HEADERS = new Set(["x-callback-token", "authorization", "cookie"]);
-
-function storableHeaders(headers: IncomingHttpHeaders): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(headers).filter(([k]) => !SENSITIVE_HEADERS.has(k.toLowerCase())));
-}
+const isNotFound = (err: unknown): boolean => err instanceof PaymentProviderError && err.status === 404;
 
 // Returns the HTTP status to answer with. Order matters: authenticate, persist, re-fetch, then one transaction.
-export async function handleXenditWebhook(rawBody: string, headers: IncomingHttpHeaders): Promise<number> {
-  const provider = getPaymentProvider();
-  const token = headers["x-callback-token"];
-  if (!provider.verifyCallbackToken(typeof token === "string" ? token : undefined)) return 401;
-
+export async function handleMidtransWebhook(rawBody: string): Promise<number> {
   let parsed;
   try {
-    parsed = xenditInvoiceCallbackSchema.safeParse(JSON.parse(rawBody));
+    parsed = midtransNotificationSchema.safeParse(JSON.parse(rawBody));
   } catch {
     return 400;
   }
   if (!parsed.success) return 400;
   const body = parsed.data;
+  const provider = getPaymentProvider();
+  if (!provider.verifyCallback(body)) return 401;
 
   const event = await repo.recordEvent(pool, {
-    invoiceId: body.id,
-    externalId: body.external_id ?? null,
-    status: body.status,
+    provider: "midtrans",
+    invoiceId: body.order_id,
+    externalId: body.order_id,
+    status: body.transaction_status,
     rawBody,
-    headers: storableHeaders(headers),
+    headers: {},
   });
   if (event.processed) return 200;
 
-  // The callback body is untrusted for state and amounts; the provider's own record decides.
-  const invoice = await provider.getInvoice(body.id);
-  const outcome = await settleFromInvoice(invoice);
+  // The notification is not used for state or amounts; the provider's own record decides.
+  let outcome: SettleOutcome;
+  try {
+    outcome = await settleFromInvoice(await provider.getInvoice(body.order_id));
+  } catch (err) {
+    // The dashboard's "test notification" is signed but its transaction does not exist.
+    if (!isNotFound(err)) throw err;
+    outcome = "UNKNOWN_ORDER";
+  }
   if (outcome === "NOT_READY") return 503;
   if (outcome === "UNKNOWN_ORDER" || outcome === "AMOUNT_MISMATCH") {
-    logger.warn({ invoice_id: invoice.id, outcome }, "xendit callback rejected");
+    logger.warn({ invoice_id: body.order_id, outcome }, "midtrans notification rejected");
   }
-  // Left unprocessed when the provider still says PENDING, so a later redelivery of the same callback is re-checked.
+  // Left unprocessed when the provider still says PENDING, so a later redelivery is re-checked.
   if (outcome !== "PENDING") await repo.markEventProcessed(pool, event.id, outcome);
   return 200;
 }
 
+export async function getCustomerPaymentQr(userId: string, orderId: string): Promise<Uint8Array> {
+  const res = await pool.query<{ invoice_id: string }>(
+    `SELECT invoice_id FROM orders
+     WHERE id = $1 AND customer_id = $2 AND status = 'PENDING_PAYMENT'
+       AND payment_method = 'QRIS' AND invoice_id IS NOT NULL`,
+    [orderId, userId],
+  );
+  const invoiceId = res.rows[0]?.invoice_id;
+  if (!invoiceId) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+  const provider = getPaymentProvider();
+  if (!provider.getQrCode) throw new AppError(409, "PAYMENT_QR_UNAVAILABLE", "QRIS is not available for this payment");
+  return provider.getQrCode(invoiceId);
+}
+
+// Snap has no transaction until the customer picks a channel, so an abandoned payment page reads as "not found" for
+// good and never gets an expiry notification. Once our own deadline has passed, such an order is expired.
+async function staleInvoice(order: repo.PendingInvoiceOrder): Promise<Invoice> {
+  const expired: Invoice = {
+    id: order.invoice_id,
+    externalId: externalIdFor(order.code),
+    status: "EXPIRED",
+    amount: order.grand_total,
+    paidAmount: null,
+    invoiceUrl: "",
+    expiresAt: order.invoice_expires_at,
+    feesPaidAmount: null,
+  };
+  try {
+    const invoice = await getPaymentProvider(paymentMethodSchema.parse(order.payment_method)).getInvoice(order.invoice_id);
+    return invoice.status === "PENDING" && order.abandoned ? expired : invoice;
+  } catch (err) {
+    if (isNotFound(err) && order.expired) return expired;
+    throw err;
+  }
+}
+
 // Safety net for lost webhooks and for orders orphaned between Tx1 and Tx2 of order creation.
 export async function reconcilePayments(): Promise<{ checked: number; changed: number }> {
-  const provider = getPaymentProvider();
   let checked = 0;
   let changed = 0;
 
   for (const order of await repo.listStalePending(pool, STALE_AFTER_MIN, RECONCILE_BATCH)) {
     checked++;
     try {
-      const outcome = await settleFromInvoice(await provider.getInvoice(order.invoice_id));
+      const outcome = await settleFromInvoice(await staleInvoice(order));
       if (outcome === "PAID" || outcome === "EXPIRED_CANCELLED") changed++;
     } catch (err) {
       logger.error({ err, order_id: order.id }, "payment reconciliation failed for order");
@@ -226,13 +272,16 @@ export async function reconcilePayments(): Promise<{ checked: number; changed: n
   for (const order of await repo.listStuckCreated(pool, STALE_AFTER_MIN, RECONCILE_BATCH)) {
     checked++;
     try {
+      const info = await repo.getOrderForPayment(pool, order.id);
+      if (!info) continue;
+      const provider = getPaymentProvider(paymentMethodSchema.parse(info.payment_method));
       const invoice = await provider.findInvoiceByExternalId(externalIdFor(order.code));
       if (!invoice) {
         await cancelUnpayable(order.id, { restoreCart: false });
         changed++;
         continue;
       }
-      await withTransaction((tx) => attachInvoice(tx, order.id, invoice));
+      await withTransaction((tx) => attachInvoice(tx, order.id, attachPaymentPage(order.id, invoice)));
       const outcome = await settleFromInvoice(invoice);
       if (outcome === "PAID" || outcome === "EXPIRED_CANCELLED") changed++;
     } catch (err) {

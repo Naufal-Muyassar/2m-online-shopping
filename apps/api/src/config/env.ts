@@ -29,19 +29,16 @@ const schema = z.object({
   S3_ACCESS_KEY: z.string().min(1),
   S3_SECRET_KEY: z.string().min(1),
   S3_FORCE_PATH_STYLE: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
-  XENDIT_SECRET_KEY: optionalString,
-  XENDIT_CALLBACK_TOKEN: optionalString,
-  // Test mode must match the key: xnd_development_* keys only with true, xnd_production_* only with false.
-  XENDIT_TEST_MODE: z.enum(["true", "false"]).default("true").transform((v) => v === "true"),
-  XENDIT_BASE_URL: z.string().url().default("https://api.xendit.co"),
-  // Defaults to mock outside production and to xendit in production (see the transform below).
-  PAYMENT_PROVIDER: z.enum(["xendit", "mock"]).optional(),
+  MIDTRANS_SERVER_KEY: optionalString,
+  MIDTRANS_IS_PRODUCTION: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // Defaults to mock outside production and to Midtrans in production.
+  PAYMENT_PROVIDER: z.enum(["midtrans", "mock"]).optional(),
   // Simulated payments are the official demo path. Defaults to true outside production, false in production.
   DEMO_MODE: z.enum(["true", "false"]).optional().transform((v) => (v === undefined ? undefined : v === "true")),
   // Outbox worker, stock sweeper and payment reconciliation inside the API process. Defaults to true outside
   // production or in demo mode; a real production deployment runs worker.ts as its own process.
   RUN_WORKER_IN_PROCESS: z.enum(["true", "false"]).optional().transform((v) => (v === undefined ? undefined : v === "true")),
-  // Public origin of customer-web; Xendit (or the mock pay page) sends the customer back to it.
+  // Public origin of customer-web; Midtrans or the mock pay page sends the customer back to it.
   CUSTOMER_WEB_URL: z.string().url().default("http://localhost:5171"),
   // Public origin of this API, for the live stock stream: static-site rewrites buffer a never-ending response, so
   // the browser opens the stream here directly. Render sets RENDER_EXTERNAL_URL on every web service.
@@ -80,33 +77,26 @@ const schema = z.object({
   TELEGRAM_DAILY_LIMIT_PER_CHAT: z.coerce.number().int().min(0).default(20),
   TELEGRAM_MESSAGES_PER_MINUTE: z.coerce.number().int().min(1).default(6),
 }).superRefine((e, ctx) => {
-  const provider = e.PAYMENT_PROVIDER ?? (e.NODE_ENV === "production" ? "xendit" : "mock");
+  const provider = e.PAYMENT_PROVIDER ?? (e.NODE_ENV === "production" ? "midtrans" : "mock");
   const demoMode = e.DEMO_MODE ?? e.NODE_ENV !== "production";
   if (provider === "mock" && !demoMode) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["PAYMENT_PROVIDER"], message: "mock requires DEMO_MODE=true" });
   }
-  if (provider === "xendit") {
-    for (const k of ["XENDIT_SECRET_KEY", "XENDIT_CALLBACK_TOKEN"] as const) {
-      if (!e[k]) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [k], message: "required when PAYMENT_PROVIDER=xendit" });
-      }
-    }
+  if (provider === "midtrans" && !e.MIDTRANS_SERVER_KEY) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["MIDTRANS_SERVER_KEY"], message: "required when PAYMENT_PROVIDER=midtrans" });
+  }
+  if (e.MIDTRANS_IS_PRODUCTION && e.MIDTRANS_SERVER_KEY?.startsWith("SB-")) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["MIDTRANS_IS_PRODUCTION"], message: "must be false with a sandbox (SB-) server key" });
   }
   if (e.NODE_ENV === "production" && !e.REDIS_URL) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["REDIS_URL"], message: "required in production" });
-  }
-  if (e.XENDIT_SECRET_KEY) {
-    const isDevKey = e.XENDIT_SECRET_KEY.startsWith("xnd_development_");
-    if (isDevKey !== e.XENDIT_TEST_MODE) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["XENDIT_TEST_MODE"], message: "does not match XENDIT_SECRET_KEY" });
-    }
   }
 }).transform((e) => {
   const demoMode = e.DEMO_MODE ?? e.NODE_ENV !== "production";
   return {
     ...e,
     DEMO_MODE: demoMode,
-    PAYMENT_PROVIDER: e.PAYMENT_PROVIDER ?? (e.NODE_ENV === "production" ? ("xendit" as const) : ("mock" as const)),
+    PAYMENT_PROVIDER: e.PAYMENT_PROVIDER ?? (e.NODE_ENV === "production" ? ("midtrans" as const) : ("mock" as const)),
     RUN_WORKER_IN_PROCESS: e.RUN_WORKER_IN_PROCESS ?? (e.NODE_ENV !== "production" || demoMode),
     ROUTING_PROVIDERS: parseRoutingProviders(e.ROUTING_PROVIDERS ?? (e.NODE_ENV === "test" ? "off" : "ors,osrm")),
   };

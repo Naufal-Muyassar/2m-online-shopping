@@ -30,6 +30,7 @@ const TOPICS: Topic[] = [
       <>Di halaman checkout, pilih QRIS, virtual account, atau e-wallet.</>,
       <>Periksa rincian harga, ongkir, dan total, lalu tekan <b>Bayar</b>.</>,
       <>Selesaikan pembayaran dalam 15 menit. Lewat dari itu, pesanan batal otomatis dan Anda perlu checkout ulang.</>,
+      <>Tidak jadi beli? Selama belum dibayar, buka pesanannya lalu tekan <b>Batalkan pesanan</b>.</>,
       <>Semua pesanan dibayar di aplikasi. Bayar tunai ke kurir (COD) tidak tersedia.</>,
     ],
     action: { to: "/orders", label: "Lihat tagihan" },

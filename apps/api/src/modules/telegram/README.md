@@ -1,6 +1,6 @@
 # telegram
 
-Kanal Telegram untuk Asisten 2M (WP-40, AE-S3). Webhook `POST /api/v1/webhooks/telegram`, dipasang sebelum `express.json()` seperti webhook Xendit.
+Kanal Telegram untuk Asisten 2M (WP-40, AE-S3). Webhook `POST /api/v1/webhooks/telegram`, dipasang sebelum `express.json()` seperti webhook Midtrans.
 
 - Setiap panggilan wajib membawa header `X-Telegram-Bot-Api-Secret-Token` yang sama dengan `TELEGRAM_WEBHOOK_SECRET` (dibandingkan timing-safe). Tanpa token bot atau secret, endpoint menjawab 404.
 - Webhook langsung menjawab 200; jawaban dikirim sesudahnya lewat `sendMessage`, karena Telegram menunggu webhook dan mengirim ulang bila lambat. `update_id` yang sama hanya diproses sekali (Redis, 24 jam).

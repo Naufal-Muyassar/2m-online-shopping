@@ -2,6 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   createOrderRequestSchema,
+  customerCancelOrderRequestSchema,
   createReviewRequestSchema,
   orderListQuerySchema,
   refundDestinationRequestSchema,
@@ -19,6 +20,7 @@ import * as customer from "./customer";
 import { IDEMPOTENCY_HEADER } from "./idempotency";
 import * as tracking from "./tracking";
 import * as refunds from "../refunds/service";
+import { getCustomerPaymentQr } from "../payments/service";
 import * as reviews from "../reviews/service";
 
 export const ordersRoutes = Router();
@@ -59,6 +61,35 @@ ordersRoutes.get(
   validate(z.object({ id: z.string().uuid() }), "params"),
   asyncHandler(async (req, res) => {
     res.json(await customer.getCustomerOrder(req.auth!.sub, req.params.id as string));
+  }),
+);
+
+ordersRoutes.post(
+  "/:id/cancel",
+  authenticate,
+  requireRole("customer"),
+  validate(z.object({ id: z.string().uuid() }), "params"),
+  validate(customerCancelOrderRequestSchema),
+  asyncHandler(async (req, res) => {
+    const result = await customer.cancelPendingPaymentOrder(
+      req.auth!.sub,
+      req.params.id as string,
+      req.body,
+    );
+    if (result.replayed) res.setHeader("Idempotent-Replayed", "true");
+    res.json({ order: { id: result.order.id, status: result.order.status } });
+  }),
+);
+
+ordersRoutes.get(
+  "/:id/payment/qr",
+  authenticate,
+  requireRole("customer"),
+  validate(z.object({ id: z.string().uuid() }), "params"),
+  asyncHandler(async (req, res) => {
+    const image = await getCustomerPaymentQr(req.auth!.sub, req.params.id as string);
+    res.setHeader("Cache-Control", "no-store");
+    res.type("png").send(Buffer.from(image));
   }),
 );
 

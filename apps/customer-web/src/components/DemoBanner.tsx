@@ -5,7 +5,9 @@ export function DemoBanner() {
   if (!data?.demo_mode) return null;
   return (
     <p role="status" className="notice text-center">
-      Mode demo: pembayaran disimulasikan
+      {data.payment_provider === "mock"
+        ? "Mode demo: pembayaran disimulasikan"
+        : "Mode demo: pilih Simulasi untuk mencoba tanpa halaman pembayaran Midtrans"}
     </p>
   );
 }

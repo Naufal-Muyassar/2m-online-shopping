@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import { z } from "zod";
 import {
+  type CustomerCancelOrderRequest,
   FAILURE_LABELS,
   FAILURE_LABEL_DEFAULT,
   TERMINAL_STATUSES,
@@ -21,6 +22,8 @@ import { cancelReservation, reserveForOrder, type Reservation } from "../invento
 import { INVOICE_DURATION_SEC, initiatePayment } from "../payments/service";
 import { quote } from "../pricing/service";
 import * as idem from "./idempotency";
+import * as ordersRepo from "./repo";
+import { transition } from "./service";
 import { customerRefunds } from "../refunds/service";
 import { customerReview } from "../reviews/repo";
 
@@ -44,6 +47,28 @@ export interface CheckoutResult {
   order: CreatedOrder;
   // true when this call answered with the outcome of an earlier request carrying the same key.
   replayed: boolean;
+}
+
+export async function cancelPendingPaymentOrder(userId: string, orderId: string, request: CustomerCancelOrderRequest) {
+  return withTransaction(async (tx) => {
+    const locked = await tx.query<{ customer_id: string; status: string }>(
+      `SELECT customer_id, status FROM orders WHERE id = $1 FOR UPDATE`,
+      [orderId],
+    );
+    const order = locked.rows[0];
+    if (!order || order.customer_id !== userId) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+
+    if (order.status !== "PENDING_PAYMENT" && !(await ordersRepo.transitionKeyExists(tx, orderId, request.idempotency_key))) {
+      throw new AppError(409, "ORDER_NOT_CANCELLABLE", "Only orders waiting for payment can be cancelled");
+    }
+
+    return transition(tx, {
+      orderId,
+      to: "CANCELLED",
+      actor: { id: userId, role: "customer" },
+      meta: { reason: request.reason, idempotency_key: request.idempotency_key },
+    });
+  });
 }
 
 export async function createOrder(userId: string, req: CreateOrderRequest, idempotencyKey: string): Promise<CheckoutResult> {

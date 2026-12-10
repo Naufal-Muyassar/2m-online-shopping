@@ -47,6 +47,8 @@ const MESSAGES: Record<string, (d: Details, fallback: string) => string> = {
   ADDRESS_IN_USE: () => "Alamat dipakai oleh pesanan dan tidak bisa dihapus.",
   VALIDATION_ERROR: (_d, fallback) => fallback,
   PAYMENT_INIT_FAILED: () => "Pembayaran belum bisa dimulai. Keranjang Anda aman, silakan coba lagi.",
+  SIMULATION_NOT_AVAILABLE: () => "Pembayaran simulasi tidak tersedia. Pilih metode lain.",
+  ORDER_NOT_CANCELLABLE: () => "Pesanan ini sudah tidak bisa dibatalkan karena statusnya sudah berubah.",
   CHECKOUT_IN_PROGRESS: () => "Pesanan Anda sedang diproses. Cek halaman Pesanan sebentar lagi.",
   IDEMPOTENCY_KEY_REUSED: () => "Permintaan checkout berubah di tengah proses. Tekan Bayar sekali lagi.",
   IDEMPOTENCY_KEY_REQUIRED: () => "Permintaan checkout tidak lengkap. Muat ulang halaman lalu coba lagi.",

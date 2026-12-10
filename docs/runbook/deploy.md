@@ -7,10 +7,10 @@
    `POSTGRES_PASSWORD`, `JWT_ACCESS_SECRET` (≥32 random chars), `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`,
    `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_FORCE_PATH_STYLE`, `LOG_LEVEL`, `BACKUP_S3_BUCKET`, `BACKUP_PASSPHRASE`.
    `DATABASE_URL` is injected by compose. `PORT`, token TTLs optional.
-   Payments: `XENDIT_SECRET_KEY` (`xnd_production_…`), `XENDIT_CALLBACK_TOKEN`, `XENDIT_TEST_MODE=false`, `CUSTOMER_WEB_URL`
-   (public customer-web origin). In the Xendit dashboard set the invoice callback URL to
-   `https://api.example.com/api/v1/webhooks/xendit` with the same verification token. The worker runs the 5-minute
-   payment reconciliation, so it needs the same Xendit variables.
+   Payments: `MIDTRANS_SERVER_KEY` (production key), `MIDTRANS_IS_PRODUCTION=true`, `CUSTOMER_WEB_URL`
+   (public customer-web origin). In the Midtrans dashboard set the payment notification URL to
+   `https://api.example.com/api/v1/webhooks/midtrans`. The worker runs the 5-minute payment reconciliation, so it
+   needs the same Midtrans variables.
 4. Replace `api.example.com` in `infra/nginx/conf.d/api.conf` (and the 3 `netlify.toml` files).
 5. GitHub secrets: `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `GHCR_PULL_TOKEN` (PAT, read:packages).
 

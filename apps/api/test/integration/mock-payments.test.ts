@@ -56,9 +56,9 @@ afterAll(async () => {
   await pool.end();
 });
 
-async function placeOrder() {
+async function placeOrder(paymentMethod: "QRIS" | "SIMULATION" = "QRIS") {
   await cart.addItem(fx.users.customer, fx.branchId, productId, 2);
-  const order = await checkoutOnce(fx.users.customer, { branch_id: fx.branchId, address_id: addressId, payment_method: "QRIS" });
+  const order = await checkoutOnce(fx.users.customer, { branch_id: fx.branchId, address_id: addressId, payment_method: paymentMethod });
   const invoiceId = (await pool.query(`SELECT invoice_id FROM orders WHERE id = $1`, [order.id])).rows[0].invoice_id as string;
   return { order, invoiceId };
 }
@@ -87,6 +87,18 @@ describe("mock payment provider", () => {
     expect(await count(`SELECT count(*) AS n FROM outbox_events WHERE aggregate_id = $1 AND event_type = 'PAYMENT_SUCCESS'`, [order.id])).toBe(1);
   });
 
+  it("keeps Midtrans as the primary provider while SIMULATION orders use the demo invoice and settle for preview", async () => {
+    setPaymentProvider(null);
+    const { order, invoiceId } = await placeOrder("SIMULATION");
+    expect(order.status).toBe("PENDING_PAYMENT");
+    expect(order.invoice_url).toBe(`${env.CUSTOMER_WEB_URL}/mock-pay/${invoiceId}`);
+    expect((await pool.query(`SELECT method FROM mock_invoices WHERE invoice_id = $1`, [invoiceId])).rows[0].method).toBe("SIMULATION");
+
+    expect(await payMockInvoice(invoiceId)).toBe("PAID");
+    expect(await statusOf(order.id)).toBe("PAID");
+    expect(await isDemoPayment(order.id)).toBe(true);
+  });
+
   it("expire cancels the order, and an expired invoice can no longer be paid", async () => {
     const { order, invoiceId } = await placeOrder();
     expect(await expireMockInvoice(invoiceId)).toBe("EXPIRED_CANCELLED");
@@ -97,11 +109,11 @@ describe("mock payment provider", () => {
     expect(await statusOf(order.id)).toBe("CANCELLED");
   });
 
-  it("refuses the Xendit webhook token", async () => {
-    expect(new MockAdapter(pool, env.CUSTOMER_WEB_URL).verifyCallbackToken("anything")).toBe(false);
+  it("refuses gateway callbacks for simulation invoices", async () => {
+    expect(new MockAdapter(pool, env.CUSTOMER_WEB_URL).verifyCallback({ signature_key: "a".repeat(128) })).toBe(false);
   });
 
-  it.skipIf(env.PAYMENT_PROVIDER !== "mock")("serves the dev router over HTTP to the order owner", async () => {
+  it.skipIf(!env.DEMO_MODE)("serves the dev router over HTTP to the order owner", async () => {
     const { order, invoiceId } = await placeOrder();
     const server = createApp().listen(0);
     try {
@@ -125,7 +137,7 @@ const isDemoPayment = async (orderId: string) =>
   (await pool.query(`SELECT is_demo_payment FROM orders WHERE id = $1`, [orderId])).rows[0].is_demo_payment as boolean;
 
 describe("demo payment path", () => {
-  it.skipIf(env.PAYMENT_PROVIDER !== "mock" || !env.DEMO_MODE)("answers 404 to a caller who does not own the order", async () => {
+  it.skipIf(!env.DEMO_MODE)("answers 404 to a caller who does not own the order", async () => {
     const { order, invoiceId } = await placeOrder();
     const stranger = (
       await pool.query(
@@ -170,6 +182,8 @@ describe("demo payment path", () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({
         demo_mode: env.DEMO_MODE,
+        payment_provider: env.PAYMENT_PROVIDER,
+        payment_methods: ["QRIS", "VA_BCA", "VA_BNI", "VA_BRI", "VA_MANDIRI", "EWALLET", "SIMULATION"],
         live_stock_origin: env.PUBLIC_API_URL ?? env.RENDER_EXTERNAL_URL ?? null,
       });
     } finally {

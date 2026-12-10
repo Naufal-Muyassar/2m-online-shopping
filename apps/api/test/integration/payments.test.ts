@@ -6,12 +6,13 @@ import { pool } from "../../src/shared/db";
 import { closeRedis } from "../../src/shared/redis";
 import { createFixture, giveStock, reconcileFirst, type Fixture } from "../../src/modules/orders/test-fixtures";
 import * as cart from "../../src/modules/cart/service";
+import { cancelPendingPaymentOrder, getCustomerOrder } from "../../src/modules/orders/customer";
 import * as address from "../../src/modules/address/service";
 import { placeOrder as checkoutOnce } from "../../src/modules/orders/test-fixtures";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
 import type { Invoice } from "../../src/modules/payments/provider";
-import { handleXenditWebhook } from "../../src/modules/payments/service";
+import { handleMidtransWebhook } from "../../src/modules/payments/service";
 
 let fx: Fixture;
 let productId: string;
@@ -63,11 +64,19 @@ async function placeOrder() {
   return checkoutOnce(fx.users.customer, req());
 }
 
-const callback = (inv: Invoice, opts: { token?: string; status?: string; amount?: number } = {}) =>
-  handleXenditWebhook(
-    JSON.stringify({ id: inv.id, external_id: inv.externalId, status: opts.status ?? "PAID", amount: opts.amount ?? inv.amount }),
-    { "x-callback-token": opts.token ?? fake.callbackToken, "content-type": "application/json" },
-  );
+const notification = (inv: Invoice, opts: { signature?: string; status?: string; amount?: number } = {}) => {
+  const status = opts.status ?? "PAID";
+  return {
+    order_id: inv.externalId,
+    status_code: status === "PENDING" ? "201" : status === "EXPIRED" ? "202" : "200",
+    gross_amount: `${(opts.amount ?? inv.amount).toFixed(2)}`,
+    transaction_status: status === "EXPIRED" ? "expire" : status === "PENDING" ? "pending" : "settlement",
+    signature_key: opts.signature ?? "a".repeat(128),
+  };
+};
+
+const callback = (inv: Invoice, opts: { signature?: string; status?: string; amount?: number } = {}) =>
+  handleMidtransWebhook(JSON.stringify(notification(inv, opts)));
 
 const statusOf = async (orderId: string) =>
   (await pool.query(`SELECT status FROM orders WHERE id = $1`, [orderId])).rows[0].status as string;
@@ -105,7 +114,7 @@ describe("invoice creation", () => {
   });
 });
 
-describe("xendit webhook", () => {
+describe("Midtrans webhook", () => {
   it("same webhook three times causes exactly one transition", async () => {
     const order = await placeOrder();
     const inv = fake.latest();
@@ -118,29 +127,34 @@ describe("xendit webhook", () => {
     expect(await statusOf(order.id)).toBe("PAID");
     expect(await count(`SELECT count(*) AS n FROM order_state_transitions WHERE order_id = $1 AND to_status = 'PAID'`, [order.id])).toBe(1);
     expect(await count(`SELECT count(*) AS n FROM outbox_events WHERE aggregate_id = $1 AND event_type = 'PAYMENT_SUCCESS'`, [order.id])).toBe(1);
-    expect(await count(`SELECT count(*) AS n FROM payment_events WHERE invoice_id = $1`, [inv.id])).toBe(1);
+    expect(await count(`SELECT count(*) AS n FROM payment_events WHERE invoice_id = $1`, [inv.externalId])).toBe(1);
     expect((await pool.query(`SELECT payment_fee_actual FROM orders WHERE id = $1`, [order.id])).rows[0].payment_fee_actual).toBe(700);
   });
 
-  it("answers 401 to a wrong or missing token and stores nothing", async () => {
+  it("answers 401 to an invalid signature and stores nothing", async () => {
     const order = await placeOrder();
     const inv = fake.latest();
     fake.pay(inv.id);
-    expect(await callback(inv, { token: "nope" })).toBe(401);
-    expect(await handleXenditWebhook("{}", {})).toBe(401);
+    expect(await callback(inv, { signature: "b".repeat(128) })).toBe(401);
+    expect(await handleMidtransWebhook("{}")).toBe(400);
     expect(await statusOf(order.id)).toBe("PENDING_PAYMENT");
-    expect(await count(`SELECT count(*) AS n FROM payment_events WHERE invoice_id = $1`, [inv.id])).toBe(0);
+    expect(await count(`SELECT count(*) AS n FROM payment_events WHERE invoice_id = $1`, [inv.externalId])).toBe(0);
   });
 
-  it("does not store the callback token in payment_events", async () => {
+  it("stores the signed notification without request headers", async () => {
     await placeOrder();
     const inv = fake.latest();
     fake.pay(inv.id);
     await callback(inv);
-    const row = (await pool.query(`SELECT headers, raw_body FROM payment_events WHERE invoice_id = $1`, [inv.id])).rows[0];
-    expect(JSON.stringify(row.headers)).not.toContain(fake.callbackToken);
-    expect(row.headers["content-type"]).toBe("application/json");
-    expect(JSON.parse(row.raw_body).id).toBe(inv.id);
+    const row = (await pool.query(`SELECT headers, raw_body FROM payment_events WHERE invoice_id = $1`, [inv.externalId])).rows[0];
+    expect(row.headers).toEqual({});
+    expect(JSON.parse(row.raw_body).order_id).toBe(inv.externalId);
+  });
+
+  it("accepts a signed notification for a transaction that does not exist", async () => {
+    const unknown = { id: "x", externalId: `payment_notif_test_${randomUUID()}`, amount: 1000 } as Invoice;
+    expect(await callback(unknown)).toBe(200);
+    expect((await pool.query(`SELECT outcome FROM payment_events WHERE invoice_id = $1`, [unknown.externalId])).rows[0].outcome).toBe("UNKNOWN_ORDER");
   });
 
   it("rejects an altered amount and ignores a forged body", async () => {
@@ -155,7 +169,7 @@ describe("xendit webhook", () => {
     fake.pay(inv.id, inv.amount - 1000);
     expect(await callback(inv, { status: "SETTLED" })).toBe(200);
     expect(await statusOf(order.id)).toBe("PENDING_PAYMENT");
-    const ev = (await pool.query(`SELECT outcome FROM payment_events WHERE invoice_id = $1 AND status = 'SETTLED'`, [inv.id])).rows[0];
+    const ev = (await pool.query(`SELECT outcome FROM payment_events WHERE invoice_id = $1 AND status = 'settlement'`, [inv.externalId])).rows[0];
     expect(ev.outcome).toBe("AMOUNT_MISMATCH");
   });
 
@@ -189,14 +203,18 @@ describe("webhook route", () => {
     fake.pay(inv.id);
     const server = createApp().listen(0);
     try {
-      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/webhooks/xendit`;
-      const body = JSON.stringify({ id: inv.id, external_id: inv.externalId, status: "PAID" });
-      const bad = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-callback-token": "bad" }, body });
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1/webhooks/midtrans`;
+      const body = JSON.stringify(notification(inv));
+      const bad = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(notification(inv, { signature: "bad" })),
+      });
       expect(bad.status).toBe(401);
       expect(await bad.text()).toBe("");
       expect(await statusOf(order.id)).toBe("PENDING_PAYMENT");
 
-      const ok = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-callback-token": fake.callbackToken }, body });
+      const ok = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body });
       expect(ok.status).toBe(200);
       expect(await statusOf(order.id)).toBe("PAID");
     } finally {
@@ -227,5 +245,65 @@ describe("reconciliation", () => {
     expect(await statusOf(pending.id)).toBe("PENDING_PAYMENT");
     expect(await statusOf(expired.id)).toBe("CANCELLED");
     expect(pendingInv.id).not.toBe(expiredInv.id);
+  });
+
+  const expireDeadline = (orderId: string, ago: string) =>
+    pool.query(`UPDATE orders SET invoice_expires_at = now() - $2::interval WHERE id = $1`, [orderId, ago]);
+
+  it("cancels an order whose payment page was never used, but only after its deadline", async () => {
+    const order = await placeOrder();
+    fake.invoices.delete(fake.latest().id);
+
+    await reconcileFirst(pool, [order.id]);
+    expect(await statusOf(order.id)).toBe("PENDING_PAYMENT");
+
+    await expireDeadline(order.id, "1 minute");
+    await reconcileFirst(pool, [order.id]);
+    expect(await statusOf(order.id)).toBe("CANCELLED");
+  });
+
+  it("gives up on an invoice that still reads as pending long after its deadline", async () => {
+    const order = await placeOrder();
+    await expireDeadline(order.id, "5 minutes");
+    await reconcileFirst(pool, [order.id]);
+    expect(await statusOf(order.id)).toBe("PENDING_PAYMENT");
+
+    await expireDeadline(order.id, "2 hours");
+    await reconcileFirst(pool, [order.id]);
+    expect(await statusOf(order.id)).toBe("CANCELLED");
+  });
+});
+
+describe("customer cancellation", () => {
+  const request = () => ({ reason: "CUSTOMER_CANCELLED", idempotency_key: randomUUID() });
+
+  it("cancels an unpaid order once and replays the same key", async () => {
+    const order = await placeOrder();
+    const body = request();
+    expect(await cancelPendingPaymentOrder(fx.users.customer, order.id, body)).toMatchObject({ replayed: false });
+    expect(await cancelPendingPaymentOrder(fx.users.customer, order.id, body)).toMatchObject({ replayed: true });
+    expect(await statusOf(order.id)).toBe("CANCELLED");
+    expect((await getCustomerOrder(fx.users.customer, order.id)).failure).toBe("Pesanan Anda batalkan sebelum dibayar");
+    await expect(cancelPendingPaymentOrder(fx.users.customer, order.id, request())).rejects.toMatchObject({ code: "ORDER_NOT_CANCELLABLE" });
+  });
+
+  it("hides the order from other users and refuses a paid one", async () => {
+    const order = await placeOrder();
+    await expect(cancelPendingPaymentOrder(randomUUID(), order.id, request())).rejects.toMatchObject({ code: "ORDER_NOT_FOUND" });
+    const inv = fake.latest();
+    fake.pay(inv.id);
+    await callback(inv);
+    await expect(cancelPendingPaymentOrder(fx.users.customer, order.id, request())).rejects.toMatchObject({ code: "ORDER_NOT_CANCELLABLE" });
+    expect(await statusOf(order.id)).toBe("PAID");
+  });
+
+  it("opens a refund when the payment lands after the cancellation", async () => {
+    const order = await placeOrder();
+    const inv = fake.latest();
+    await cancelPendingPaymentOrder(fx.users.customer, order.id, request());
+    fake.pay(inv.id);
+    expect(await callback(inv)).toBe(200);
+    expect(await statusOf(order.id)).toBe("CANCELLED");
+    expect(await count(`SELECT count(*) AS n FROM refunds WHERE order_id = $1`, [order.id])).toBe(1);
   });
 });

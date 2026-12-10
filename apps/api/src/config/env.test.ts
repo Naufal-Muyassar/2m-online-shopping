@@ -29,8 +29,19 @@ describe("env boot rules", () => {
 
   it("defaults DEMO_MODE and the in-process worker by environment", () => {
     expect(parseEnv(base)).toMatchObject({ DEMO_MODE: true, RUN_WORKER_IN_PROCESS: true });
-    expect(
-      parseEnv({ ...prodBase, XENDIT_SECRET_KEY: "xnd_production_x", XENDIT_CALLBACK_TOKEN: "t", XENDIT_TEST_MODE: "false" }),
-    ).toMatchObject({ DEMO_MODE: false, PAYMENT_PROVIDER: "xendit", RUN_WORKER_IN_PROCESS: false });
+    expect(parseEnv({ ...prodBase, MIDTRANS_SERVER_KEY: "production-server-key", MIDTRANS_IS_PRODUCTION: "true" })).toMatchObject({
+      DEMO_MODE: false,
+      PAYMENT_PROVIDER: "midtrans",
+      RUN_WORKER_IN_PROCESS: false,
+    });
+  });
+
+  it("requires a Midtrans server key when Midtrans is selected", () => {
+    expect(() => parseEnv({ ...base, PAYMENT_PROVIDER: "midtrans" })).toThrow();
+    expect(parseEnv({ ...base, PAYMENT_PROVIDER: "midtrans", MIDTRANS_SERVER_KEY: "SB-Mid-server-test" })).toMatchObject({
+      PAYMENT_PROVIDER: "midtrans",
+      MIDTRANS_IS_PRODUCTION: false,
+    });
+    expect(() => parseEnv({ ...base, MIDTRANS_SERVER_KEY: "SB-Mid-server-test", MIDTRANS_IS_PRODUCTION: "true" })).toThrow();
   });
 });

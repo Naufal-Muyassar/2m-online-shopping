@@ -1,16 +1,19 @@
 import { z } from "zod";
 
-// Body of the Xendit invoice callback. Only identifiers are read from it; status and amounts always come from a re-fetch.
-export const xenditInvoiceCallbackSchema = z
+// Body of a Midtrans HTTP notification. The first three fields feed the signature and are kept exactly as received;
+// status and amounts always come from a re-fetch.
+export const midtransNotificationSchema = z
   .object({
-    id: z.string().min(1),
-    external_id: z.string().optional(),
-    status: z.string().min(1),
+    order_id: z.string().min(1).max(100),
+    status_code: z.string().min(1),
+    gross_amount: z.string().min(1),
+    signature_key: z.string().min(1),
+    transaction_status: z.string().min(1),
   })
   .passthrough();
-export type XenditInvoiceCallback = z.infer<typeof xenditInvoiceCallbackSchema>;
+export type MidtransNotification = z.infer<typeof midtransNotificationSchema>;
 
-// GET /dev/mock-payments/:invoiceId (dev only, PAYMENT_PROVIDER=mock)
+// GET /dev/mock-payments/:invoiceId (DEMO_MODE=true: the SIMULATION method, or every method with PAYMENT_PROVIDER=mock)
 export const mockInvoiceSchema = z.object({
   invoice_id: z.string(),
   external_id: z.string(),

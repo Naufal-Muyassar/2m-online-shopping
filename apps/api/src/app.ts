@@ -56,7 +56,7 @@ export function createApp() {
   v1.use("/chat", chatRoutes);
   v1.use("/assistant", assistantRoutes);
   v1.use("/catalog-images", catalogImageRoutes);
-  if (env.PAYMENT_PROVIDER === "mock" && env.DEMO_MODE) {
+  if (env.DEMO_MODE) {
     v1.use("/dev/mock-payments", mockPaymentsRoutes);
   }
   app.use("/api/v1", v1);

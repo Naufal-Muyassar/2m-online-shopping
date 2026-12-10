@@ -7,7 +7,7 @@ import { getPaymentProvider } from "./registry";
 import { settleInTx, type SettleOutcome } from "./service";
 
 function mockProvider(): MockAdapter {
-  const provider = getPaymentProvider();
+  const provider = getPaymentProvider("SIMULATION");
   if (!(provider instanceof MockAdapter)) throw new AppError(404, "NOT_FOUND", "Mock payments are not enabled");
   return provider;
 }
@@ -37,7 +37,7 @@ export async function getMockInvoice(invoiceId: string) {
   };
 }
 
-// Same settle path as the Xendit webhook and reconciliation; repeating it is a no-op once the order has left PENDING_PAYMENT.
+// Same settle path as the Midtrans webhook and reconciliation; repeating it is a no-op once the order has left PENDING_PAYMENT.
 // The invoice update and the order settlement share one transaction, so a failure never leaves a PAID invoice behind an unpaid order.
 export async function payMockInvoice(invoiceId: string): Promise<SettleOutcome> {
   const provider = mockProvider();

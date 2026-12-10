@@ -4,19 +4,14 @@ import { formatIDR, PAYMENT_METHODS, type CalculatePriceRequest } from "@2m/shar
 import { errorMessage } from "../../lib/api";
 import { DemoBanner } from "../../components/DemoBanner";
 import { useCheckout } from "../../lib/checkout";
-import { isRetryableCheckoutError, useAddresses, useCart, useCreateOrder, useQuote } from "../../lib/queries";
+import { PAYMENT_METHOD_LABELS } from "../../lib/payment";
+import { isRetryableCheckoutError, useAddresses, useCart, useCreateOrder, useMetaConfig, useQuote } from "../../lib/queries";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
 import { rise } from "../../components/States";
 
-const METHOD_LABEL: Record<string, string> = {
-  QRIS: "QRIS",
-  VA_BCA: "Virtual Account BCA",
-  VA_BNI: "Virtual Account BNI",
-  VA_BRI: "Virtual Account BRI",
-  VA_MANDIRI: "Virtual Account Mandiri",
-  EWALLET: "E-Wallet",
-};
+// Until the server says which methods it offers, show only the ones that are always there.
+const DEFAULT_METHODS = PAYMENT_METHODS.filter((m) => m !== "SIMULATION");
 
 function Row({ label, value, quiet }: { label: string; value: string; quiet?: boolean }) {
   return (
@@ -35,6 +30,9 @@ export function CheckoutPage() {
   const { data: addresses } = useAddresses();
   const { data: cart } = useCart(branchId);
   const createOrder = useCreateOrder(branchId);
+  const { data: config } = useMetaConfig();
+  const methods = config?.payment_methods ?? DEFAULT_METHODS;
+  const viaMidtrans = config?.payment_provider === "midtrans" && paymentMethod !== "SIMULATION";
   const address = addresses?.find((a) => a.id === addressId);
 
   const req: CalculatePriceRequest | null =
@@ -95,10 +93,10 @@ export function CheckoutPage() {
               <p className="t-title">Metode pembayaran</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {PAYMENT_METHODS.map((m) => (
+              {methods.map((m) => (
                 <label key={m} className="option-row" data-selected={paymentMethod === m}>
                   <input type="radio" name="pm" checked={paymentMethod === m} onChange={() => setPaymentMethod(m)} className="size-5 shrink-0 accent-primary" />
-                  {METHOD_LABEL[m]}
+                  {PAYMENT_METHOD_LABELS[m]}
                 </label>
               ))}
             </div>
@@ -137,7 +135,7 @@ export function CheckoutPage() {
           <button onClick={place} disabled={!b || createOrder.isPending} className="btn btn-primary btn-lg btn-block">
             {createOrder.isPending ? "Memproses…" : "Bayar"}
           </button>
-          <p className="t-label text-center">Anda akan diarahkan ke halaman pembayaran.</p>
+          <p className="t-label text-center">Anda akan diarahkan ke halaman pembayaran{viaMidtrans && " Midtrans"}.</p>
         </aside>
       </div>
     </main>

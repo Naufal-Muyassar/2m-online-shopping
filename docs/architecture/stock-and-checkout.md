@@ -76,7 +76,7 @@ NEEDS_DESTINATION ──customer isi rekening/e-wallet──▶ READY ──admi
   Constraint DB: COMPLETED ⇔ ada struk, no. ref, dan waktu selesai; READY/COMPLETED ⇒ ada rekening.
 - Customer melihat nomor rekening tersamar (4 digit terakhir), no. ref, waktu, dan foto struk (URL bertanda tangan
   5 menit). Admin melihat nomor lengkap. Customer bisa mengubah rekening sampai refund selesai.
-- Belum: refund lewat API gateway (Xendit), notifikasi push/WA, pembatalan refund yang salah dibuat.
+- Belum: refund lewat API gateway (Midtrans), notifikasi push/WA, pembatalan refund yang salah dibuat.
 
 ## Stok live (`GET /api/v1/branches/:id/stock/stream?product_ids=…`, SSE, publik)
 
