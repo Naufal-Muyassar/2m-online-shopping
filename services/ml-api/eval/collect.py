@@ -63,7 +63,7 @@ def load_service(prompt: str) -> ChatService:
 
 def contexts(service: ChatService, question: str, history: list[dict]) -> list[dict]:
     """The passages the LLM was shown: the same retrieval ChatService.answer runs."""
-    text = " ".join(clean_text(question).split())
+    text = clean_text(question)
     hits, found, _ = service._retrieve(text, None, service.clock())
     turns = [(turn["role"], clean_text(turn["text"])) for turn in history]
     if not found and (follow_up := follow_up_query(text, turns)):

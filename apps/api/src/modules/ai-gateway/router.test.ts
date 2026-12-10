@@ -83,3 +83,10 @@ describe("size and ecer wording", () => {
     expect(decide(scored("tanya_produk", 0.29), "telegram", "telur bisa ecer?").handler).toBeNull();
   });
 });
+
+describe("maskPii and invisible characters", () => {
+  it("masks a phone number and an order code split by zero-width characters", () => {
+    expect(maskPii("hubungi 0812\u200b3456\u200b7890")).toBe("hubungi [nomor]");
+    expect(maskPii("pesanan ORD-261210-A\u200bB12 mana?")).toBe("pesanan [kode_pesanan] mana?");
+  });
+});
