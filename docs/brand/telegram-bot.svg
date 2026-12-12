@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="Asisten 2M">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1E3A5F"/><stop offset="1" stop-color="#152B47"/></linearGradient></defs>
+  <rect width="640" height="640" fill="url(#g)"/>
+  <path d="M320 210V140" stroke="#F7F3EC" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="320" cy="122" r="30" fill="#DE6B45"/>
+  <rect x="84" y="290" width="60" height="116" rx="28" fill="#A9BCD2"/>
+  <rect x="496" y="290" width="60" height="116" rx="28" fill="#A9BCD2"/>
+  <rect x="118" y="196" width="404" height="312" rx="104" fill="#F7F3EC"/>
+  <rect x="160" y="238" width="320" height="184" rx="68" fill="#0F2034"/>
+  <path d="M213.8 386V368L243.9 337Q252.7 327.8 257.3 322.5Q261.9 317.1 263.6 313.5Q265.4 309.9 265.4 306.5Q265.4 300.3 261.4 296.8Q257.4 293.2 251.4 293.2Q245.2 293.2 240.4 296.8Q235.6 300.3 233.3 307.5L213 300.9Q214.8 292.2 220.6 285.7Q226.3 279.3 234.4 275.7Q242.5 272.2 251.4 272.2Q262.5 272.2 270.9 276.1Q279.3 280 284 287.1Q288.7 294.1 288.7 303.6Q288.7 309.6 286.5 315.4Q284.4 321.2 280.2 327.1Q275.9 333.1 269.1 340L243.4 366.5H289.7V386ZM309.7 386V274H332.3L374.2 329.6H363.7L404.4 274H427V386H403.7V299.7L413 301.8L369.8 357.4H366.8L325.2 301.8L333 299.7V386Z" fill="#F7F3EC"/>
+  <path d="M276 450Q320 484 364 450" fill="none" stroke="#1E3A5F" stroke-width="15" stroke-linecap="round"/>
+</svg>

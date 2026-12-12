@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ASSISTANT_MESSAGE_MAX, type AssistantAskResponse, type AssistantHistoryItem } from "@2m/shared";
-import { IconAlert, IconBack, IconSend } from "../../components/Icons";
+import { IconAlert, IconBack, IconSend, IconTelegram } from "../../components/Icons";
 import { AdminChatButton, AssistantCardView } from "./AssistantCard";
 import { AiAnswer, BotAvatar, Thinking } from "./AssistantMessage";
 import { ErrorCard } from "../../components/States";
+import { TELEGRAM_BOT_URL } from "../../lib/links";
 import { cn } from "../../lib/utils";
 import {
   assistantFailure,
@@ -199,6 +200,9 @@ export function AssistantPage() {
             {busy ? "Sedang berpikir…" : remaining === undefined ? "Jawaban dari FAQ toko" : `Jawaban dari FAQ toko · sisa ${remaining} pertanyaan hari ini`}
           </p>
         </div>
+        <a href={TELEGRAM_BOT_URL} target="_blank" rel="noreferrer" aria-label="Buka di Telegram" title="Buka di Telegram" className="icon-btn">
+          <IconTelegram />
+        </a>
       </header>
 
       {/* `relative` keeps the absolute sr-only answers inside this scroller; without it they stretch the whole page. */}

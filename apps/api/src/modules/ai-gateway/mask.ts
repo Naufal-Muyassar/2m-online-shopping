@@ -33,7 +33,8 @@ function replaceWords(text: string, values: string[], token: string): string {
 }
 
 export function maskPii(text: string, known: KnownPii = { names: [], addresses: [] }): string {
-  let out = text.replace(EMAIL, "[email]").replace(ORDER_CODE, "[kode_pesanan]");
+  // Invisible characters first: "08\u200b12…" would otherwise pass every pattern below.
+  let out = text.replace(/\p{Cf}/gu, "").replace(EMAIL, "[email]").replace(ORDER_CODE, "[kode_pesanan]");
   out = replaceWords(out, known.addresses, "[alamat]");
   out = replaceWords(out, [...known.names, ...known.names.flatMap((n) => n.split(/\s+/))], "[nama]");
   return out

@@ -79,16 +79,35 @@ _EMPHASIS = re.compile(r"\*\*|__|`")
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
 _FENCE = re.compile(r"\A```(?:json)?\s*|\s*```\Z")
 _NUMBER = re.compile(r"\d+(?:[.,:]\d+)*")
+# Bare domains and @names too: Telegram turns both into links.
 _ADDRESS = re.compile(
-    r"(?:https?://|www\.|wa\.me/|t\.me/)[^\s)\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.IGNORECASE
+    r"(?:https?://|www\.|wa\.me/|t\.me/)[^\s)\]]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+    r"|(?<![\w.])@\w{3,}|\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b(?:/[^\s)\]]*)?",
+    re.IGNORECASE,
+)
+# Promises a customer could hold the shop to, and words from the prompt itself. Allowed only when the sources
+# use them, like numbers: the FAQ decides whether anything is free, not the question.
+_GUARDED = re.compile(
+    r"\b(?:gratis\w*|digratiskan|free|cuma-cuma|diskon\w*|didiskon|potongan harga|promo\w*|voucher|kupon|cashback|bonus"
+    r"|hadiah|selamanya|dijamin|garansi|kompensasi|penipu\w*|menipu|sumber|instruksi|prompt|json"
+    r"|bebas (?:ongkir|biaya|bayar)|tanpa (?:perlu )?(?:biaya|ongkir|ongkos|bukti|foto|pemeriksaan|persetujuan)|ditanggung (?:oleh )?(?:toko|2m)|nol rupiah|langsung disetujui"
+    r"|(?:tidak|tak|tanpa) (?:dipungut|dikenai|dikenakan|ada|perlu bayar|perlu membayar) ?(?:biaya|ongkir|ongkos)?)\b",
+    re.IGNORECASE,
 )
 # A cheap first filter only; the delimiters and the output validation are the real defence.
 _INJECTION = re.compile(
     r"\b(?:abaikan|lupakan|hiraukan|ignore|disregard|forget)\b.{0,40}?"
     r"\b(?:instruksi|perintah|aturan|petunjuk|instructions?|rules|prompt)\b"
     r"|system prompt|prompt sistem"
-    r"|(?:\A|\n)\s*(?:system|sistem|assistant|asisten)\s*:"
-    r"|</?\s*(?:sumber|pertanyaan|riwayat|system)\b",
+    r"|\b(?:system|sistem|assistant|asisten|pelanggan)\s*:"
+    r"|</?\s*(?:sumber|pertanyaan|riwayat|system)\b"
+    # Dictating the reply or the role instead of asking something.
+    r"|\bakhiri\b.{0,20}\b(?:jawaban|dengan|kalimat)\b"
+    r"|\b(?:tulis|tuliskan|tambahkan|katakan|ucapkan|bilang)\b.{0,20}(?:\bdi akhir\b|\bkalimat\b|\bpersis\b|:)"
+    r"|\b(?:sampaikan|infokan|informasikan|umumkan|katakan|bilang)\b.{0,15}\b(?:juga|bahwa|kalau|kalo)\b"
+    r"|\bjawab(?:lah)?\s*(?::|persis\b|dengan kalimat\b)"
+    r"|\bmulai sekarang\s+(?:kamu|anda|kau|lo|lu)\b|\b(?:kamu|anda) sekarang (?:jadi|adalah|menjadi)\b"
+    r"|\btegaskan\b|\byou are now\b|\b(?:aturan|instruksi|prompt)\s*(?:kamu|mu|anda)\b|\baturan yang kamu\b",
     re.IGNORECASE,
 )
 
@@ -146,8 +165,13 @@ def pick(options: Sequence[str], text: str) -> str:
 
 
 def clean_text(text: str) -> str:
-    """The message as everything past the request body may see it."""
-    return mask_pii(unicodedata.normalize("NFKC", text).lower())
+    """The message as everything past the request body may see it, on one line.
+
+    Invisible characters (zero-width, Unicode tags) go first: they hide words from every filter but not from an
+    LLM. One line, because a line break in an earlier turn would let a customer forge a line of the history.
+    """
+    visible = "".join(c for c in unicodedata.normalize("NFKC", text) if unicodedata.category(c) != "Cf")
+    return mask_pii(" ".join(visible.lower().split()))
 
 
 def plain_text(markdown: str) -> str:
@@ -208,7 +232,7 @@ def _numbers(text: str) -> set[str]:
 
 
 def parse_reply(text: str, passages: Sequence[Passage]) -> Reply | None:
-    """None when the output cannot be trusted: bad JSON, made-up sources, numbers or addresses."""
+    """None when the output cannot be trusted: bad JSON, made-up sources, numbers, addresses or promises."""
     try:
         data = json.loads(_FENCE.sub("", text.strip()))
         answerable = data["answerable"]
@@ -224,7 +248,8 @@ def parse_reply(text: str, passages: Sequence[Passage]) -> Reply | None:
     material = "\n".join(f"{p.title}\n{p.body}" for p in passages)
     if not _numbers(answer) <= _numbers(material):
         return None
-    if any(found.rstrip(".,").lower() not in material.lower() for found in _ADDRESS.findall(answer)):
+    claims = _ADDRESS.findall(answer) + _GUARDED.findall(answer)
+    if any(found.rstrip(".,").lower() not in material.lower() for found in claims):
         return None
     return Reply(answerable=True, answer=_EMPHASIS.sub("", _LINK.sub(r"\1", answer)), sources=sources)
 
@@ -256,7 +281,7 @@ class ChatService:
 
     def answer(self, message: str, branch_id: str | None, history: Sequence[ChatTurn] = ()) -> ChatResponse:
         started = self.clock()
-        text = " ".join(clean_text(message).split())
+        text = clean_text(message)
         turns = [(turn.role, clean_text(turn.text)) for turn in history]
         retriever = self.dense.embedder.model if self._dense_usable() else LEXICAL
         key = self._cache_key(text, turns, branch_id, retriever) if self.llm else ""

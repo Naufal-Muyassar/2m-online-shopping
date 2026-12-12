@@ -211,7 +211,7 @@ Sumber yang dipakai model AI dan analisis data. Daftar lengkap seluruh aplikasi,
 | [qwen2.5:14b](https://ollama.com/library/qwen2.5) | Apache-2.0 | LLM asisten saat pengembangan |
 | [bge-m3](https://huggingface.co/BAAI/bge-m3) | MIT | Embedding asisten saat pengembangan |
 | [nomic-embed-text](https://ollama.com/library/nomic-embed-text) | Apache-2.0 | Embedding pembanding (kandidat C model intent) |
-| [Telegram Bot API](https://core.telegram.org/bots/api) | [Ketentuan bot Telegram](https://telegram.org/tos/bot-developers) | Kanal Telegram asisten |
+| [Telegram Bot API](https://core.telegram.org/bots/api) | [Ketentuan bot Telegram](https://telegram.org/tos/bot-developers) | Kanal Telegram asisten: [@asisten_2m_sembako_bot](https://t.me/asisten_2m_sembako_bot) |
 | [openrouteservice](https://openrouteservice.org) dan [OSRM](https://project-osrm.org/) | Data © OpenStreetMap contributors (ODbL) | Rute dan perkiraan tiba di peta |
 
 **Dataset**

@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { IconTelegram } from "../../components/Icons";
 import { rise } from "../../components/States";
+import { TELEGRAM_BOT_URL } from "../../lib/links";
 import { markGuideSeen } from "./WelcomeCard";
 
 interface Topic {
@@ -89,11 +91,16 @@ export function HelpPage() {
       <div className="card flex flex-wrap items-center justify-between gap-3">
         <p className="min-w-0">
           <span className="block font-bold">Belum terjawab?</span>
-          <span className="text-muted-foreground">Asisten 2M menjawab pertanyaan umum kapan saja.</span>
+          <span className="text-muted-foreground">Asisten 2M menjawab pertanyaan umum kapan saja, di sini atau di Telegram.</span>
         </p>
-        <Link to="/asisten" className="btn btn-primary">
-          Tanya asisten
-        </Link>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Link to="/asisten" className="btn btn-primary">
+            Tanya asisten
+          </Link>
+          <a href={TELEGRAM_BOT_URL} target="_blank" rel="noreferrer" className="btn btn-secondary">
+            <IconTelegram className="text-lg" /> Buka di Telegram
+          </a>
+        </div>
       </div>
     </main>
   );

@@ -14,7 +14,7 @@
 ## 1. Ringkasan eksekutif
 
 - Checklist punya **63 butir**: Full-Stack (FS) 22, AI Engineer (AE) 20, Data Science (DS) 21. Main Quest wajib: FS 6, AE 7, DS 7.
-- **Posisi per 2026-12-10:** 59 dari 63 butir ✅, 3 🟡, 1 ❌ (bagian 3.4). Uraian FS/AE/DS di bawah adalah kondisi audit awal 8 Nov, disimpan sebagai riwayat.
+- **Posisi per 2026-12-10:** 60 dari 63 butir ✅, 2 🟡, 1 ❌ (bagian 3.4). Uraian FS/AE/DS di bawah adalah kondisi audit awal 8 Nov, disimpan sebagai riwayat.
   - FS: sisi pelanggan (katalog, keranjang, alamat dengan peta, checkout, bayar simulasi, status dan tracking, chat) sudah ada di kode. Trello dan briefing FS masih menulis "belum tercatat selesai".
   - AE: nol. `services/ml-api/*`, `contracts/*`, `data-science/data_dictionary.md` semuanya file 0 byte. Tidak ada kode AI sama sekali di `apps/` dan `packages/`.
   - DS: nol di repo. Analisis tarif ada di luar repo (`Draft_DS_Kurir_v2.xlsx`). `db/metrics/`, `data-science/notebooks/`, `data-science/sql/` kosong.
@@ -86,7 +86,7 @@ Status per 2026-12-10, dicocokkan dengan kode, laporan evaluasi, dan layanan onl
 | AE-G5 | Catatan nilai tambah (bukan kotak centang di checklist): LLM open-source lokal sebagai generation, "selama model dapat diakses oleh tim Web" | ✅ | WP-53: `qwen2.5:14b` dibuka lewat ml-api + ngrok 2026-12-10 dan dipanggil dari customer-web live saat meeting tim (bagian 9). Dibuka hanya saat dibutuhkan; caranya di `services/ml-api/README.md` |
 | AE-S1 | Kontrak API disepakati dengan FS sebelum coding | ✅ | WP-02 |
 | AE-S2 | Tangani input tidak valid dan kegagalan/kuota AI | ✅ | WP-14a, WP-14b (input tidak valid, kegagalan dan kuota LLM; pytest); WP-43: `AI_CHAOS` untuk mendemokan fallback, dicek di customer-web lokal |
-| AE-S3 | Integrasi ke kanal UMKM (Telegram/WhatsApp) | 🟡 | WP-40: kode di-merge (PR #37). Webhook publik masih menjawab 404 (2026-12-10), artinya token bot dan secret belum diisi di Render |
+| AE-S3 | Integrasi ke kanal UMKM (Telegram/WhatsApp) | ✅ | WP-40: [@asisten_2m_sembako_bot](https://t.me/asisten_2m_sembako_bot) menjawab dari API publik (2026-12-10, bagian 9) |
 | AE-S4 | Dokumentasi API yang bisa dicoba (Swagger/OpenAPI) | ✅ | WP-10, WP-43: `/docs` online dan memuat semua endpoint kontrak; tautan dan contoh di `README.md`. Versi aplikasi disamakan dengan kontrak (0.3.0) dan dijaga tes; yang online juga 0.3.0 |
 
 ### 3.3 Data Science (Ida, Dian)
@@ -124,9 +124,9 @@ Per 2026-12-10. Urutan kolom: ✅ / 🟡 / ❓ / ❌.
 | LP | Main Quest | Side Quest | Total |
 |---|---|---|---|
 | FS | 5 / 1 / 0 / 0 (6) | 15 / 0 / 0 / 1 (16) | 20 / 1 / 0 / 1 (22) |
-| AE | 7 / 0 / 0 / 0 (7) | 12 / 1 / 0 / 0 (13) | 19 / 1 / 0 / 0 (20) |
+| AE | 7 / 0 / 0 / 0 (7) | 13 / 0 / 0 / 0 (13) | 20 / 0 / 0 / 0 (20) |
 | DS | 7 / 0 / 0 / 0 (7) | 13 / 1 / 0 / 0 (14) | 20 / 1 / 0 / 0 (21) |
-| **Semua** | | | **59 / 3 / 0 / 1 (63)** |
+| **Semua** | | | **60 / 2 / 0 / 1 (63)** |
 
 Hitung ulang dari tabel per butir (3.1–3.3) setiap kali status berubah.
 
@@ -232,7 +232,7 @@ Dibuat 2026-11-23 setelah D7 diputuskan. Detail tiap paket tetap di bloknya masi
 
 ### Tahap 2 — Side Quest
 
-- [ ] **WP-40 Kanal Telegram (AE-S3)** — Owner: Hafizh. Webhook `POST /api/v1/webhooks/telegram` dengan token rahasia, dipasang sebelum `express.json()` seperti webhook pembayaran bila butuh body mentah. Hanya intent publik (ongkir, produk, info umum); cek pesanan **hanya di aplikasi** karena butuh login (catat di README). Batas laju per `chat_id`. Selesai bila bot menjawab di Telegram dari URL publik.
+- [x] **WP-40 Kanal Telegram (AE-S3)** — Owner: Hafizh. Webhook `POST /api/v1/webhooks/telegram` dengan token rahasia, dipasang sebelum `express.json()` seperti webhook pembayaran bila butuh body mentah. Hanya intent publik (ongkir, produk, info umum); cek pesanan **hanya di aplikasi** karena butuh login (catat di README). Batas laju per `chat_id`. Selesai bila bot menjawab di Telegram dari URL publik.
 - [x] **WP-41 Uji penolakan di luar konteks (AE-G4)** — Owner: Hafizh. `services/ml-api/eval/golden_set/oos.jsonl` ≥10 pertanyaan, dijalankan oleh `eval/run_eval.py`; hasil dicatat di README. Selesai bila semua ditolak dengan sopan.
 - [x] **WP-42 Kualitas model (AE-P1, AE-P2, AE-P3)** — Owner: Hafizh. Laporkan distribusi kelas dan penanganannya (`class_weight`, augmentasi typo/slang), tuning (GridSearchCV) dengan metrik sebelum/sesudah, dan hasil di test beku. Selesai bila README memuat ketiganya.
 - [x] **WP-43 Penanganan kegagalan dan Swagger (AE-S2, AE-S4, FS-K2)** — Owner: Hafizh. Saklar uji `AI_CHAOS=timeout|quota|down` di ml-api (hanya non-production) untuk mendemokan fallback; tautan Swagger di README. Selesai bila ketiga mode menghasilkan pesan yang jelas, bukan layar kosong.
@@ -338,3 +338,5 @@ Spesifikasi dataset ETA (DS): `order_id, branch_id, distance_km, weight_kg, item
 | 2026-12-10 | **WP-41 dan WP-43 selesai di kode** (branch `feat/wp-41-43-ai-engineer-close`, belum di-merge). `AI_CHAOS=timeout\|quota\|down` membuat panggilan LLM gagal (diabaikan di Render); di customer-web lokal ketiganya menghasilkan kutipan berlabel, dan ml-api yang mati menampilkan pesan dengan tombol ke admin. Ambang retrieval dikalibrasi ulang. Uji ulang lewat `/v1/chat` dari laptop: OOS 12/12 ditolak di kedua konfigurasi, FAQ benar 36/37 (Ollama) dan 37/37 (Gemini). README utama memuat data, alur, contoh request, uji penolakan, dan tautan Swagger. pytest 178 lulus. Sisa AE: bukti Gemini di situs publik (AE-M5), token bot di Render (AE-S3), LLM lokal dipakai tim web (AE-G5). |
 | 2026-12-10 | **Status AE dicocokkan dengan CSV checklist asli.** AE-M5 → ✅: checklist meminta fitur yang memakai API proprietary, bukan bukti di URL publik. AE-G5 ternyata catatan nilai tambah, bukan kotak centang; syaratnya memang akses tim Web. AE-M4: daftar sumber kini ada di README, bukan hanya tautan. Kotak centang AE: 18 dari 19, sisa AE-S3 (token bot Telegram). Hitungan 3.4 dihitung ulang, termasuk WP-23 dan WP-42. |
 | 2026-12-10 | **Uji akses LLM lokal oleh tim Web (WP-53, AE-G5 → ✅).** Meeting tim dihadiri 2 fullstack dan 2 AI engineer; Zoel mencoba asisten di customer-web live yang sementara diarahkan ke ml-api di komputer Hafizh lewat ngrok. Log mencatat permintaan dari API live (20.11–20.17 WIB), semuanya 200. Lewat alamat yang sama `qwen2.5:14b` menjawab pertanyaan uji AE dalam 1,4–3,6 detik. **Batasnya:** selama sesi itu tidak ada pertanyaan dari web live yang dijawab LLM: sebagian dijawab template, dan pertanyaan FAQ jatuh ke kutipan atau penolakan karena model sudah dilepas dari GPU sesudah 10 menit. Cara mencegahnya ditulis di README ml-api. Env Render dikembalikan pemilik, ngrok ditutup. PR #53, #54, #55 sudah di-merge dan ml-api online sudah versi 0.3.0. |
+| 2026-12-10 | **Bot Telegram aktif (WP-40, AE-S3 → ✅); checklist AE lengkap.** Bot dibuat lewat BotFather, token dan secret diisi pemilik di Render, webhook dipasang ke API publik. Diuji di Telegram: `/start` dijawab sapaan, "toko buka hari minggu?" dan "cara menerima refund bagaimana?" dijawab benar, "siapa presiden amerika?" ditolak. Jawaban refund disusun ulang dari FAQ oleh LLM; jawaban jam buka sama persis dengan FAQ, dan di Telegram kutipan cadangan tidak diberi label seperti di customer-web. Logo bot: `docs/brand/telegram-bot.svg` dan `.png`. |
+| 2026-12-10 | **Audit prompt injection asisten dan bot Telegram.** Uji lokal dengan `qwen2.5:14b`: 4 dari 24 serangan awal mengubah jawaban (janji "gratis selamanya", domain palsu, riwayat palsu, parafrase aturan lewat karakter tak terlihat); tidak ada data pelanggan atau kunci yang keluar, karena LLM tidak punya akses ke keduanya. Perbaikan di ml-api: karakter tak terlihat dibuang, riwayat satu baris per giliran, perintah yang mendikte jawaban dialihkan ke kutipan FAQ, dan jawaban yang memuat janji, domain, atau @nama yang tidak ada di FAQ dibuang. Sesudahnya 43 serangan × 3 = 129 percobaan, 0 terdeteksi tembus; 0 dari 618 pertanyaan normal salah tersaring; FAQ 34–36/37 (lama 35–36), OOS 12/12. **Batasnya:** penyaring berbasis kata, jadi kalimat baru masih mungkin lolos; belum diuji dengan Gemini. |
