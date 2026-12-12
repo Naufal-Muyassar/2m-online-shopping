@@ -4,6 +4,7 @@ import { pool, withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { transition } from "../orders/service";
 import { createFixture, insertOrder, type Fixture } from "../orders/test-fixtures";
+import { getCourierOrder } from "./repo";
 import { claimJob, pickItem } from "./service";
 
 afterAll(async () => {
@@ -36,12 +37,12 @@ async function addCourier(fx: Fixture): Promise<string> {
   return id;
 }
 
-async function addItem(fx: Fixture, orderId: string, qty: number): Promise<string> {
+async function addItem(fx: Fixture, orderId: string, qty: number, isEcer = false): Promise<string> {
   const sku = `T-${randomUUID().slice(0, 8)}`;
   const productId = (
     await pool.query(
-      `INSERT INTO products (sku, name, unit, category, weight_kg) VALUES ($1, $1, 'pcs', 'test', 1) RETURNING id`,
-      [sku],
+      `INSERT INTO products (sku, name, unit, category, weight_kg, is_ecer) VALUES ($1, $1, 'pcs', 'test', 1, $2) RETURNING id`,
+      [sku, isEcer],
     )
   ).rows[0].id as string;
   return (
@@ -89,6 +90,16 @@ describe("job claim", () => {
 });
 
 describe("picking", () => {
+  it("marks the items the shop packs itself", async () => {
+    const fx = await createFixture(pool);
+    const orderId = await insertOrder(pool, fx, "PICKING");
+    const packed = await addItem(fx, orderId, 1);
+    const ecer = await addItem(fx, orderId, 2, true);
+
+    const order = await getCourierOrder(pool, fx.courierId, orderId);
+    expect(new Map(order!.items.map((i) => [i.id, i.is_ecer]))).toEqual(new Map([[packed, false], [ecer, true]]));
+  });
+
   it("blocks PICKING → ON_DELIVERY until every item is picked", async () => {
     const fx = await createFixture(pool);
     const orderId = await insertOrder(pool, fx, "PICKING");

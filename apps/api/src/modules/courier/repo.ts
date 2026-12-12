@@ -69,9 +69,12 @@ async function loadCards(db: Db, where: string, params: unknown[], tail = ""): P
     qty: number;
     weight_kg: number;
     picked_qty: number;
+    is_ecer: boolean;
   }>(
-    `SELECT id, order_id, sku, name, qty, weight_kg::float8 AS weight_kg, COALESCE(picked_qty, 0) AS picked_qty
-     FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY name`,
+    `SELECT i.id, i.order_id, i.sku, i.name, i.qty, i.weight_kg::float8 AS weight_kg,
+            COALESCE(i.picked_qty, 0) AS picked_qty, p.is_ecer
+     FROM order_items i JOIN products p ON p.id = i.product_id
+     WHERE i.order_id = ANY($1::uuid[]) ORDER BY i.name`,
     [orders.rows.map((o) => o.id)],
   );
   return orders.rows.map((o) => ({
@@ -85,7 +88,7 @@ async function loadCards(db: Db, where: string, params: unknown[], tail = ""): P
     updated_at: o.updated_at.toISOString(),
     items: items.rows
       .filter((i) => i.order_id === o.id)
-      .map(({ id, sku, name, qty, weight_kg, picked_qty }) => ({ id, sku, name, qty, weight_kg, picked_qty })),
+      .map(({ id, sku, name, qty, weight_kg, picked_qty, is_ecer }) => ({ id, sku, name, qty, weight_kg, picked_qty, is_ecer })),
     address: {
       street: o.street,
       rt_rw: o.rt_rw,
