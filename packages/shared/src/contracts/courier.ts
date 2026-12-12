@@ -29,6 +29,8 @@ export const courierOrderItemSchema = z.object({
   qty: z.number().int(),
   weight_kg: z.number(),
   picked_qty: z.number().int().min(0),
+  // Packed or weighed by the shop, not a factory pack.
+  is_ecer: z.boolean(),
 });
 
 export const courierOrderSchema = z.object({

@@ -75,7 +75,10 @@ function PickingChecklist({ order }: { order: CourierOrder }) {
                   <span aria-hidden className={done ? "font-bold text-success" : "text-muted-foreground"}>
                     {done ? "✓" : "○"}
                   </span>
-                  <span className="font-medium">{it.name}</span>
+                  <span className="min-w-0">
+                    <span className="block font-medium">{it.name}</span>
+                    {it.is_ecer && <span className="pill pill-info mt-1">Ecer · dibungkus toko</span>}
+                  </span>
                 </span>
                 <span className="font-extrabold tabular-nums">
                   {it.picked_qty}/{it.qty}

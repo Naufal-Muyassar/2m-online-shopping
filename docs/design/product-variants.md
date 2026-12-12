@@ -94,7 +94,7 @@ Penanda `is_ecer` dipakai untuk: label "Ecer" di tombol varian dan keranjang, ja
 | **Keranjang** | Hanya tampilan: label "Ecer" di baris ecer. | `cart_items`, `qty` integer, `max_qty_per_sku` per SKU, batas berat, `assertStock`. |
 | **Pricing** | Tidak ada. Berat ongkir = Σ `weight_kg × qty` dan setiap varian punya `weight_kg` sendiri, jadi surcharge berat otomatis benar. SKU ecer wajib diisi berat isi + kemasan. | `pricing/calc.ts`, `routeDistanceKm`. |
 | **Stok** | Tidak ada (B1). | `stock_snapshots`, reservasi, penghitung Redis, live stock SSE, `StockProvider`. |
-| **Pesanan & picking** | Opsional (T4): daftar picking kurir menampilkan "Ecer – dibungkus toko". | `order_items` menyalin `name` lengkap, jadi riwayat pesanan tetap terbaca walau grup diubah atau dihapus. |
+| **Pesanan & picking** | Daftar picking kurir menampilkan "Ecer · dibungkus toko" (T4, 2026-12-10). | `order_items` menyalin `name` lengkap, jadi riwayat pesanan tetap terbaca walau grup diubah atau dihapus. |
 | **Admin super_admin (katalog)** | Kelola grup: buat, ganti nama, hapus (hanya bila kosong). Di form produk: pilih grup, isi label, urutan, centang "Ecer". Semua aksi berupa tombol `.btn` (CLAUDE.md). Endpoint baru di bawah rute katalog super_admin yang sudah ada; error `VARIANT_LABEL_TAKEN`, `VARIANT_CATEGORY_MISMATCH`, `GROUP_NOT_EMPTY` dipetakan di `lib/api.ts` admin-web. | Admin cabang tetap hanya mengatur harga dan aktif per SKU, termasuk SKU ecer. |
 | **Ulasan, ETA, sentimen** | Tidak ada. | |
 
@@ -187,7 +187,7 @@ Kartu `stock` yang ada diperluas secara aditif: setiap item mendapat `variant_la
 
 ## 9. Pertanyaan terbuka
 
-**Disepakati (dikonfirmasi Hafizh, 2026-12-08):** F1–F5 dan T1–T3 mengikuti usulan di dokumen ini. T4 belum dijawab dan tidak dikerjakan di langkah 14. Daftar produk ecer asli (T2) belum ada, jadi seed memakai angka tim.
+**Disepakati (dikonfirmasi Hafizh, 2026-12-08):** F1–F5 dan T1–T3 mengikuti usulan di dokumen ini. T4 tidak dikerjakan di langkah 14; pada 2026-12-10 Hafizh meminta tandanya, jadi daftar picking kurir menampilkan "Ecer · dibungkus toko". Daftar produk ecer asli (T2) belum ada, jadi seed memakai angka tim.
 
 ### Untuk FS (Alga)
 
