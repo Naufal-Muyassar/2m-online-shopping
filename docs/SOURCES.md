@@ -45,6 +45,13 @@ Setiap sumber baru dicatat di sini pada commit yang sama dengan kode yang memaka
 | [Telegram Bot API](https://core.telegram.org/bots/api): `setWebhook`, `sendMessage`, `sendChatAction` | [Ketentuan Bot Platform Telegram](https://telegram.org/tos/bot-developers) (dibaca 2026-12-06); gratis, tanpa kuota berbayar | `apps/api` (`modules/telegram`), mati kecuali `TELEGRAM_BOT_TOKEN` diisi | Kanal Telegram Asisten 2M (D5, WP-40). Telegram menerima jawaban asisten; pertanyaan pengguna sampai ke kita lewat webhook. Chat id tidak disimpan, hanya HMAC-nya |
 | [Midtrans Snap dan Core API](https://docs.midtrans.com): `POST /snap/v1/transactions`, `GET /v2/{order_id}/status`, notifikasi HTTP | [Dokumentasi](https://docs.midtrans.com/reference/request-body-json-parameter) (dibaca 2026-12-10); sandbox memakai server key uji, tanpa uang sungguhan | `apps/api` (`modules/payments`), hanya bila `PAYMENT_PROVIDER=midtrans` | Halaman pembayaran QRIS, virtual account, dan e-wallet. Yang dikirim hanya nomor tagihan, jumlah, metode, batas waktu, dan URL kembali; tanpa nama, telepon, atau alamat |
 
+## Aset merek
+
+| Nama | Asal | Lisensi | Dipakai di | Untuk apa |
+|---|---|---|---|---|
+| Logo 2M Sembako (`docs/brand/2m-sembako.*`) | Logo resmi dari pemilik 2M (2026-12-18), dijiplak ulang menjadi SVG dari PNG 2000 px; ikon keranjang di samping SEMBAKO digambar tim (AE) | Milik 2M | `apps/customer-web/public` (favicon, ikon iOS) | Identitas aplikasi pelanggan |
+| Logo 2M Kurir dan 2M Admin (`docs/brand/2m-kurir.*`, `2m-admin.*`) | Turunan logo di atas: kata bawah diganti dan diberi ikon motor antar (kurir) atau headset CS (admin) yang digambar tim (AE), huruf digambar dari Arial Rounded MT Bold (dipertebal agar sama dengan SEMBAKO) lalu diubah jadi path | Logo milik 2M. Berkas font tidak ikut disebar, hanya bentuk hurufnya sebagai path. Arial Rounded milik Monotype: sebelum dipakai sebagai merek dagang di luar capstone, cek lisensinya atau gambar ulang hurufnya | `apps/courier-pwa/public` (favicon, manifest PWA), `apps/admin-web/public` | Membedakan aplikasi kurir dan admin dari aplikasi pelanggan |
+
 ## Dataset
 
 | Nama | Asal | Lisensi | Dipakai di | Untuk apa |
