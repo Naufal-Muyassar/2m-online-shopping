@@ -177,6 +177,7 @@ Check every screen at 375, 768, 1100 and 1440. The page never scrolls sideways. 
 | `.dialog-footer` | preset | Sticky footer inside a long `Dialog` form so Batal and the primary button stay in reach while the form scrolls |
 | `.toast` | preset | Ink toast with a status dot; errors are solid destructive |
 | `.skeleton` | preset | Loading placeholder with `role="status"` and `aria-busy` |
+| `WakingNotice` | `src/components/WakingNotice.tsx` in each app | `.notice` that appears after 4 s of waiting: "Server sedang bangun, tunggu sebentar." Render it only while a request is pending |
 
 Add a new token or component class to the preset. Do not rebuild a button, row or panel from utilities inside a feature file.
 
@@ -205,7 +206,7 @@ Every data view handles four states:
 
 | State | Treatment |
 |---|---|
-| Loading | `.skeleton` blocks shaped like the content |
+| Loading | `.skeleton` blocks shaped like the content. The first screen and the login forms add `WakingNotice`, because the free-tier API can take a minute to wake |
 | Error | `.alert-box` with the server's message (through `errorMessage`), or the page `ErrorBoundary` for a render error |
 | Empty | `.empty-state` with a sentence about what appears here, for example "Order baru muncul di sini setelah pelanggan membayar." |
 | Success | The data, plus a toast for an action the user just took |

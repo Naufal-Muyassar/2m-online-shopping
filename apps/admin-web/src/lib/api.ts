@@ -23,6 +23,7 @@ export const api = createApiClient({
 });
 
 const CODE_MESSAGES: Record<string, string> = {
+  INVALID_CREDENTIALS: "No. HP/email atau password salah.",
   INSUFFICIENT_BALANCE: "Saldo kurir tidak cukup. Periksa saldo terbaru lalu coba lagi.",
   IDEMPOTENCY_CONFLICT: "Penarikan ini sudah tercatat dengan jumlah lain. Periksa riwayat saldo kurir.",
   ACCOUNT_EXISTS: "No. HP atau email sudah dipakai akun lain.",
@@ -58,7 +59,11 @@ const CODE_MESSAGES: Record<string, string> = {
 export function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
     const error = (err.response?.data as { error?: { code?: string; message?: string } } | undefined)?.error;
-    return (error?.code && CODE_MESSAGES[error.code]) || (error?.message ?? err.message);
+    if (error?.code && CODE_MESSAGES[error.code]) return CODE_MESSAGES[error.code]!;
+    if (error?.message) return error.message;
+    if (!err.response) return "Tidak ada koneksi ke server. Periksa internet Anda lalu coba lagi.";
+    // A gateway error without an API body: the server is still starting or is down.
+    return err.response.status >= 500 ? "Server belum siap. Tunggu sebentar lalu coba lagi." : err.message;
   }
   return err instanceof Error ? err.message : "Terjadi kesalahan";
 }

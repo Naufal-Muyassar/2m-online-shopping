@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "reac
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
+import { WakingNotice } from "../../components/WakingNotice";
 
 const fieldGroup = "flex flex-col gap-1.5";
 
@@ -69,7 +70,15 @@ export function LoginPage() {
         <h1 className="t-headline border-t border-foreground pt-5">Masuk</h1>
         <label className={fieldGroup}>
           <span className="field-label">No. HP / Email</span>
-          <input className="field" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
+          <input
+            className="field"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+          />
         </label>
         <label className={fieldGroup}>
           <span className="field-label">Password</span>
@@ -80,6 +89,7 @@ export function LoginPage() {
             {error}
           </p>
         )}
+        {pending && <WakingNotice />}
         <button type="submit" disabled={pending} className="btn btn-primary btn-lg btn-block">
           {pending ? "Masuk…" : "Masuk"}
         </button>
@@ -145,6 +155,7 @@ export function RegisterPage() {
             {error}
           </p>
         )}
+        {pending && <WakingNotice />}
         <button type="submit" disabled={pending} className="btn btn-primary btn-lg btn-block">
           {pending ? "Mendaftar…" : "Daftar"}
         </button>

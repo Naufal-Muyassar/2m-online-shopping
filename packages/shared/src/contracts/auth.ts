@@ -1,5 +1,13 @@
 import { z } from "zod";
 import { ROLES } from "../constants";
+import { normalizeIdentifier, normalizePhone } from "../identity";
+
+// The phone number an account signs in with. Every route that creates or edits an account uses this, so the stored form
+// always matches what login looks up.
+export const accountPhoneSchema = z
+  .string()
+  .transform(normalizePhone)
+  .pipe(z.string().regex(/^\+?[0-9]{8,16}$/, "Nomor telepon tidak valid"));
 
 export const authUserSchema = z.object({
   id: z.string().uuid(),
@@ -13,7 +21,7 @@ export type AuthUser = z.infer<typeof authUserSchema>;
 
 // POST /auth/login
 export const loginRequestSchema = z.object({
-  identifier: z.string().min(1),
+  identifier: z.string().transform(normalizeIdentifier).pipe(z.string().min(1)),
   password: z.string().min(1),
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
@@ -21,8 +29,8 @@ export type LoginRequest = z.infer<typeof loginRequestSchema>;
 // POST /auth/register (customers only; responds with LoginResponse)
 export const registerRequestSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  phone: z.string().trim().regex(/^\+?[0-9]{8,16}$/, "Nomor telepon tidak valid"),
-  email: z.string().trim().email().optional(),
+  phone: accountPhoneSchema,
+  email: z.string().trim().toLowerCase().email().optional(),
   password: z.string().min(8).max(100),
 });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;

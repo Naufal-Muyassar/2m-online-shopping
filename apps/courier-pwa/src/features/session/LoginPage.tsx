@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { WakingNotice } from "@/components/WakingNotice";
 import { useSession } from "./session";
 import { errorMessage } from "@/lib/api";
 import { FaSignInAlt } from "react-icons/fa";
@@ -70,6 +71,7 @@ export function LoginPage() {
               {error}
             </p>
           )}
+          {submitting && <WakingNotice />}
           <Button type="submit" loading={submitting}>
             <FaSignInAlt aria-hidden="true" />
             Masuk

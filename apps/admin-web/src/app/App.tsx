@@ -3,6 +3,7 @@ import { IconBoard, IconCash, IconChat, IconClipboard, IconHelp, IconRefund, Ico
 import { Select } from "../components/Select";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useThumb } from "../components/Segmented";
+import { WakingNotice } from "../components/WakingNotice";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/utils";
 import { LoginPage } from "../features/auth/LoginPage";
@@ -177,8 +178,11 @@ function Shell() {
 
 function PageSkeleton() {
   return (
-    <div className="grid min-h-dvh place-items-center p-4" role="status" aria-busy="true" aria-label="Memuat">
-      <div className="skeleton h-24 w-full max-w-sm" />
+    <div className="grid min-h-dvh place-items-center p-4">
+      <div className="flex w-full max-w-sm flex-col gap-4">
+        <div className="skeleton h-24" role="status" aria-busy="true" aria-label="Memuat" />
+        <WakingNotice />
+      </div>
     </div>
   );
 }

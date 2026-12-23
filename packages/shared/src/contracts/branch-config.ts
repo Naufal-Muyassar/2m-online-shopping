@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { accountPhoneSchema } from "./auth";
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_IMAGES_MAX, PRODUCT_SPECS_MAX, productSpecSchema } from "./customer";
 
 const uuid = z.string().uuid();
@@ -273,7 +274,7 @@ export type SuperBranchesResponse = z.infer<typeof superBranchesResponseSchema>;
 
 export const newBranchAdminSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().regex(/^\+?[0-9]{8,16}$/, "Nomor telepon tidak valid"),
+  phone: accountPhoneSchema,
   email: z.string().trim().toLowerCase().email().max(120).optional(),
   password: z.string().min(8).max(100),
 });
