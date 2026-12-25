@@ -7,6 +7,7 @@ import { WelcomeCard } from "@/features/help/WelcomeCard";
 import { useSession } from "@/features/session/session";
 import { ErrorCard, LoadingBlock, Skeleton } from "@/components/ui/feedback";
 import { useToast } from "@/components/ui/toast";
+import { WakingNotice } from "@/components/WakingNotice";
 import { errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useJobs, useMe, useOrders, useSetCourierStatus } from "./hooks";
@@ -120,6 +121,7 @@ export function HomePage() {
   if (loading) {
     return (
       <main aria-busy="true" aria-label="Memuat sesi" className="app-main">
+        <WakingNotice />
         <Skeleton className="h-16" />
         <Skeleton className="h-40" />
       </main>

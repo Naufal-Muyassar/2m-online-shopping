@@ -80,7 +80,10 @@ export function errorMessage(err: unknown): string {
     const e = (err.response?.data as { error?: { code?: string; message?: string; details?: Details } } | undefined)
       ?.error;
     if (e?.code && MESSAGES[e.code]) return MESSAGES[e.code]!(e.details, "Data yang dimasukkan tidak valid.");
-    return e?.message ?? err.message;
+    if (e?.message) return e.message;
+    if (!err.response) return "Tidak ada koneksi ke server. Periksa internet Anda lalu coba lagi.";
+    // A gateway error without an API body: the server is still starting or is down.
+    return err.response.status >= 500 ? "Server belum siap. Tunggu sebentar lalu coba lagi." : err.message;
   }
   return err instanceof Error ? err.message : "Terjadi kesalahan";
 }

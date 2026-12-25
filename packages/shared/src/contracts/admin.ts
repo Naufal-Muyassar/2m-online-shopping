@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COURIER_STATUSES, ORDER_STATUSES } from "../constants";
+import { accountPhoneSchema } from "./auth";
 
 // super_admin names the branch explicitly; branch_admin's comes from the token
 export const adminBranchQuerySchema = z.object({ branch_id: z.string().uuid().optional() });
@@ -90,7 +91,7 @@ export type CourierPartnersResponse = z.infer<typeof courierPartnersResponseSche
 export const createCourierRequestSchema = z.object({
   branch_id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().regex(/^\+?[0-9]{8,16}$/, "Nomor telepon tidak valid"),
+  phone: accountPhoneSchema,
   password: z.string().min(8).max(100),
   partner_id: z.string().uuid(),
 });

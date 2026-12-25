@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
+import { WakingNotice } from "../../components/WakingNotice";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -42,7 +43,15 @@ export function LoginPage() {
           <h1 className="t-headline border-t border-foreground pt-5">Masuk</h1>
           <label className="flex flex-col gap-1.5">
             <span className="field-label">Email / No. HP</span>
-            <input className="field" value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" required />
+            <input
+              className="field"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="field-label">Password</span>
@@ -60,6 +69,7 @@ export function LoginPage() {
               {error}
             </p>
           )}
+          {pending && <WakingNotice />}
           <button type="submit" disabled={pending} className="btn btn-primary btn-lg btn-block">
             {pending ? "Masuk…" : "Masuk"}
           </button>

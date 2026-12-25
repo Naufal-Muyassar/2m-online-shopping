@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { IconAlert } from "./Icons";
+import { WakingNotice } from "./WakingNotice";
 
 export const rise = (index: number) => ({ animationDelay: `${Math.min(index, 6) * 60}ms` });
 
@@ -32,6 +33,7 @@ export function ErrorCard({ message, onRetry }: { message: string; onRetry?: () 
 export function PageSkeleton() {
   return (
     <main className="app-main" aria-busy="true" aria-label="Memuat">
+      <WakingNotice />
       <div className="skeleton h-9 w-1/2 max-w-xs" />
       <div className="skeleton h-20" />
       <div className="skeleton h-20" />

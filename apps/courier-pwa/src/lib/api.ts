@@ -41,7 +41,12 @@ export function errorMessage(error: unknown): string {
     if (!error.response) return "Tidak ada koneksi. Periksa internet Anda lalu coba lagi.";
     const data = error.response.data as { error?: { code?: string; message?: string } } | undefined;
     const code = data?.error?.code;
-    return (code && CODE_MESSAGES[code]) || data?.error?.message || `Terjadi kesalahan (${error.response.status}).`;
+    const known = (code && CODE_MESSAGES[code]) || data?.error?.message;
+    if (known) return known;
+    // A gateway error without an API body: the server is still starting or is down.
+    return error.response.status >= 500
+      ? "Server belum siap. Tunggu sebentar lalu coba lagi."
+      : `Terjadi kesalahan (${error.response.status}).`;
   }
   return error instanceof Error ? error.message : "Terjadi kesalahan.";
 }
