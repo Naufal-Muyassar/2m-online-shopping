@@ -49,13 +49,21 @@ Tx2: buat invoice di provider (di luar transaksi), CREATED → PENDING_PAYMENT
 ```text
 ACTIVE ──PAYMENT_SUCCESS (outbox)──────────▶ COMMITTED ──CANCELLED──▶ RELEASED
 ACTIVE ──PAYMENT_EXPIRED / CANCELLED / FAILED──▶ RELEASED
+COMMITTED ──pesanan DELIVERED (sweeper, tiap 60 detik)──▶ SETTLED, snapshot berkurang sebanyak qty yang sama
 ```
+
+- **SETTLED = barang sudah keluar dari toko.** Reservasi berhenti dihitung sebagai stok tertahan dan
+  `stock_snapshots.qty` turun sebanyak itu dalam satu transaksi, jadi sellable dan counter Redis tidak berubah. Tanpa
+  langkah ini setiap pembacaan katalog menjumlah seluruh riwayat penjualan. Sweeper mengerjakan paling banyak 10.000
+  baris per putaran, jadi pesanan lama terselesaikan bertahap. Memegang kunci rebuild (shared), jadi tidak berpapasan
+  dengan admin yang sedang mengubah stok. Snapshot yang lebih kecil dari yang tertahan dibiarkan COMMITTED.
 
 - Rilis/commit idempoten: hanya baris yang benar-benar berpindah status yang dikembalikan ke Redis.
 - **Sweeper tidak melepas reservasi pesanan CREATED/PENDING_PAYMENT**, walau `expires_at` lewat. Hasil pembayaran
   (webhook atau rekonsiliasi ke provider) yang memutuskan. Kegagalan rekonsiliasi berarti stok tertahan lebih lama,
   bukan pesanan dibayar tanpa stok. Sweeper hanya: melepas milik pesanan CANCELLED/FAILED yang handler-nya hilang,
-  dan meng-commit milik pesanan yang sudah dibayar tapi belum di-commit.
+  meng-commit milik pesanan yang sudah dibayar tapi belum di-commit, dan menyelesaikan (SETTLED) milik pesanan yang
+  sudah diantar.
 - Webhook: event disimpan dulu, status diambil ulang dari provider, `settleInTx` mengunci baris pesanan dan memeriksa
   status, jadi webhook ganda/terlambat dan rekonsiliasi aman dijalankan berulang.
 - Selama pelanggan membuka pesanan yang belum dibayar, customer-web memanggil `POST /orders/:id/payment/check`. API
@@ -103,5 +111,6 @@ NEEDS_DESTINATION ──customer isi rekening/e-wallet──▶ READY ──admi
 
 `apps/api/test/race/stock-reservation.test.ts` dan `checkout-idempotency.test.ts`: 50 checkout paralel untuk 1 unit,
 20 salinan paralel satu key, key dipakai ulang dengan body lain, counter Redis sengaja dinaikkan (Postgres tetap
-menolak), pembayaran terlambat setelah reservasi lewat waktu, pesanan dibayar yang belum di-commit.
+menolak), pembayaran terlambat setelah reservasi lewat waktu, pesanan dibayar yang belum di-commit, penyelesaian stok
+pesanan terkirim bersamaan dengan checkout.
 Jalankan terhadap stack lokal (lihat CLAUDE.md), jangan terhadap `.env` root.

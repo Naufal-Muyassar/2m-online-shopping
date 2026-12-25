@@ -17,6 +17,7 @@ export interface SellableRow {
 
 // sellable = snapshot - (ACTIVE + COMMITTED reservations) - buffer. Not clamped: Redis counters must stay
 // symmetric with release increments, so callers clamp for display only. No snapshot row means no stock.
+// Orders already delivered are SETTLED (settleDelivered), so the sum covers open orders only, not the whole history.
 // Both fragments expect branch_products aliased as bp; the catalog listing reuses them so there is one formula.
 export const SELLABLE_JOINS = `
      LEFT JOIN stock_snapshots s ON s.branch_id = bp.branch_id AND s.product_id = bp.product_id
@@ -154,6 +155,53 @@ export async function commitActive(db: Db, orderId: string): Promise<CommitResul
     committed: toItems(res.rows.filter((r) => r.status === "COMMITTED")),
     releasedBeforePayment: res.rows.some((r) => r.status === "RELEASED"),
   };
+}
+
+// Units of delivered orders have left the shop: COMMITTED becomes SETTLED and the snapshot drops by the same amount in
+// one transaction, so sellable (and the Redis counters) stay exactly as they were. Settles at most `limit` rows and
+// returns how many. The caller holds counters.shareRebuildLock, which keeps setSellable from reading in between.
+// A snapshot that was set below what its orders hold cannot go negative (CHECK qty >= 0); those rows stay COMMITTED.
+export async function settleDelivered(tx: Tx, limit: number): Promise<number> {
+  const picked = await tx.query<{ order_id: string; product_id: string; branch_id: string }>(
+    `SELECT r.order_id, r.product_id, r.branch_id FROM stock_reservations r
+     JOIN orders o ON o.id = r.order_id
+     JOIN stock_snapshots s ON s.branch_id = r.branch_id AND s.product_id = r.product_id
+     WHERE r.status = 'COMMITTED' AND o.status = 'DELIVERED' AND s.qty >= r.qty
+     LIMIT $1
+     FOR UPDATE OF r SKIP LOCKED`,
+    [limit],
+  );
+  if (picked.rows.length === 0) return 0;
+  const orderIds = picked.rows.map((r) => r.order_id);
+  const productIds = picked.rows.map((r) => r.product_id);
+  // Same lock order as lockAndComputeSellable (by product within a branch), so it cannot deadlock with a checkout.
+  await tx.query(
+    `SELECT 1 FROM stock_snapshots
+     WHERE (branch_id, product_id) IN (SELECT * FROM unnest($1::uuid[], $2::uuid[]))
+     ORDER BY branch_id, product_id FOR UPDATE`,
+    [picked.rows.map((r) => r.branch_id), productIds],
+  );
+  const res = await tx.query<{ settled: number }>(
+    `WITH due AS (
+       SELECT r.order_id, r.product_id, r.branch_id,
+              sum(r.qty) OVER (PARTITION BY r.branch_id, r.product_id ORDER BY r.order_id) AS running
+       FROM stock_reservations r
+       JOIN unnest($1::uuid[], $2::uuid[]) AS k (order_id, product_id)
+         ON k.order_id = r.order_id AND k.product_id = r.product_id
+     ), settled AS (
+       UPDATE stock_reservations r SET status = 'SETTLED', updated_at = now()
+       FROM due JOIN stock_snapshots s ON s.branch_id = due.branch_id AND s.product_id = due.product_id
+       WHERE r.order_id = due.order_id AND r.product_id = due.product_id AND due.running <= s.qty
+       RETURNING r.branch_id, r.product_id, r.qty
+     ), lowered AS (
+       UPDATE stock_snapshots s SET qty = s.qty - t.qty, updated_at = now()
+       FROM (SELECT branch_id, product_id, sum(qty)::int AS qty FROM settled GROUP BY branch_id, product_id) t
+       WHERE s.branch_id = t.branch_id AND s.product_id = t.product_id
+     )
+     SELECT count(*)::int AS settled FROM settled`,
+    [orderIds, productIds],
+  );
+  return res.rows[0]!.settled;
 }
 
 // Stand-in for a central-stock refresh; also used by tests and seeds.

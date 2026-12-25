@@ -28,6 +28,10 @@ export function notify(keys: readonly string[] | typeof ALL_CHANGED): void {
 // while a reservation is decremented in Redis but not yet committed.
 const REBUILD_LOCK_ID = 7_610_005;
 
+export async function shareRebuildLock(tx: Tx): Promise<void> {
+  await tx.query("SELECT pg_advisory_xact_lock_shared($1)", [REBUILD_LOCK_ID]);
+}
+
 // All-or-nothing: returns {0} after decrementing every key, {1, "i:available"...} when some are short,
 // {2, i...} when counters are missing (nothing is touched in both failure cases).
 const RESERVE_LUA = `
@@ -94,7 +98,7 @@ async function seedMissing(tx: Tx, items: readonly repo.StockItem[]): Promise<vo
 // Must run inside the checkout transaction so the rebuild lock is held until Postgres has the rows.
 export async function reserve(tx: Tx, items: readonly repo.StockItem[]): Promise<repo.StockItem[]> {
   const wanted = merge(items);
-  await tx.query("SELECT pg_advisory_xact_lock_shared($1)", [REBUILD_LOCK_ID]);
+  await shareRebuildLock(tx);
   const keys = wanted.map((i) => counterKey(i.branchId, i.productId));
   const args = wanted.map((i) => i.qty);
 
