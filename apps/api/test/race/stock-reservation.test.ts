@@ -15,6 +15,7 @@ import { commitOrder, rebuildCounters, releaseOrder, setStock, settleDelivered, 
 import { COUNTER_PATTERN, readCounter, setSellable } from "../../src/modules/inventory/counters";
 import { computeSellable } from "../../src/modules/inventory/repo";
 import { stockProvider } from "../../src/modules/catalog/stock";
+import { confirmReturn } from "../../src/modules/admin/service";
 // Importing the worker registers the outbox handlers (stock release / commit); it starts no loops.
 import "../../src/worker";
 
@@ -269,24 +270,24 @@ describe("stock reservation", () => {
   });
 });
 
+// Status is written directly: the delivery itself (proof, geofence, courier) is covered elsewhere.
+const markStatus = (orderId: string, status: string) =>
+  pool.query(`UPDATE orders SET status = $2::order_status WHERE id = $1`, [orderId, status]);
+const snapshotOf = async (productId: string): Promise<number> =>
+  (await pool.query(`SELECT qty FROM stock_snapshots WHERE branch_id = $1 AND product_id = $2`, [fx.branchId, productId])).rows[0].qty;
+const sellableOf = async (productId: string): Promise<number> =>
+  (await computeSellable(pool, { branchId: fx.branchId, productIds: [productId] }))[0]!.sellable;
+
+// Commits directly instead of draining the outbox, which other test files drain at the same time.
+async function paidOrder(lines: [string, number][]): Promise<string> {
+  const order = await buy(await newCustomer(), lines);
+  expect(await pay(fake.latest())).toBe("PAID");
+  await commitOrder(order.id);
+  expect(await reservationStatuses(order.id)).toEqual(lines.map(() => "COMMITTED"));
+  return order.id;
+}
+
 describe("settling delivered orders", () => {
-  // Status is written directly: the delivery itself (proof, geofence, courier) is covered elsewhere.
-  const markStatus = (orderId: string, status: string) =>
-    pool.query(`UPDATE orders SET status = $2::order_status WHERE id = $1`, [orderId, status]);
-  const snapshotOf = async (productId: string): Promise<number> =>
-    (await pool.query(`SELECT qty FROM stock_snapshots WHERE branch_id = $1 AND product_id = $2`, [fx.branchId, productId])).rows[0].qty;
-  const sellableOf = async (productId: string): Promise<number> =>
-    (await computeSellable(pool, { branchId: fx.branchId, productIds: [productId] }))[0]!.sellable;
-
-  // Commits directly instead of draining the outbox, which other test files drain at the same time.
-  async function paidOrder(lines: [string, number][]): Promise<string> {
-    const order = await buy(await newCustomer(), lines);
-    expect(await pay(fake.latest())).toBe("PAID");
-    await commitOrder(order.id);
-    expect(await reservationStatuses(order.id)).toEqual(lines.map(() => "COMMITTED"));
-    return order.id;
-  }
-
   it("stops counting a delivered order as held without changing what can be sold", async () => {
     const productId = await newProduct(10);
     const delivered = await paidOrder([[productId, 3]]);
@@ -379,5 +380,69 @@ describe("settling delivered orders", () => {
     expect(await sellableOf(productId)).toBe(9);
     expect(await snapshotOf(productId)).toBe(9);
     expect(await readCounter(fx.branchId, productId)).toBe(9);
+  });
+});
+
+describe("restocking a confirmed return", () => {
+  // picked = what the courier took along per product; the rest of the line was short at picking.
+  async function failedOrder(lines: [productId: string, qty: number, picked: number][]): Promise<string> {
+    const orderId = await paidOrder(lines.map(([productId, qty]) => [productId, qty]));
+    for (const [productId, , picked] of lines) {
+      await pool.query(`UPDATE order_items SET picked_qty = $3 WHERE order_id = $1 AND product_id = $2`, [orderId, productId, picked]);
+    }
+    await pool.query(`UPDATE orders SET status = 'FAILED', return_pending = true WHERE id = $1`, [orderId]);
+    return orderId;
+  }
+  const confirmBack = (orderId: string) =>
+    confirmReturn({ orderId, adminId: fx.users.branch_admin, branchId: fx.branchId });
+
+  it("puts the goods back on sale once, only after the branch confirms them", async () => {
+    const productId = await newProduct(10);
+    const orderId = await failedOrder([[productId, 3, 3]]);
+    await releaseOrder(orderId); // what the worker runs when the courier marks the order FAILED
+    expect(await sellableOf(productId)).toBe(7);
+    expect(await readCounter(fx.branchId, productId)).toBe(7);
+
+    const results = await Promise.allSettled([confirmBack(orderId), confirmBack(orderId), confirmBack(orderId)]);
+    const refused = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    expect(refused).toHaveLength(2);
+    for (const r of refused) expect(r.reason).toMatchObject({ code: "RETURN_NOT_PENDING" });
+
+    expect(await reservationStatuses(orderId)).toEqual(["RELEASED"]);
+    expect(await snapshotOf(productId)).toBe(10);
+    expect(await sellableOf(productId)).toBe(10);
+    expect(await readCounter(fx.branchId, productId)).toBe(10);
+  });
+
+  it("gives back only what the courier carried when the order was short at picking", async () => {
+    const [short, full, none] = [await newProduct(10), await newProduct(10), await newProduct(10)];
+    await confirmBack(await failedOrder([[short, 3, 2], [full, 2, 2], [none, 1, 0]]));
+
+    for (const [productId, expected] of [[short, 9], [full, 10], [none, 9]] as const) {
+      expect(await snapshotOf(productId)).toBe(expected);
+      expect(await sellableOf(productId)).toBe(expected);
+      expect(await readCounter(fx.branchId, productId)).toBe(expected);
+    }
+  });
+
+  it("never takes a snapshot below zero for units that were short", async () => {
+    const productId = await newProduct(10);
+    const orderId = await failedOrder([[productId, 3, 0]]);
+    await setStock(fx.branchId, productId, 1);
+    await confirmBack(orderId);
+
+    expect(await snapshotOf(productId)).toBe(0);
+    expect(await sellableOf(productId)).toBe(0);
+    expect(await readCounter(fx.branchId, productId)).toBe(0);
+  });
+
+  it("changes nothing when the confirmation is refused", async () => {
+    const productId = await newProduct(10);
+    const orderId = await failedOrder([[productId, 2, 2]]);
+    await expect(confirmReturn({ orderId, adminId: fx.users.branch_admin, branchId: randomUUID() })).rejects.toMatchObject({
+      code: "ORDER_NOT_FOUND",
+    });
+    expect(await reservationStatuses(orderId)).toEqual(["COMMITTED"]);
+    expect(await sellableOf(productId)).toBe(8);
   });
 });

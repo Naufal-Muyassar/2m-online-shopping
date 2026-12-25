@@ -49,6 +49,7 @@ Tx2: buat invoice di provider (di luar transaksi), CREATED → PENDING_PAYMENT
 ```text
 ACTIVE ──PAYMENT_SUCCESS (outbox)──────────▶ COMMITTED ──CANCELLED──▶ RELEASED
 ACTIVE ──PAYMENT_EXPIRED / CANCELLED / FAILED──▶ RELEASED
+COMMITTED ──FAILED + admin "Konfirmasi barang kembali"──▶ RELEASED
 COMMITTED ──pesanan DELIVERED (sweeper, tiap 60 detik)──▶ SETTLED, snapshot berkurang sebanyak qty yang sama
 ```
 
@@ -57,6 +58,12 @@ COMMITTED ──pesanan DELIVERED (sweeper, tiap 60 detik)──▶ SETTLED, sna
   langkah ini setiap pembacaan katalog menjumlah seluruh riwayat penjualan. Sweeper mengerjakan paling banyak 10.000
   baris per putaran, jadi pesanan lama terselesaikan bertahap. Memegang kunci rebuild (shared), jadi tidak berpapasan
   dengan admin yang sedang mengubah stok. Snapshot yang lebih kecil dari yang tertahan dibiarkan COMMITTED.
+
+- **Gagal antar: stok kembali saat admin mengonfirmasi barang sudah di toko**, bukan saat kurir menandai gagal.
+  Dikerjakan dalam transaksi konfirmasi yang sama, jadi konfirmasi kedua (409) tidak menambah stok lagi. Yang kembali
+  adalah `picked_qty`; sisa yang memang kurang saat picking dikurangkan dari snapshot karena barangnya tidak ada.
+  Barang yang kembali dalam keadaan rusak dikurangi admin di Produk. Pesanan yang sudah dikonfirmasi sebelum aturan
+  ini ada tidak diubah.
 
 - Rilis/commit idempoten: hanya baris yang benar-benar berpindah status yang dikembalikan ke Redis.
 - **Sweeper tidak melepas reservasi pesanan CREATED/PENDING_PAYMENT**, walau `expires_at` lewat. Hasil pembayaran

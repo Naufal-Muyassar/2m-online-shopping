@@ -87,6 +87,48 @@ export async function releaseHeld(db: Db, orderId: string): Promise<StockItem[]>
   return toItems(res.rows);
 }
 
+// A failed delivery whose goods are confirmed back in the branch: what the courier carried (picked_qty) can be sold
+// again. Units that were short at picking never left with the courier and are not on the shelf either, so they come off
+// the snapshot instead. Idempotent like releaseHeld. Returns the change in sellable, which the caller must give back to
+// Redis after its commit. The caller holds counters.shareRebuildLock, which keeps setSellable from reading in between.
+export async function releaseReturned(tx: Tx, orderId: string): Promise<StockItem[]> {
+  const held = await tx.query<{ branch_id: string; product_id: string; qty: number; missing: number }>(
+    `SELECT r.branch_id, r.product_id, r.qty, GREATEST(r.qty - COALESCE(i.picked, 0), 0)::int AS missing
+     FROM stock_reservations r
+     LEFT JOIN (
+       SELECT product_id, sum(picked_qty) AS picked FROM order_items WHERE order_id = $1 GROUP BY product_id
+     ) i ON i.product_id = r.product_id
+     WHERE r.order_id = $1 AND r.status IN ('ACTIVE', 'COMMITTED')
+     ORDER BY r.product_id
+     FOR UPDATE OF r`,
+    [orderId],
+  );
+  if (held.rows.length === 0) return [];
+  await tx.query(
+    `UPDATE stock_reservations SET status = 'RELEASED', updated_at = now()
+     WHERE order_id = $1 AND product_id = ANY($2::uuid[])`,
+    [orderId, held.rows.map((r) => r.product_id)],
+  );
+  const items = toItems(held.rows);
+  // One product at a time in product order, the same lock order as lockAndComputeSellable.
+  for (const [n, row] of held.rows.entries()) {
+    if (row.missing === 0) continue;
+    // A snapshot cannot go negative, so only what it covers is taken off.
+    const res = await tx.query<{ taken: number }>(
+      `WITH s AS (
+         SELECT branch_id, product_id, LEAST(qty, $3::int) AS taken FROM stock_snapshots
+         WHERE branch_id = $1 AND product_id = $2 FOR UPDATE
+       )
+       UPDATE stock_snapshots t SET qty = t.qty - s.taken, updated_at = now()
+       FROM s WHERE t.branch_id = s.branch_id AND t.product_id = s.product_id
+       RETURNING s.taken`,
+      [row.branch_id, row.product_id, row.missing],
+    );
+    items[n]!.qty -= res.rows[0]?.taken ?? 0;
+  }
+  return items.filter((i) => i.qty > 0);
+}
+
 // Postgres-side guard for a checkout that Redis admitted. Locks the snapshot rows of the order's products in a fixed
 // order (no deadlock between multi-SKU carts), then recomputes sellable in a new statement: under READ COMMITTED it
 // sees every reservation committed by earlier lock holders plus this transaction's own rows. A negative value means
