@@ -30,9 +30,16 @@ const flip = (coords: unknown): LatLng[] => {
   );
 };
 
+// Both services report "no road between these points" as a 4xx. That is about the points, not the service, so it gets
+// a null status like any other missing route. ORS: 2004 too far apart, 2009 no route, 2010 no road near a point.
+const NO_ROUTE_CODES = new Set<unknown>(["NoRoute", "NoSegment", 2004, 2009, 2010]);
+
 async function readJson(provider: string, res: Response): Promise<unknown> {
-  if (!res.ok) throw new ProviderError(provider, res.status, `HTTP ${res.status}`);
-  return res.json();
+  if (res.ok) return res.json();
+  const body = (await res.json().catch(() => null)) as { code?: unknown; error?: { code?: unknown } } | null;
+  const code = body?.code ?? body?.error?.code;
+  if (NO_ROUTE_CODES.has(code)) throw new ProviderError(provider, null, `no route (${String(code)})`);
+  throw new ProviderError(provider, res.status, `HTTP ${res.status}`);
 }
 
 // openrouteservice directions (needs an API key). driving-car: the public API has no motorcycle profile.

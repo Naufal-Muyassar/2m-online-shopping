@@ -53,7 +53,7 @@ const schema = z.object({
   // without ORS_API_KEY. Tests default to off so they never call out. Prices never use this (see ADR 0001).
   ROUTING_PROVIDERS: optionalString,
   ORS_API_KEY: optionalString,
-  ORS_BASE_URL: z.string().url().default("https://api.openrouteservice.org"),
+  ORS_BASE_URL: z.string().url().default("https://api.heigit.org/openrouteservice"),
   OSRM_BASE_URL: z.string().url().default("https://router.project-osrm.org"),
   // Internal ML service. Without both, the assistant answers AI_UNAVAILABLE and the rest of the app is unaffected.
   ML_API_URL: optionalString.pipe(z.string().url().optional()),

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cumulativeM, projectOnPath, simplify, type LatLng } from "./geometry";
-import { ProviderError, type RoutingProvider } from "./providers";
+import { orsProvider, osrmProvider, ProviderError, type RoutingProvider } from "./providers";
 import { createRouteService, MIN_REROUTE_MS, type RouteStore } from "./service";
 
 // About 111 m per 0.001° of latitude; ~110 m per 0.001° of longitude at 6°S.
@@ -44,12 +44,14 @@ describe("route geometry", () => {
   });
 });
 
-function memoryStore(): RouteStore & { data: Map<string, string> } {
+function memoryStore(): RouteStore & { data: Map<string, string>; ttl: Map<string, number> } {
   const data = new Map<string, string>();
+  const ttl = new Map<string, number>();
   return {
     data,
+    ttl,
     get: async (k) => data.get(k) ?? null,
-    set: async (k, v) => void data.set(k, v),
+    set: async (k, v, sec) => void (data.set(k, v), ttl.set(k, sec)),
     setNx: async (k, v) => (data.has(k) ? false : (data.set(k, v), true)),
   };
 }
@@ -101,6 +103,23 @@ describe("route service", () => {
     expect(osrm.route).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["a timeout", new DOMException("timed out", "TimeoutError"), 30],
+    ["a network error", new TypeError("fetch failed"), 30],
+    ["a 503", new ProviderError("osrm", 503, "HTTP 503"), 30],
+    ["a rate limit", new ProviderError("osrm", 429, "HTTP 429"), 60],
+    ["a retired URL", new ProviderError("osrm", 410, "HTTP 410"), 300],
+    ["a bad key", new ProviderError("osrm", 403, "HTTP 403"), 300],
+    ["no route", new ProviderError("osrm", null, "NoRoute"), undefined],
+  ])("after %s skips the provider for the right time", async (_name, err, sec) => {
+    const store = memoryStore();
+    const osrm = provider("osrm", async () => {
+      throw err;
+    });
+    await createRouteService({ store, providers: [osrm] }).roadRemaining("o1", L[0]!, TO);
+    expect(store.ttl.get("route:down:osrm")).toBe(sec);
+  });
+
   it("reroutes an off-route courier at most once per window", async () => {
     const store = memoryStore();
     let t = 1_000_000;
@@ -122,5 +141,32 @@ describe("route service", () => {
   it("is off with no providers", async () => {
     const svc = createRouteService({ store: memoryStore(), providers: [] });
     expect(await svc.roadRemaining("o1", L[0]!, TO)).toBeNull();
+  });
+});
+
+describe("routing providers", () => {
+  const reply = (status: number, body: unknown) =>
+    vi.fn<typeof fetch>(async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status }));
+  const signal = new AbortController().signal;
+
+  it("keeps the path of the openrouteservice base URL and flips the coordinates", async () => {
+    const f = reply(200, { features: [{ geometry: { coordinates: L.map(([lat, lng]) => [lng, lat]) } }] });
+    const ors = orsProvider({ baseUrl: "https://api.heigit.org/openrouteservice", apiKey: "test", fetch: f });
+    expect(await ors.route(L[0]!, TO, signal)).toEqual(L);
+    expect(f.mock.calls[0]![0]).toBe("https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson");
+  });
+
+  it("does not blame the service when two points have no road between them", async () => {
+    const osrm = osrmProvider({ baseUrl: "https://osrm.test", fetch: reply(400, { code: "NoRoute", message: "Impossible route" }) });
+    await expect(osrm.route(L[0]!, TO, signal)).rejects.toMatchObject({ status: null });
+    const ors = orsProvider({ baseUrl: "https://ors.test", apiKey: "test", fetch: reply(404, { error: { code: 2010, message: "x" } }) });
+    await expect(ors.route(L[0]!, TO, signal)).rejects.toMatchObject({ status: null });
+  });
+
+  it("keeps the status of a real failure, also when the body is not JSON", async () => {
+    const ors = orsProvider({ baseUrl: "https://ors.test", apiKey: "test", fetch: reply(410, "<html>Gone</html>") });
+    await expect(ors.route(L[0]!, TO, signal)).rejects.toMatchObject({ status: 410 });
+    const osrm = osrmProvider({ baseUrl: "https://osrm.test", fetch: reply(400, { code: "InvalidUrl" }) });
+    await expect(osrm.route(L[0]!, TO, signal)).rejects.toMatchObject({ status: 400 });
   });
 });
