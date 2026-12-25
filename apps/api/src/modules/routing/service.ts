@@ -14,8 +14,11 @@ export const MIN_REROUTE_MS = 120_000;
 // Only one request per order may call a provider at a time; it is not released, so it also spaces out retries
 // after every provider failed.
 const LOCK_TTL_SEC = 30;
-// A provider that timed out, rate-limited or errored is skipped for this long, for every order.
-const PROVIDER_DOWN_SEC = 300;
+// How long a failing provider is skipped, for every order. A timeout, network error or 5xx is usually a blip, so it is
+// retried soon; a rate limit gets a minute to clear; any other 4xx (bad key, retired URL) will not fix itself.
+const DOWN_TRANSIENT_SEC = 30;
+const DOWN_RATE_LIMITED_SEC = 60;
+const DOWN_REJECTED_SEC = 300;
 const ROUTE_TTL_SEC = 6 * 3600;
 const PROVIDER_TIMEOUT_MS = 3000;
 // The destination pin moved further than this (address edited): the stored route is for somewhere else.
@@ -57,6 +60,12 @@ const routeKey = (orderId: string) => `route:v1:${orderId}`;
 const lockKey = (orderId: string) => `route:lock:${orderId}`;
 const downKey = (provider: string) => `route:down:${provider}`;
 
+function downSeconds(err: unknown): number {
+  const status = err instanceof ProviderError ? err.status : null;
+  if (status === 429) return DOWN_RATE_LIMITED_SEC;
+  return status !== null && status >= 400 && status < 500 && status !== 408 ? DOWN_REJECTED_SEC : DOWN_TRANSIENT_SEC;
+}
+
 function parse(raw: string | null): StoredRoute | null {
   if (!raw) return null;
   try {
@@ -93,7 +102,7 @@ export function createRouteService(opts: { store: RouteStore; providers: Routing
         // "No route" for these two points says nothing about the provider's health.
         const noRoute = err instanceof ProviderError && err.status === null;
         logger.warn({ provider: p.name, status: err instanceof ProviderError ? err.status : null, err: String(err) }, "routing provider failed");
-        if (!noRoute) await store.set(downKey(p.name), "1", PROVIDER_DOWN_SEC);
+        if (!noRoute) await store.set(downKey(p.name), "1", downSeconds(err));
       }
     }
     return null;
