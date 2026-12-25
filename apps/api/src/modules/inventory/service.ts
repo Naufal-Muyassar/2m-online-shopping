@@ -1,5 +1,5 @@
 import type { Tx } from "../../shared/db";
-import { pool } from "../../shared/db";
+import { pool, withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { logger } from "../../shared/logger";
 import { stockProvider } from "../catalog/stock";
@@ -10,6 +10,9 @@ import { purgeExpired as purgeExpiredCheckoutKeys } from "../orders/idempotency"
 export type { StockItem } from "./repo";
 
 const SWEEP_BATCH = 200;
+// Per sweep, so a first run over a long order history is spread out instead of holding the database for minutes.
+const SETTLE_BATCH = 500;
+const SETTLE_MAX_BATCHES = 20;
 
 export interface ReservableLine {
   product_id: string;
@@ -148,6 +151,20 @@ export async function sweepExpired(): Promise<number> {
   }
 }
 
+// Takes delivered orders out of the held stock (see repo.settleDelivered). Redis is not touched: sellable is unchanged.
+export async function settleDelivered(): Promise<number> {
+  let total = 0;
+  for (let i = 0; i < SETTLE_MAX_BATCHES; i++) {
+    const settled = await withTransaction(async (tx) => {
+      await counters.shareRebuildLock(tx);
+      return repo.settleDelivered(tx, SETTLE_BATCH);
+    });
+    total += settled;
+    if (settled < SETTLE_BATCH) break;
+  }
+  return total;
+}
+
 export async function setStock(branchId: string, productId: string, qty: number): Promise<void> {
   await repo.upsertSnapshot(pool, branchId, productId, qty);
   await counters.refresh(branchId, productId);
@@ -165,6 +182,8 @@ export function startSweeperLoop(intervalMs: number): { stop: () => void } {
       if (released > 0) logger.info({ released }, "expired stock reservations released");
       const purged = await purgeExpiredCheckoutKeys(pool);
       if (purged > 0) logger.info({ purged }, "expired checkout idempotency keys removed");
+      const settled = await settleDelivered();
+      if (settled > 0) logger.info({ settled }, "stock of delivered orders settled");
     } catch (err) {
       logger.error({ err }, "stock reservation sweep failed");
     } finally {

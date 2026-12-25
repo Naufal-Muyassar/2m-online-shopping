@@ -11,8 +11,9 @@ import { setPaymentProvider } from "../../src/modules/payments/registry";
 import { settleFromInvoice } from "../../src/modules/payments/service";
 import { processBatch } from "../../src/modules/events/service";
 import * as ordersRepo from "../../src/modules/orders/repo";
-import { rebuildCounters, releaseOrder, setStock, sweepExpired } from "../../src/modules/inventory/service";
-import { COUNTER_PATTERN, readCounter } from "../../src/modules/inventory/counters";
+import { commitOrder, rebuildCounters, releaseOrder, setStock, settleDelivered, sweepExpired } from "../../src/modules/inventory/service";
+import { COUNTER_PATTERN, readCounter, setSellable } from "../../src/modules/inventory/counters";
+import { computeSellable } from "../../src/modules/inventory/repo";
 import { stockProvider } from "../../src/modules/catalog/stock";
 // Importing the worker registers the outbox handlers (stock release / commit); it starts no loops.
 import "../../src/worker";
@@ -265,5 +266,118 @@ describe("stock reservation", () => {
     expect(await readCounter(fx.branchId, productId)).toBe(5);
     await expect(checkout(c)).resolves.toMatchObject({ status: "PENDING_PAYMENT" });
     expect(await readCounter(fx.branchId, productId)).toBe(3);
+  });
+});
+
+describe("settling delivered orders", () => {
+  // Status is written directly: the delivery itself (proof, geofence, courier) is covered elsewhere.
+  const markStatus = (orderId: string, status: string) =>
+    pool.query(`UPDATE orders SET status = $2::order_status WHERE id = $1`, [orderId, status]);
+  const snapshotOf = async (productId: string): Promise<number> =>
+    (await pool.query(`SELECT qty FROM stock_snapshots WHERE branch_id = $1 AND product_id = $2`, [fx.branchId, productId])).rows[0].qty;
+  const sellableOf = async (productId: string): Promise<number> =>
+    (await computeSellable(pool, { branchId: fx.branchId, productIds: [productId] }))[0]!.sellable;
+
+  // Commits directly instead of draining the outbox, which other test files drain at the same time.
+  async function paidOrder(lines: [string, number][]): Promise<string> {
+    const order = await buy(await newCustomer(), lines);
+    expect(await pay(fake.latest())).toBe("PAID");
+    await commitOrder(order.id);
+    expect(await reservationStatuses(order.id)).toEqual(lines.map(() => "COMMITTED"));
+    return order.id;
+  }
+
+  it("stops counting a delivered order as held without changing what can be sold", async () => {
+    const productId = await newProduct(10);
+    const delivered = await paidOrder([[productId, 3]]);
+    const onTheWay = await paidOrder([[productId, 2]]);
+    await markStatus(delivered, "DELIVERED");
+    await markStatus(onTheWay, "ON_DELIVERY");
+    expect(await sellableOf(productId)).toBe(5);
+
+    expect(await settleDelivered()).toBeGreaterThanOrEqual(1);
+    expect(await reservationStatuses(delivered)).toEqual(["SETTLED"]);
+    expect(await reservationStatuses(onTheWay)).toEqual(["COMMITTED"]);
+    expect(await snapshotOf(productId)).toBe(7);
+    expect(await sellableOf(productId)).toBe(5);
+    expect(await readCounter(fx.branchId, productId)).toBe(5);
+
+    // Again, and after a full rebuild: nothing is taken off twice.
+    await settleDelivered();
+    await rebuildCounters();
+    expect(await snapshotOf(productId)).toBe(7);
+    expect(await readCounter(fx.branchId, productId)).toBe(5);
+  });
+
+  it("ignores a redelivered PAYMENT_SUCCESS after the order was settled", async () => {
+    const productId = await newProduct(5);
+    const orderId = await paidOrder([[productId, 2]]);
+    await markStatus(orderId, "DELIVERED");
+    await settleDelivered();
+
+    const commit = vi.spyOn(stockProvider, "commit");
+    await commitOrder(orderId);
+    expect(commit).not.toHaveBeenCalledWith(`order:${orderId}:commit`, expect.anything());
+    commit.mockRestore();
+    expect(await reservationStatuses(orderId)).toEqual(["SETTLED"]);
+    expect(await sellableOf(productId)).toBe(3);
+  });
+
+  it("settles only what a snapshot set too low can cover", async () => {
+    const productId = await newProduct(10);
+    const orders = [await paidOrder([[productId, 3]]), await paidOrder([[productId, 3]])];
+    for (const id of orders) await markStatus(id, "DELIVERED");
+    await setStock(fx.branchId, productId, 4);
+    expect(await sellableOf(productId)).toBe(-2);
+
+    await settleDelivered();
+    await settleDelivered();
+    expect((await Promise.all(orders.map(reservationStatuses))).flat().sort()).toEqual(["COMMITTED", "SETTLED"]);
+    expect(await snapshotOf(productId)).toBe(1);
+    expect(await sellableOf(productId)).toBe(-2);
+  });
+
+  it("never oversells or loses units while checkouts run alongside", async () => {
+    const a = await newProduct(12);
+    const b = await newProduct(12);
+    const done = [];
+    for (let i = 0; i < 4; i++) done.push(await paidOrder([[a, 1], [b, 1]]));
+    for (const id of done) await markStatus(id, "DELIVERED");
+    const customers = await Promise.all(Array.from({ length: 12 }, newCustomer));
+    // Added in opposite orders, so only the fixed lock order keeps these from deadlocking.
+    for (const [i, c] of customers.entries()) {
+      for (const p of i % 2 ? [a, b] : [b, a]) await cart.addItem(c.userId, fx.branchId, p, 1);
+    }
+
+    const [results] = await Promise.all([
+      Promise.allSettled(customers.map(checkout)),
+      settleDelivered(),
+      settleDelivered(),
+    ]);
+
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    expect(results.length - rejected.length).toBe(8);
+    for (const r of rejected) expect(r.reason).toMatchObject({ code: "OUT_OF_STOCK" });
+    await settleDelivered();
+    for (const p of [a, b]) {
+      expect(await snapshotOf(p)).toBe(8);
+      expect(await sellableOf(p)).toBe(0);
+      expect(await readCounter(fx.branchId, p)).toBe(0);
+    }
+  });
+
+  it("keeps the admin's number when a stock edit and a settlement run together", async () => {
+    const productId = await newProduct(20);
+    for (let i = 0; i < 3; i++) await markStatus(await paidOrder([[productId, 2]]), "DELIVERED");
+
+    await Promise.all([
+      settleDelivered(),
+      withTransaction((tx) => setSellable(tx, fx.branchId, productId, 9)),
+      settleDelivered(),
+    ]);
+    await settleDelivered();
+    expect(await sellableOf(productId)).toBe(9);
+    expect(await snapshotOf(productId)).toBe(9);
+    expect(await readCounter(fx.branchId, productId)).toBe(9);
   });
 });
