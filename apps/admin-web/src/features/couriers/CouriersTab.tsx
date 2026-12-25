@@ -56,7 +56,7 @@ export function CouriersTab({ onOpenChat }: { onOpenChat: (courierId: string) =>
   const confirmReturn = useMutation({
     mutationFn: async (orderId: string) => api.post(`/admin/orders/${orderId}/confirm-return`),
     onSuccess: () => {
-      toast("success", "Barang kembali dikonfirmasi");
+      toast("success", "Barang kembali dikonfirmasi, stoknya sudah ditambahkan");
       void queryClient.invalidateQueries({ queryKey: ["admin-couriers", branchId] });
       void queryClient.invalidateQueries({ queryKey: ["admin-orders", branchId] });
     },

@@ -121,6 +121,17 @@ export async function releaseCancelled(orderId: string): Promise<number> {
   return released.length;
 }
 
+// FAILED and the goods are back in the branch (admin confirmation). Runs in the caller's transaction, so the stock and
+// the confirmation succeed or fail together; pass the result to giveBack once that transaction has committed.
+export async function releaseReturned(tx: Tx, orderId: string): Promise<repo.StockItem[]> {
+  await counters.shareRebuildLock(tx);
+  const returned = await repo.releaseReturned(tx, orderId);
+  if (returned.length > 0) logger.info({ order_id: orderId, lines: returned.length }, "stock of a returned order released");
+  return returned;
+}
+
+export const giveBack = counters.restore;
+
 // PAYMENT_SUCCESS: the reserved stock is now sold. The provider call is keyed so redelivery is harmless.
 export async function commitOrder(orderId: string): Promise<void> {
   const { committed, releasedBeforePayment } = await repo.commitActive(pool, orderId);
