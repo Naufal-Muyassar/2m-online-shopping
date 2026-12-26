@@ -55,10 +55,10 @@ export function MockPayPage() {
   return (
     <main className="app-main">
       <h1 className="t-headline">Pembayaran simulasi</h1>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
         <section className="card animate-rise text-sm">
           <p className="t-label">Jumlah</p>
-          <p className="t-figure mt-1">{formatIDR(inv.amount)}</p>
+          <p className="t-figure mt-1 text-primary-pressed">{formatIDR(inv.amount)}</p>
           <dl className="card-footer grid gap-x-8 gap-y-2 sm:grid-cols-2">
             <Row label="Metode">
               <span className="font-semibold">{paymentMethodLabel(inv.method)}</span>
@@ -75,7 +75,7 @@ export function MockPayPage() {
           </dl>
         </section>
 
-        <aside className="flex flex-col gap-3 lg:sticky lg:top-24">
+        <aside className="flex flex-col gap-3 lg:sticky lg:top-[5.5rem]">
           <DemoBanner />
           <p className="notice">Tidak ada uang yang dipindahkan.</p>
           {pending ? (

@@ -1,39 +1,30 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Glyph2M, Logo, SignFoot, SignPanel } from "@2m/brand";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
 import { WakingNotice } from "../../components/WakingNotice";
 
 const fieldGroup = "flex flex-col gap-1.5";
 
-function Wordmark({ onInk = false }: { onInk?: boolean }) {
+// Wide screens stand the shop sign beside the form; phones show the form under the logo.
+function AuthShell({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
-    <p className="flex items-center gap-3 text-lg font-extrabold tracking-tight">
-      <span
-        aria-hidden="true"
-        className={`flex size-10 items-center justify-center rounded-md text-sm ${onInk ? "bg-rail-foreground text-rail" : "bg-rail text-rail-foreground"}`}
-      >
-        2M
-      </span>
-      2M Sembako
-    </p>
-  );
-}
-
-// Wide screens split into an ink brand panel and the form; phones show the form under the wordmark.
-function AuthShell({ children }: { children: ReactNode }) {
-  return (
-    <div className="grid min-h-dvh lg:grid-cols-2">
-      <aside className="hidden flex-col justify-between bg-rail p-12 text-rail-foreground lg:flex xl:p-16">
-        <Wordmark onInk />
-        <p className="t-display max-w-lg">Sembako harian, diantar ke rumah</p>
-        <span aria-hidden="true" className="h-px w-16 bg-rail-foreground/40" />
-      </aside>
-      <main className="mx-auto flex w-full max-w-md flex-col justify-center gap-8 px-4 py-10 sm:px-6">
-        <div className="lg:hidden">
-          <Wordmark />
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <SignPanel as="aside" className="sticky top-2.5 m-2.5 mr-0 hidden h-[calc(100dvh-1.25rem)] lg:flex">
+        <div className="flex flex-1 flex-col justify-center gap-12 p-12 xl:p-20">
+          <Glyph2M className="w-full max-w-[25rem]" />
+          <p className="t-display max-w-lg">Sembako harian, diantar ke rumah</p>
         </div>
-        {children}
+        <SignFoot app="sembako" />
+      </SignPanel>
+      <main className="mx-auto flex w-full max-w-[29rem] flex-col justify-center px-4 py-8 sm:px-6">
+        <div className="card animate-rise p-6 sm:p-8">
+          <Logo className="size-16 lg:hidden" />
+          <h1 className="t-headline mt-5 lg:mt-0">{title}</h1>
+          <p className="mb-6 mt-1.5 text-sm text-muted-foreground">{hint}</p>
+          {children}
+        </div>
       </main>
     </div>
   );
@@ -65,9 +56,8 @@ export function LoginPage() {
   }
 
   return (
-    <AuthShell>
-      <form onSubmit={onSubmit} className="flex animate-rise flex-col gap-5">
-        <h1 className="t-headline border-t border-foreground pt-5">Masuk</h1>
+    <AuthShell title="Masuk" hint="Pakai nomor HP atau email yang Anda daftarkan.">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className={fieldGroup}>
           <span className="field-label">No. HP / Email</span>
           <input
@@ -93,9 +83,9 @@ export function LoginPage() {
         <button type="submit" disabled={pending} className="btn btn-primary btn-lg btn-block">
           {pending ? "Masuk…" : "Masuk"}
         </button>
-        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted-foreground">
           Belum punya akun?
-          <Link to="/register" state={{ from }} className="btn btn-secondary btn-sm">
+          <Link to="/register" state={{ from }} className="btn btn-soft btn-sm">
             Daftar
           </Link>
         </div>
@@ -131,9 +121,8 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthShell>
-      <form onSubmit={onSubmit} className="flex animate-rise flex-col gap-5">
-        <h1 className="t-headline border-t border-foreground pt-5">Daftar</h1>
+    <AuthShell title="Daftar" hint="Satu akun untuk belanja di semua cabang 2M.">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className={fieldGroup}>
           <span className="field-label">Nama</span>
           <input className="field" value={form.name} onChange={set("name")} autoComplete="name" required />
@@ -159,9 +148,9 @@ export function RegisterPage() {
         <button type="submit" disabled={pending} className="btn btn-primary btn-lg btn-block">
           {pending ? "Mendaftar…" : "Daftar"}
         </button>
-        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-muted-foreground">
           Sudah punya akun?
-          <Link to="/login" state={{ from }} className="btn btn-secondary btn-sm">
+          <Link to="/login" state={{ from }} className="btn btn-soft btn-sm">
             Masuk
           </Link>
         </div>

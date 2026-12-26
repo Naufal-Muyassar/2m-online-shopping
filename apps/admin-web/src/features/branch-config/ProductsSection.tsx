@@ -283,7 +283,7 @@ function AddProductDialog({ onClose }: { onClose: () => void }) {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari nama atau SKU…"
           aria-label="Cari produk katalog"
-          className="field pl-10"
+          className="field rounded-full pl-11"
           autoFocus
         />
       </div>
@@ -418,7 +418,7 @@ export function ProductsSection() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau SKU…"
             aria-label="Cari produk"
-            className="field pl-10"
+            className="field rounded-full pl-11"
           />
         </div>
         <Select

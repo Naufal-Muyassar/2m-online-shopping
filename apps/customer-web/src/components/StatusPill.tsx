@@ -14,6 +14,17 @@ const VARIANT: Record<OrderStatus, string> = {
   CANCELLED: "pill-danger",
 };
 
+// The pastel behind an order's icon, matching its pill.
+export const ORDER_TONE: Partial<Record<OrderStatus, 1 | 2 | 3 | 4 | 5>> = {
+  CREATED: 5,
+  PENDING_PAYMENT: 5,
+  PAID: 4,
+  ACCEPTED: 4,
+  DELIVERED: 3,
+  FAILED: 2,
+  CANCELLED: 2,
+};
+
 export function StatusPill({ status }: { status: OrderStatus }) {
   return <span className={`pill pill-dot ${VARIANT[status]}`}>{CUSTOMER_STATUS_LABELS[status]}</span>;
 }

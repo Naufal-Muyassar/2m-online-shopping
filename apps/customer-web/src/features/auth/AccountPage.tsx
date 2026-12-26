@@ -7,7 +7,7 @@ export function AccountPage() {
 
   return (
     <main className="app-main">
-      <section className="flex animate-rise items-center gap-4 border-b border-foreground pb-5 md:pb-7">
+      <section className="card flex animate-rise items-center gap-4 md:gap-5">
         <span className="avatar size-16 text-2xl md:size-20 md:text-3xl">{user?.name.charAt(0)}</span>
         <div className="min-w-0">
           {/* truncate clips at the line box; the bottom padding keeps descenders (g, y, p) inside it. */}
@@ -18,22 +18,30 @@ export function AccountPage() {
 
       <nav aria-label="Menu akun" className="list animate-rise">
         <Link to="/orders" className="list-row font-semibold">
-          <IconReceipt className="shrink-0 text-xl text-primary" />
+          <span className="ichip" data-tone="1">
+            <IconReceipt />
+          </span>
           <span className="flex-1">Pesanan saya</span>
           <IconChevron className="row-arrow" />
         </Link>
         <Link to="/chat" className="list-row font-semibold">
-          <IconChat className="shrink-0 text-xl text-primary" />
+          <span className="ichip" data-tone="3">
+            <IconChat />
+          </span>
           <span className="flex-1">Chat toko</span>
           <IconChevron className="row-arrow" />
         </Link>
         <Link to="/bantuan" className="list-row font-semibold">
-          <IconHelp className="shrink-0 text-xl text-primary" />
+          <span className="ichip" data-tone="5">
+            <IconHelp />
+          </span>
           <span className="flex-1">Panduan belanja</span>
           <IconChevron className="row-arrow" />
         </Link>
         <button type="button" onClick={() => void logout()} className="list-row font-semibold text-destructive">
-          <IconLogout className="shrink-0 text-xl" />
+          <span className="ichip" data-tone="2">
+            <IconLogout />
+          </span>
           <span className="flex-1">Keluar</span>
         </button>
       </nav>

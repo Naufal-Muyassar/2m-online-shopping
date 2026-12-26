@@ -10,6 +10,7 @@
     "./map.css": "./src/map.css"
   },
   "dependencies": {
+    "@2m/brand": "workspace:*",
     "leaflet": "^1.9.4"
   },
   "peerDependencies": {

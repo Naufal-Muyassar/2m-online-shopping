@@ -64,14 +64,14 @@ function Figures({ t }: { t: ActiveTracking }) {
   const eta = t.courier && t.eta_minutes !== null ? `±${t.eta_minutes}` : "–";
   const km = t.distance_remaining_km !== null ? t.distance_remaining_km.toLocaleString("id-ID") : "–";
   return (
-    <dl className="grid grid-cols-2 gap-3">
-      <div>
+    <dl className="grid grid-cols-2 gap-2.5">
+      <div className="rounded-lg bg-primary-surface/60 px-3.5 py-2.5">
         <dt className="t-label">Perkiraan tiba</dt>
         <dd className="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums">
           {eta} <span className="text-sm font-semibold text-muted-foreground">menit</span>
         </dd>
       </div>
-      <div>
+      <div className="rounded-lg bg-primary-surface/60 px-3.5 py-2.5">
         <dt className="t-label">{t.distance_source === "road" ? "Jarak tersisa via jalan" : "Perkiraan jarak"}</dt>
         <dd className="mt-0.5 text-2xl font-extrabold tracking-tight tabular-nums">
           {km} <span className="text-sm font-semibold text-muted-foreground">km</span>
@@ -238,7 +238,7 @@ export function TrackingCard(props: Props) {
           Layar penuh
         </button>
       </div>
-      <div className="space-y-3 border-t border-border p-4">
+      <div className="space-y-3 p-4 md:p-5">
         <div>
           <p className="t-label">Lacak kurir</p>
           <h2 className="t-title mt-0.5">{title}</h2>

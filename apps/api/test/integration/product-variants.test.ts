@@ -111,8 +111,13 @@ describe("product variants", () => {
     // Weight (and so delivery pricing) follows the SKU that was bought.
     const added = await call("/cart/items", "customer", "POST", { branch_id: fx.branchId, product_id: half.id, qty: 2 });
     const cart = cartSchema.parse(await added.json());
-    expect(cart.items[0]).toMatchObject({ is_ecer: true, qty: 2 });
+    expect(cart.items[0]).toMatchObject({ is_ecer: true, qty: 2, category: list.products.find((p) => p.id === half.id)?.category, image_url: null });
     expect(cart.total_weight_kg).toBe(1.02);
+
+    // The cart row shows the same cover photo as the catalogue.
+    await pool.query("UPDATE products SET images = ARRAY['catalog/cover.jpg', 'catalog/back.jpg'] WHERE id = $1", [half.id]);
+    const withPhoto = cartSchema.parse(await (await call(`/cart?branch_id=${fx.branchId}`, "customer")).json());
+    expect(withPhoto.items[0]?.image_url).toBe("/api/v1/catalog-images/cover.jpg");
   });
 
   it("keeps one label per group and one category per group", async () => {

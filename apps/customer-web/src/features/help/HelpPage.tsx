@@ -69,18 +69,18 @@ export function HelpPage() {
         <h1 className="t-headline">Panduan belanja</h1>
         <p className="mt-2 text-muted-foreground">Dari memilih produk sampai pesanan tiba di rumah.</p>
       </div>
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {TOPICS.map((t, i) => (
-          <section key={t.id} id={t.id} aria-labelledby={`${t.id}-heading`} className="animate-rise" style={rise(i)}>
-            <div className="section-head items-center">
+          <section key={t.id} id={t.id} aria-labelledby={`${t.id}-heading`} className="card animate-rise md:p-6" style={rise(i)}>
+            <div className="section-head">
               <h2 id={`${t.id}-heading`} className="t-title">
                 {t.title}
               </h2>
-              <Link to={t.action.to} className="btn btn-secondary btn-sm shrink-0">
+              <Link to={t.action.to} className="btn btn-soft btn-sm shrink-0">
                 {t.action.label}
               </Link>
             </div>
-            <ol className="steps mt-2">
+            <ol className="steps mt-4">
               {t.steps.map((step, n) => (
                 <li key={n}>{step}</li>
               ))}

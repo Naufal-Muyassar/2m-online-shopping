@@ -103,7 +103,7 @@ export function ChatRoomPage() {
   }
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col bg-background md:border-x md:border-border">
+    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col bg-background">
       <header className="app-header">
         <Link to={back} aria-label="Kembali" className="icon-btn">
           <IconBack />
@@ -132,7 +132,7 @@ export function ChatRoomPage() {
       ) : (
         <form
           onSubmit={(e) => void submit(e)}
-          className="flex flex-col gap-3 border-t border-border bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6"
+          className="mx-3 mb-[calc(0.75rem+env(safe-area-inset-bottom))] flex flex-col gap-3 rounded-2xl bg-surface p-2 shadow-md"
         >
           {photo.draft && <PhotoDraftThumb url={photo.draft.url} onRemove={photo.clear} disabled={sending} />}
           <div className="flex items-end gap-2">
@@ -145,7 +145,7 @@ export function ChatRoomPage() {
               onKeyDown={onKeyDown}
               placeholder="Tulis pesan…"
               aria-label="Tulis pesan"
-              className="field max-h-32 resize-none"
+              className="field max-h-32 resize-none rounded-[1.375rem] border-transparent bg-background"
             />
             <button type="submit" aria-label="Kirim" disabled={!canSubmit} className="send-btn">
               <IconSend />

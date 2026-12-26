@@ -24,7 +24,7 @@ function SlipButton({ entryId }: { entryId: string }) {
     <>
       <button
         type="button"
-        className="btn btn-secondary btn-sm mt-2"
+        className="btn btn-soft btn-sm mt-2"
         disabled={slip.isPending}
         onClick={() => slip.mutate()}
       >
@@ -46,9 +46,10 @@ function EntryRow({ entry }: { entry: CourierLedgerEntry }) {
   return (
     <li className="flex items-center gap-3 px-3.5 py-3">
       <span
+        data-tone={earning ? 3 : undefined}
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-md text-sm",
-          earning ? "bg-success-surface text-success" : "bg-muted text-muted-foreground",
+          "ichip text-sm",
+          !earning && "bg-muted text-muted-foreground",
         )}
       >
         {earning ? <FaArrowDown aria-hidden="true" /> : <FaArrowUp aria-hidden="true" />}
@@ -86,7 +87,7 @@ export function BalancePage() {
         <section aria-label="Saldo saat ini" className="panel-ink flex animate-rise flex-col gap-2">
           <p className="t-label">Saldo saat ini</p>
           {user && <BalanceAmount className="t-figure" />}
-          <p className="mt-2 border-t border-rail-foreground/20 pt-3 text-sm text-rail-muted">Tarik tunai di toko. Admin cabang yang mencatat penarikan Anda.</p>
+          <p className="mt-1 text-sm text-rail-muted">Tarik tunai di toko. Admin cabang yang mencatat penarikan Anda.</p>
         </section>
 
         <section aria-labelledby="balance-history-heading" className="flex flex-col gap-3">

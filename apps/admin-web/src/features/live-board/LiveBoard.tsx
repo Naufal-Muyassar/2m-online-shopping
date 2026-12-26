@@ -333,19 +333,19 @@ function ForcePaidButton({ order }: { order: AdminOrder }) {
   );
 }
 
-function RouteBlock({ order, selected, from }: { order: AdminOrder; selected: boolean; from: string }) {
+function RouteBlock({ order, from }: { order: AdminOrder; from: string }) {
   const stop = (label: string, value: string, hint?: string) => (
     <div className="min-w-0">
-      <p className={cn("t-label", selected && "text-rail-muted")}>{label}</p>
+      <p className="t-label">{label}</p>
       <p className="truncate font-bold">{value}</p>
-      {hint && <p className={cn("t-label truncate", selected && "text-rail-muted")}>{hint}</p>}
+      {hint && <p className="t-label truncate">{hint}</p>}
     </div>
   );
   return (
-    <div className={cn("mt-3 flex gap-3 border-t pt-3", selected ? "border-rail-foreground/20" : "border-border")}>
+    <div className="mt-3 flex gap-3 border-t border-foreground/10 pt-3">
       <div className="flex flex-col items-center py-1.5" aria-hidden="true">
-        <span className={cn("size-2.5 rounded-full", selected ? "bg-rail-foreground" : "border-2 border-foreground")} />
-        <span className={cn("my-1 w-px flex-1 border-l border-dashed", selected ? "border-rail-foreground/50" : "border-input")} />
+        <span className="size-2.5 rounded-full border-[2.5px] border-primary" />
+        <span className="my-1 w-px flex-1 border-l-2 border-dotted border-primary/40" />
         <span className="size-2.5 rounded-full bg-promo" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -364,33 +364,27 @@ function TrackCard({ order, selected, from, onSelect }: { order: AdminOrder; sel
         onClick={onSelect}
         aria-pressed={selected}
         className={cn(
-          "w-full rounded-lg border p-3.5 text-left text-sm transition-[background-color,border-color,color,transform] duration-200 active:scale-[0.985]",
-          selected ? "border-rail bg-rail text-rail-foreground" : "border-border bg-surface hover:border-foreground/50",
-          late && !selected && "border-destructive bg-destructive-surface",
-          late && selected && "ring-2 ring-destructive ring-offset-2 ring-offset-surface",
+          "w-full rounded-xl p-3.5 text-left text-sm transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.985]",
+          late ? "bg-destructive-surface/70 hover:bg-destructive-surface" : "bg-background hover:bg-primary-surface/70",
+          selected && (late ? "bg-destructive-surface ring-2 ring-inset ring-destructive" : "bg-primary-surface ring-2 ring-inset ring-primary"),
         )}
       >
         <span className="flex items-center justify-between gap-2">
           <span className="truncate font-extrabold tabular-nums tracking-tight">{order.code}</span>
-          <span className={cn("pill pill-dot shrink-0", ORDER_PILL[order.status])}>{STATUS_LABELS[order.status] ?? order.status}</span>
+          <span className={cn("pill pill-dot shrink-0", ORDER_PILL[order.status], order.status === "ON_DELIVERY" && "bg-surface")}>{STATUS_LABELS[order.status] ?? order.status}</span>
         </span>
-        <span className="mt-3 flex items-center gap-2">
-          <span className={cn("avatar size-9 text-sm", selected && "bg-rail-foreground/15 text-rail-foreground")} aria-hidden="true">
+        <span className="mt-3 flex items-center gap-2.5">
+          <span className={cn("avatar size-9 text-sm", order.assigned_courier ? "bg-primary text-primary-foreground" : "bg-surface")} aria-hidden="true">
             {order.assigned_courier?.name.charAt(0) ?? "?"}
           </span>
           <span className="min-w-0 leading-tight">
             <span className="block truncate font-semibold">{order.assigned_courier?.name ?? "Belum ada kurir"}</span>
-            <span
-              className={cn(
-                "block text-xs tabular-nums",
-                late ? (selected ? "font-bold text-rail-foreground" : "font-bold text-destructive") : selected ? "text-rail-muted" : "text-muted-foreground",
-              )}
-            >
+            <span className={cn("block text-xs tabular-nums", late ? "font-bold text-destructive" : "text-muted-foreground")}>
               {age} mnt di status ini{late ? ", melewati SLA" : ""}
             </span>
           </span>
         </span>
-        <RouteBlock order={order} selected={selected} from={from} />
+        <RouteBlock order={order} from={from} />
       </button>
     </li>
   );
@@ -468,7 +462,7 @@ function OrderPanel({ order, from, width, onWidth }: OrderPanelProps) {
       <div key={tab} className="swap-in flex min-h-0 flex-1 flex-col" style={{ "--swap-x": swapX } as CSSProperties}>
         {tab === "detail" && (
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
-            <dl className="divide-y divide-border border-y border-border">
+            <dl className="divide-y divide-border border-b border-border">
               <DetailRow label="Dikirim dari">{from}</DetailRow>
               <DetailRow label="Penerima">{order.receiver_name}</DetailRow>
               <DetailRow label="Area">{order.area_hint}</DetailRow>
@@ -485,9 +479,9 @@ function OrderPanel({ order, from, width, onWidth }: OrderPanelProps) {
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 flex items-baseline justify-between border-t border-foreground pt-3">
+              <p className="mt-1 flex items-baseline justify-between border-t border-border pt-3">
                 <span className="t-title">Total</span>
-                <span className="text-2xl font-extrabold tabular-nums tracking-tight">{formatIDR(order.grand_total)}</span>
+                <span className="text-2xl font-extrabold tabular-nums tracking-tight text-primary-pressed">{formatIDR(order.grand_total)}</span>
               </p>
             </div>
             <div className="mt-auto space-y-2">
@@ -567,7 +561,7 @@ export function LiveBoard({ search }: { search: string }) {
   if (!branchId) return <p className="p-4 text-sm text-muted-foreground md:p-6">Pilih cabang…</p>;
   if (isLoading)
     return (
-      <div className="grid gap-4 p-4 md:p-6 lg:grid-cols-[24rem_minmax(0,1fr)]" role="status" aria-busy="true" aria-label="Memuat">
+      <div className="grid gap-3 p-3 lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[23rem_minmax(0,1fr)]" role="status" aria-busy="true" aria-label="Memuat">
         <div className="skeleton h-96" />
         <div className="skeleton h-96" />
       </div>
@@ -596,8 +590,8 @@ export function LiveBoard({ search }: { search: string }) {
   const branch = branches.find((b) => b.id === branchId) ?? null;
 
   return (
-    <div className="grid grid-cols-1 gap-4 p-4 md:p-6 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[24rem_minmax(0,1fr)]">
-      <section className="card flex min-h-0 flex-col gap-4 max-lg:max-h-[38rem]">
+    <div className="grid grid-cols-1 gap-3 p-3 lg:h-[calc(100dvh-4.375rem)] lg:grid-cols-[22rem_minmax(0,1fr)] lg:pb-2.5 xl:grid-cols-[23rem_minmax(0,1fr)]">
+      <section className="card flex min-h-0 flex-col gap-4 max-lg:max-h-[38rem] md:p-4">
         <div className="flex flex-col gap-3">
           <h1 className="t-headline">Tracking order</h1>
           <DatePicker label="Tanggal order" value={date} onChange={changeDate} max={toIsoDate(new Date())} placeholder="Live, semua order aktif" className="w-full" />
@@ -636,8 +630,7 @@ export function LiveBoard({ search }: { search: string }) {
         />
         <ul
           key={tab}
-          // The late ring sits 4px outside a card; the matching inset keeps the scroll box from clipping it on every side.
-          className="swap-in -m-1.5 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1.5"
+          className="swap-in flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-xl"
           style={{ "--swap-x": swapX } as CSSProperties}
         >
           {items.map((o) => (
@@ -658,7 +651,7 @@ export function LiveBoard({ search }: { search: string }) {
       </section>
 
       <div className="flex min-h-0 flex-col gap-4 xl:relative">
-        <div className="relative isolate h-72 shrink-0 overflow-hidden rounded-2xl border border-border sm:h-96 lg:h-auto lg:min-h-64 lg:flex-1 xl:absolute xl:inset-0">
+        <div className="relative isolate h-72 shrink-0 overflow-hidden rounded-2xl shadow sm:h-96 lg:h-auto lg:min-h-64 lg:flex-1 xl:absolute xl:inset-0">
           <TrackingMap order={selected} couriers={couriers.data?.couriers ?? []} branch={branch} panelWidth={panelWidth} />
         </div>
         {selected && <OrderPanel key={selected.id} order={selected} from={from} width={panelWidth} onWidth={setPanelWidth} />}

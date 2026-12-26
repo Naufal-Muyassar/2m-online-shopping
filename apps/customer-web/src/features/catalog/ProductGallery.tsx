@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { cn } from "../../lib/utils";
-import { CategoryIcon, categoryTint } from "../../components/category";
+import { CategoryIcon, categoryTone } from "../../components/category";
 import { IconBack, IconForward } from "../../components/Icons";
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -54,7 +53,8 @@ export function ProductGallery({ images, name, category }: { images: string[]; n
   if (count === 0)
     return (
       <div
-        className={cn("flex aspect-square items-center justify-center rounded-lg border border-border text-8xl", categoryTint(category))}
+        data-tone={categoryTone(category)}
+        className="tone-fill flex aspect-[16/10] items-center justify-center rounded-2xl text-8xl md:aspect-square md:text-9xl"
         role="img"
         aria-label={`${name}, belum ada foto`}
       >
@@ -93,7 +93,7 @@ export function ProductGallery({ images, name, category }: { images: string[]; n
               onClick={() => go(index - 1)}
               disabled={index === 0}
               aria-label="Foto sebelumnya"
-              className="icon-btn absolute left-3 top-1/2 hidden -translate-y-1/2 rounded-full shadow-sm disabled:invisible md:inline-flex"
+              className="icon-btn absolute left-3 top-1/2 hidden -translate-y-1/2 bg-surface shadow-md disabled:invisible md:inline-flex"
             >
               <IconBack />
             </button>
@@ -102,7 +102,7 @@ export function ProductGallery({ images, name, category }: { images: string[]; n
               onClick={() => go(index + 1)}
               disabled={index === count - 1}
               aria-label="Foto berikutnya"
-              className="icon-btn absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-full shadow-sm disabled:invisible md:inline-flex"
+              className="icon-btn absolute right-3 top-1/2 hidden -translate-y-1/2 bg-surface shadow-md disabled:invisible md:inline-flex"
             >
               <IconForward />
             </button>

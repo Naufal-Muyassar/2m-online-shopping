@@ -2,12 +2,12 @@ import PDFDocument from "pdfkit";
 import { formatIDR } from "@2m/shared";
 import type { WithdrawalSlipRow } from "./repo";
 
-// Brand colours from the tailwind preset (ink, primary ink blue, muted text, sand hairline and tint).
-const INK = "#121E2B";
-const PRIMARY = "#1E3A5F";
-const MUTED = "#625D55";
-const HAIRLINE = "#DDD6C8";
-const TINT = "#F4F0E8";
+// Brand colours from the tailwind preset (ink, logo blue, muted text, hairline and page tint).
+const INK = "#232846";
+const PRIMARY = "#00349B";
+const MUTED = "#59608A";
+const HAIRLINE = "#DCE2F4";
+const TINT = "#EDF1FF";
 
 const UNITS = ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
 

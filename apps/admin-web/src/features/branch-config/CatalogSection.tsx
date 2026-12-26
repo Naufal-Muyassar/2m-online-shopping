@@ -250,7 +250,7 @@ export function CatalogSection() {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama atau SKU…"
             aria-label="Cari katalog"
-            className="field pl-10"
+            className="field rounded-full pl-11"
           />
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex">

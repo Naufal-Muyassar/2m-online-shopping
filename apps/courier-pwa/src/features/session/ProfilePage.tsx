@@ -4,12 +4,11 @@ import { FaArrowRight, FaCommentDots, FaHistory, FaIdCard, FaPhone, FaQuestionCi
 import { BalanceAmount } from "@/features/balance/BalanceAmount";
 import { useSession } from "./session";
 
-const rowIcon = "flex w-5 shrink-0 justify-center text-primary";
 
 function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
   return (
     <div className="list-row">
-      <span className={rowIcon}>{icon}</span>
+      <span className="ichip text-base">{icon}</span>
       <div className="min-w-0 flex-1 leading-tight">
         <p className="t-label">{label}</p>
         <p className="mt-0.5 truncate font-semibold tabular-nums">{value}</p>
@@ -18,10 +17,12 @@ function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value
   );
 }
 
-function LinkRow({ to, icon, label, value }: { to: string; icon: ReactNode; label: string; value?: ReactNode }) {
+function LinkRow({ to, tone, icon, label, value }: { to: string; tone: 1 | 2 | 3 | 4 | 5; icon: ReactNode; label: string; value?: ReactNode }) {
   return (
     <Link to={to} className="list-row font-semibold">
-      <span className={rowIcon}>{icon}</span>
+      <span className="ichip text-base" data-tone={tone}>
+        {icon}
+      </span>
       <span className="flex-1">{label}</span>
       {value}
       <FaArrowRight aria-hidden="true" className="row-arrow text-xs" />
@@ -46,9 +47,9 @@ export function ProfilePage() {
     <>
       <section
         aria-label="Foto profil"
-        className="panel-ink flex animate-rise items-center gap-4 rounded-none px-4 pb-7 pt-[calc(2rem+env(safe-area-inset-top))]"
+        className="panel-ink mx-3 mt-[calc(0.625rem+env(safe-area-inset-top))] flex animate-rise items-center gap-4 px-5 py-6"
       >
-        <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-rail-foreground text-3xl font-extrabold uppercase text-rail">
+        <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-rail-foreground text-3xl font-extrabold uppercase text-primary-pressed">
           {user?.name ? user.name.trim().charAt(0) : <FaUser aria-hidden="true" />}
         </div>
         <div className="min-w-0">
@@ -59,10 +60,10 @@ export function ProfilePage() {
 
       <main className="app-main">
         <nav aria-label="Menu profil" className="list">
-          <LinkRow to="/history" icon={<FaHistory aria-hidden="true" />} label="Riwayat pengantaran" />
-          <LinkRow to="/chat/admin"icon={<FaCommentDots aria-hidden="true" />} label="Chat admin" />
-          {user && <LinkRow to="/balance" icon={<FaWallet aria-hidden="true" />} label="Saldo keuntungan" value={<BalanceAmount />} />}
-          <LinkRow to="/bantuan" icon={<FaQuestionCircle aria-hidden="true" />} label="Panduan kurir" />
+          <LinkRow to="/history" tone={4} icon={<FaHistory aria-hidden="true" />} label="Riwayat pengantaran" />
+          <LinkRow to="/chat/admin" tone={3} icon={<FaCommentDots aria-hidden="true" />} label="Chat admin" />
+          {user && <LinkRow to="/balance" tone={1} icon={<FaWallet aria-hidden="true" />} label="Saldo keuntungan" value={<BalanceAmount />} />}
+          <LinkRow to="/bantuan" tone={5} icon={<FaQuestionCircle aria-hidden="true" />} label="Panduan kurir" />
         </nav>
         <div className="list">
           <InfoRow icon={<FaIdCard aria-hidden="true" />} label="ID" value={user?.id ?? "Belum tersedia"} />

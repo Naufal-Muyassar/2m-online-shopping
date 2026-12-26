@@ -13,7 +13,7 @@ import { useClaimJob, useJobs } from "./hooks";
 
 function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className="bg-surface px-3 py-2.5">
+    <div className={strong ? "rounded-lg bg-success-surface px-3.5 py-2.5" : "rounded-lg bg-background px-3.5 py-2.5"}>
       <dt className="t-label">{label}</dt>
       <dd className={strong ? "mt-0.5 text-lg font-extrabold tabular-nums tracking-tight text-success" : "mt-0.5 font-bold tabular-nums"}>{value}</dd>
     </div>
@@ -28,7 +28,7 @@ function JobCard({ job, busy, claiming, onClaim, index }: { job: CourierJob; bus
         <span className="pill">{timeAgo(job.accepted_at)}</span>
       </div>
       <p className="mt-1 text-muted-foreground">{job.area_hint}</p>
-      <dl className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border">
+      <dl className="mt-4 grid grid-cols-2 gap-2">
         <Stat label="Upah" value={job.courier_wage === null ? "–" : formatIDR(job.courier_wage)} strong />
         <Stat label="Jarak" value={job.route_distance_km === null ? "–" : `${job.route_distance_km} km`} />
         <Stat label="Jumlah item" value={String(job.item_count)} />

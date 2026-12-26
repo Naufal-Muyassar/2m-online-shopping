@@ -4,7 +4,8 @@ import { errorMessage } from "../../lib/api";
 import { useCart } from "../../lib/queries";
 import { capMessage, qtyCap, useCartSync } from "../../lib/cart";
 import { useToast } from "../../lib/toast";
-import { IconArrowRight, IconCart, IconPackage } from "../../components/Icons";
+import { IconArrowRight, IconCart } from "../../components/Icons";
+import { ProductThumb } from "../../components/category";
 import { QtyStepper } from "../../components/QtyStepper";
 import { EmptyState, ErrorCard, PageSkeleton, rise } from "../../components/States";
 
@@ -32,20 +33,18 @@ export function CartPage() {
       <h1 className="t-headline">Keranjang</h1>
       {cart.items.length === 0 ? (
         <EmptyState icon={<IconCart />} title="Keranjang kosong.">
-          <Link to={`/b/${branchId}`} className="btn btn-secondary mt-2">
+          <Link to={`/b/${branchId}`} className="btn btn-primary mt-2">
             Belanja sekarang
           </Link>
         </EmptyState>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
           <ul className="list">
             {cart.items.map((i, idx) => {
               const cap = qtyCap(cart, i);
               return (
               <li key={i.product_id} className="flex animate-rise gap-3 p-3 sm:gap-4 sm:p-4" style={rise(idx)}>
-                <span className="flex size-16 shrink-0 items-center justify-center rounded-md bg-muted text-2xl sm:size-20 sm:text-3xl">
-                  <IconPackage />
-                </span>
+                <ProductThumb src={i.image_url} category={i.category ?? ""} className="sm:size-20 sm:text-3xl" />
                 <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
@@ -85,12 +84,12 @@ export function CartPage() {
             })}
           </ul>
 
-          <aside className="card flex flex-col gap-4 lg:sticky lg:top-24">
+          <aside className="card flex flex-col gap-4 lg:sticky lg:top-[5.5rem]">
             <div>
               <p className="t-label">Subtotal</p>
-              <p className="t-figure mt-1">{formatIDR(cart.subtotal)}</p>
+              <p className="t-figure mt-0.5 text-primary-pressed">{formatIDR(cart.subtotal)}</p>
             </div>
-            <div className="border-t border-border pt-4">
+            <div className="rounded-lg bg-background p-3.5">
               <div className="flex justify-between text-sm">
                 <span className="text-muted-foreground">Berat</span>
                 <span className="font-semibold tabular-nums">

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { MARK_MARKUP } from "@2m/brand/logo";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 
@@ -38,14 +39,14 @@ interface Props {
 
 const TRUCK =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h10.5v9H3zM13.5 10H18l3 3v2.5h-7.5z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>';
-const SHOP =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v9.5h16V10M3 9.5 5 4h14l2 5.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z"/><path d="M10 19.5v-5h4v5"/></svg>';
+// The branch is marked with the shop's own sign.
+const SHOP = `<svg viewBox="0 0 64 64">${MARK_MARKUP}</svg>`;
 const DROP =
   '<svg viewBox="0 0 32 42"><path d="M16 1C7.7 1 1 7.7 1 16c0 11 15 25 15 25s15-14 15-25C31 7.7 24.3 1 16 1Z" fill="currentColor" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5.5" fill="#fff"/></svg>';
 
 const SIZE: Record<MapMarker["kind"], { size: [number, number]; anchor: [number, number]; glyph: string }> = {
   courier: { size: [44, 44], anchor: [22, 22], glyph: TRUCK },
-  branch: { size: [36, 36], anchor: [18, 18], glyph: SHOP },
+  branch: { size: [40, 40], anchor: [20, 20], glyph: SHOP },
   destination: { size: [32, 42], anchor: [16, 41], glyph: DROP },
 };
 

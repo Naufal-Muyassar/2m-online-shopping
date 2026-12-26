@@ -127,7 +127,7 @@ function AddressForm({
 
   const b = quote.data;
   return (
-    <form onSubmit={onSubmit} className="flex animate-rise flex-col gap-5">
+    <form onSubmit={onSubmit} className="card flex animate-rise flex-col gap-5 md:p-6">
       <div className="section-head">
         <h2 className="t-title">{editing ? "Ubah alamat" : "Alamat baru"}</h2>
       </div>
@@ -279,7 +279,7 @@ export function AddressPage() {
           }}
         />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
           <div className="flex min-w-0 flex-col gap-4">
             {isLoading && (
               <div className="space-y-3" aria-busy="true" aria-label="Memuat">
@@ -337,12 +337,12 @@ export function AddressPage() {
                 <p className="text-sm">Tambah alamat untuk melanjutkan.</p>
               </EmptyState>
             )}
-            <button onClick={() => setForm({ editing: null })} className="btn btn-secondary btn-block border-dashed">
+            <button onClick={() => setForm({ editing: null })} className="btn btn-soft btn-block">
               + Tambah alamat
             </button>
           </div>
 
-          <aside className="flex flex-col gap-3 lg:sticky lg:top-24">
+          <aside className="flex flex-col gap-3 lg:sticky lg:top-[5.5rem]">
             <CartSummary branchId={branchId} selected={selected} />
             {selected ? (
               <Link to={`/b/${branchId}/checkout`} className="btn btn-primary btn-lg btn-block group">

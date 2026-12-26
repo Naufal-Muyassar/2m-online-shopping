@@ -124,8 +124,8 @@ export function ResizeHandle({ width, onDrag, onCommit }: HandleProps) {
         className={
           "h-12 w-1.5 rounded-full transition-[opacity,background-color,height] duration-200 ease-settle " +
           (dragging
-            ? "h-16 bg-foreground/70 opacity-100"
-            : "bg-muted-foreground/55 opacity-0 group-hover/panel:opacity-100 group-hover/grip:h-16 group-hover/grip:bg-foreground/60 group-focus-visible/grip:opacity-100 group-focus-visible/grip:bg-primary")
+            ? "h-16 bg-primary opacity-100"
+            : "bg-muted-foreground/55 opacity-0 group-hover/panel:opacity-100 group-hover/grip:h-16 group-hover/grip:bg-primary/70 group-focus-visible/grip:opacity-100 group-focus-visible/grip:bg-primary")
         }
       />
     </div>

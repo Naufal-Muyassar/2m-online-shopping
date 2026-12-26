@@ -42,8 +42,8 @@ function greeting(hour: number): string {
 
 function BalanceBar() {
   return (
-    <Link to="/balance" className="card card-link flex items-center gap-3 py-3">
-      <span className="empty-state-icon size-11 text-lg">
+    <Link to="/balance" className="card card-link flex items-center gap-3 py-3.5">
+      <span className="ichip size-11" data-tone="3">
         <FaWallet aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1 leading-tight">
@@ -57,6 +57,7 @@ function BalanceBar() {
 }
 
 interface TileProps {
+  tone: 1 | 2 | 3 | 4 | 5;
   icon: ReactNode;
   title: string;
   hint: string;
@@ -65,32 +66,26 @@ interface TileProps {
   badge?: number;
 }
 
-// Four tiles share one frame and its hairlines, so the grid itself is the decoration.
-function Tile({ icon, title, hint, to, onClick, badge = 0 }: TileProps) {
+function Tile({ tone, icon, title, hint, to, onClick, badge = 0 }: TileProps) {
   const body = (
     <>
-      <span className="flex items-start justify-between">
-        <span className="text-xl text-primary">{icon}</span>
-        <span className="relative flex text-xs">
-          <FaArrowRight aria-hidden="true" className="-rotate-45 text-muted-foreground transition-colors duration-200 group-hover:text-foreground" />
-          {badge > 0 && <span className="count-badge -right-3 -top-3">{badge}</span>}
-        </span>
+      <span className="ichip" aria-hidden="true">
+        {icon}
       </span>
-      <span className="mt-5 block font-bold leading-tight">{title}</span>
-      <span className="t-label mt-1 block">{hint}</span>
+      {badge > 0 && <span className="count-badge right-2.5 top-2 z-[1] ring-2 ring-surface">{badge}</span>}
+      <span className="mt-9 font-extrabold leading-tight tracking-tight">{title}</span>
+      <span className="text-xs font-semibold text-muted-foreground">{hint}</span>
     </>
   );
-  const className =
-    "group block bg-surface p-3.5 text-left transition-colors duration-150 enabled:hover:bg-muted/50 enabled:active:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground [a&]:hover:bg-muted/50 [a&]:active:bg-muted";
   if (to) {
     return (
-      <Link to={to} className={className}>
+      <Link to={to} data-tone={tone} className="metric">
         {body}
       </Link>
     );
   }
   return (
-    <button type="button" onClick={onClick} disabled={!onClick} className={className}>
+    <button type="button" onClick={onClick} disabled={!onClick} data-tone={tone} className="metric">
       {body}
     </button>
   );
@@ -150,11 +145,11 @@ export function HomePage() {
       </header>
 
       <main className="app-main">
-        <section className="panel-ink flex animate-rise flex-col gap-4 p-4" aria-label="Status kerja" aria-live="polite">
+        <section className="panel-ink flex animate-rise flex-col gap-4 p-4 pt-5" aria-label="Status kerja" aria-live="polite">
           <div className="min-w-0">
             <p className="flex items-center gap-2.5">
               {status && <span className="status-dot" data-status={status} aria-hidden="true" />}
-              <span className="t-title truncate font-extrabold">{status ? (STATUS_TITLE[status] ?? status) : "Memuat status…"}</span>
+              <span className="t-title truncate text-xl">{status ? (STATUS_TITLE[status] ?? status) : "Memuat status…"}</span>
             </p>
             {status && (
               <p className="mt-1 pl-[1.125rem] text-sm text-rail-muted">
@@ -191,21 +186,23 @@ export function HomePage() {
               Layanan
             </h2>
           </div>
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
+          <div className="grid grid-cols-2 gap-3">
             <Tile
-              icon={<FaBoxOpen aria-hidden="true" />}
+              tone={5}
+              icon={<FaBoxOpen />}
               title="Order tersedia"
               hint={idle ? `${jobCount} order menunggu` : "Mulai bekerja dulu"}
               onClick={idle ? () => document.getElementById("available-jobs")?.scrollIntoView({ behavior: "smooth" }) : undefined}
             />
             <Tile
-              icon={<FaMotorcycle aria-hidden="true" />}
+              tone={1}
+              icon={<FaMotorcycle />}
               title="Pesanan aktif"
               hint={active.length > 0 ? `${active.length} sedang berjalan` : "Belum ada pesanan"}
               to={firstActive ? `/orders/${firstActive.id}` : undefined}
             />
-            <Tile icon={<FaHistory aria-hidden="true" />} title="Riwayat" hint="10 terakhir selesai" to="/history" />
-            <Tile icon={<FaCommentDots aria-hidden="true" />} title="Chat admin" hint="Tanya admin cabang" to="/chat/admin"badge={adminUnread} />
+            <Tile tone={4} icon={<FaHistory />} title="Riwayat" hint="10 terakhir selesai" to="/history" />
+            <Tile tone={3} icon={<FaCommentDots />} title="Chat admin" hint="Tanya admin cabang" to="/chat/admin" badge={adminUnread} />
           </div>
         </section>
 

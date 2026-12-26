@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { AdminCourier } from "@2m/shared";
-import { IconPlus } from "../../components/Icons";
+import { IconCheck, IconMoon, IconMotorbike, IconPlus } from "../../components/Icons";
+import { Metric } from "../../components/Metric";
 import { api, errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useToast } from "../../lib/toast";
@@ -85,6 +86,7 @@ export function CouriersTab({ onOpenChat }: { onOpenChat: (courierId: string) =>
   const couriers = data?.couriers ?? [];
   const showCluster = couriers.some((c) => c.motor_cluster != null);
   const online = couriers.filter(isOnline).length;
+  const inStatus = (status: AdminCourier["status"]) => couriers.filter((c) => c.status === status).length;
 
   return (
     <div className="flex flex-col gap-5 p-4 md:p-6">
@@ -101,6 +103,13 @@ export function CouriersTab({ onOpenChat }: { onOpenChat: (courierId: string) =>
       </div>
       {adding && <NewCourierDialog onClose={() => setAdding(false)} />}
       {releasesOf && <ReleasesDialog courier={releasesOf} onClose={() => setReleasesOf(null)} />}
+      {couriers.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <Metric compact tone={3} icon={<IconCheck />} label="Siap" value={inStatus("IDLE")} hint="Bisa langsung ambil order" />
+          <Metric compact tone={1} icon={<IconMotorbike />} label="Mengantar" value={inStatus("DELIVERING")} hint="Sedang membawa pesanan" />
+          <Metric compact tone={4} icon={<IconMoon />} label="Offline" value={inStatus("OFFLINE")} hint="Belum mulai bekerja" />
+        </div>
+      )}
       {couriers.length > 0 && (
         <div className="card animate-rise overflow-hidden p-0 md:p-0">
           <table className="data-table">

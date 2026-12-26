@@ -169,7 +169,7 @@ function LocationForm({ branch }: { branch: AdminBranch }) {
           radiusKm={radiusKm}
           onPoint={setPoint}
           disabled={busy}
-          className="isolate h-80 w-full overflow-hidden rounded-lg border border-border lg:h-[calc(100dvh-20rem)] lg:min-h-[24rem]"
+          className="isolate h-80 w-full overflow-hidden rounded-xl lg:h-[calc(100dvh-20rem)] lg:min-h-[24rem]"
         />
         <p className="text-sm text-muted-foreground">Klik peta untuk memindahkan titik cabang, atau isi koordinatnya.</p>
       </div>

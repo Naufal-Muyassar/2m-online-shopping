@@ -81,16 +81,16 @@ export function HelpPage({ onOpen }: { onOpen: (tab: Target) => void }) {
           Pekerjaan harian di cabang. Menerima pesanan, menugaskan kurir, dan mencatat penarikan hanya bisa dilakukan admin cabang.
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {TOPICS.map((t) => (
-          <section key={t.title} aria-label={t.title}>
-            <div className="section-head items-center">
+          <section key={t.title} aria-label={t.title} className="card md:p-6">
+            <div className="section-head">
               <h2 className="t-title">{t.title}</h2>
-              <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={() => onOpen(t.action.tab)}>
+              <button type="button" className="btn btn-soft btn-sm shrink-0" onClick={() => onOpen(t.action.tab)}>
                 {t.action.label}
               </button>
             </div>
-            <ol className="steps mt-2">
+            <ol className="steps mt-4">
               {t.steps.map((step, n) => (
                 <li key={n}>{step}</li>
               ))}

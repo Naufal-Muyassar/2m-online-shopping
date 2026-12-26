@@ -29,9 +29,9 @@ function Stepper({ status }: { status: string }) {
         <li
           key={s.status}
           aria-current={i === current ? "step" : undefined}
-          className={`border-t-2 pt-2 text-sm transition-colors duration-300 ${
+          className={`border-t-[5px] pt-2 text-sm transition-colors duration-300 ${
             i === current
-              ? "border-foreground font-extrabold"
+              ? "border-primary font-extrabold text-primary-pressed"
               : i < current
                 ? "border-success font-semibold text-success"
                 : "border-border font-semibold text-muted-foreground"
@@ -64,16 +64,19 @@ function PickingChecklist({ order }: { order: CourierOrder }) {
         {order.items.map((it) => {
           const done = it.picked_qty >= it.qty;
           return (
-            <li key={it.id} className={`rounded-md border p-2.5 transition-colors duration-200 ${done ? "border-success bg-success-surface" : "border-border bg-surface"}`}>
+            <li key={it.id} className={`rounded-lg p-3 transition-colors duration-200 ${done ? "bg-success-surface" : "bg-background"}`}>
               <button
                 type="button"
                 className="flex min-h-12 w-full items-center justify-between gap-2 text-left transition-transform duration-100 active:scale-[0.99]"
                 disabled={pick.isPending}
                 onClick={() => set(it.id, it.qty)}
               >
-                <span className="flex items-center gap-2">
-                  <span aria-hidden className={done ? "font-bold text-success" : "text-muted-foreground"}>
-                    {done ? "✓" : "○"}
+                <span className="flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs ${done ? "bg-success text-success-foreground" : "border-2 border-input bg-surface"}`}
+                  >
+                    {done && <FaCheck />}
                   </span>
                   <span className="min-w-0">
                     <span className="block font-medium">{it.name}</span>
@@ -88,7 +91,7 @@ function PickingChecklist({ order }: { order: CourierOrder }) {
                 <button
                   type="button"
                   aria-label={`Kurangi ${it.name}`}
-                  className="icon-btn size-12 text-2xl"
+                  className="icon-btn size-12 bg-surface text-2xl"
                   disabled={pick.isPending || it.picked_qty <= 0}
                   onClick={() => set(it.id, it.picked_qty - 1)}
                 >
@@ -97,7 +100,7 @@ function PickingChecklist({ order }: { order: CourierOrder }) {
                 <button
                   type="button"
                   aria-label={`Tambah ${it.name}`}
-                  className="icon-btn size-12 border-foreground text-2xl"
+                  className="icon-btn size-12 bg-primary text-2xl text-primary-foreground hover:bg-primary-pressed hover:text-primary-foreground"
                   disabled={pick.isPending || it.picked_qty >= it.qty}
                   onClick={() => set(it.id, it.picked_qty + 1)}
                 >
@@ -210,7 +213,7 @@ function DeliveryMap({ order }: { order: CourierOrder }) {
           routePath={route?.path}
           ariaLabel="Peta lokasi Anda dan tujuan"
           fitPadding={MAP_PADDING}
-          className="isolate h-64 w-full overflow-hidden rounded-lg border border-border sm:h-72"
+          className="isolate h-64 w-full overflow-hidden rounded-2xl shadow sm:h-72"
         />
         {km !== null && (
           <p className="material-chip pointer-events-none absolute left-3 top-3 z-[500] flex items-center gap-2 rounded-full px-3 py-1.5 text-sm">
@@ -328,7 +331,7 @@ export function OrderDetailPage() {
 
         <section className="card animate-rise" style={{ animationDelay: "60ms" }}>
           <h2 className="t-label">Penerima</h2>
-          <p className="t-headline mt-1">{a.receiver_name}</p>
+          <p className="t-headline mt-0.5">{a.receiver_name}</p>
           <p className="mt-1 flex items-center gap-2 text-lg font-semibold tabular-nums">
             <FaPhone aria-hidden="true" className="text-sm text-muted-foreground" />
             {a.receiver_phone}
@@ -340,7 +343,7 @@ export function OrderDetailPage() {
           </p>
           {a.courier_note && <p className="note-rail mt-3 text-sm">Catatan: {a.courier_note}</p>}
           <div className="mt-4 flex flex-col gap-2">
-            <a href={maps} target="_blank" rel="noreferrer" className="btn btn-secondary btn-lg btn-block border-foreground">
+            <a href={maps} target="_blank" rel="noreferrer" className="btn btn-soft btn-lg btn-block">
               <FaMapMarkerAlt aria-hidden="true" />
               Buka di Google Maps
             </a>
