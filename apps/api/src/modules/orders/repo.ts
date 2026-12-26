@@ -1,6 +1,7 @@
 import type { Pool } from "pg";
 import type { CourierStatus, OrderStatus } from "@2m/shared";
 import type { Tx } from "../../shared/db";
+import { wakeOutbox } from "../events/service";
 
 export interface OrderRow {
   id: string;
@@ -139,9 +140,21 @@ export interface TransitionRecord {
   idempotencyKey?: string;
 }
 
+// The history row and its STATUS_CHANGED event, in one statement: the order row is locked while this runs.
 export async function insertTransition(tx: Tx, r: TransitionRecord): Promise<void> {
+  const payload = {
+    order_id: r.orderId,
+    from: r.from,
+    to: r.to,
+    actor: { id: r.actorId, role: r.actorRole },
+    branch_id: r.branchId,
+  };
   await tx.query(
-    `INSERT INTO order_state_transitions
+    `WITH event AS (
+       INSERT INTO outbox_events (aggregate_type, aggregate_id, event_type, event_version, payload, branch_id)
+       VALUES ('order', $1, 'STATUS_CHANGED', 1, $13, $2)
+     )
+     INSERT INTO order_state_transitions
        (order_id, branch_id, from_status, to_status, actor_id, actor_role, client_ts, lat, lng, accuracy, reason, idempotency_key)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
     [
@@ -157,8 +170,10 @@ export async function insertTransition(tx: Tx, r: TransitionRecord): Promise<voi
       r.accuracy ?? null,
       r.reason,
       r.idempotencyKey ?? null,
+      JSON.stringify(payload),
     ],
   );
+  wakeOutbox();
 }
 
 export async function insertOutboxEvent(
@@ -170,4 +185,5 @@ export async function insertOutboxEvent(
      VALUES ('order', $1, $2, 1, $3, $4)`,
     [e.aggregateId, e.eventType, JSON.stringify(e.payload), e.branchId],
   );
+  wakeOutbox();
 }

@@ -1,15 +1,10 @@
-import type { Pool } from "pg";
 import type { Address, AddressInput } from "@2m/shared";
-import { pool, type Tx } from "../../shared/db";
+import { pool } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { geohash, haversineM } from "../../shared/geo";
 import * as repo from "./repo";
 
-type Db = Pool | Tx;
-
-export async function assertInCoverage(db: Db, branchId: string, lat: number, lng: number): Promise<void> {
-  const branch = await repo.branchGeo(db, branchId);
-  if (!branch) throw new AppError(404, "BRANCH_NOT_FOUND", "Branch not found");
+export function assertWithinRadius(branch: repo.BranchGeo, lat: number, lng: number): void {
   const distance = haversineM(branch.lat, branch.lng, lat, lng);
   if (distance > branch.service_radius_m) {
     throw new AppError(422, "OUTSIDE_COVERAGE", "Address is outside the branch delivery area", {
@@ -17,6 +12,12 @@ export async function assertInCoverage(db: Db, branchId: string, lat: number, ln
       service_radius_m: branch.service_radius_m,
     });
   }
+}
+
+async function assertInCoverage(branchId: string, lat: number, lng: number): Promise<void> {
+  const branch = await repo.branchGeo(pool, branchId);
+  if (!branch) throw new AppError(404, "BRANCH_NOT_FOUND", "Branch not found");
+  assertWithinRadius(branch, lat, lng);
 }
 
 function toWrite(input: AddressInput): repo.AddressWrite {
@@ -37,12 +38,12 @@ function toWrite(input: AddressInput): repo.AddressWrite {
 export const list = (userId: string): Promise<Address[]> => repo.list(pool, userId);
 
 export async function create(userId: string, input: AddressInput): Promise<Address> {
-  await assertInCoverage(pool, input.branch_id, input.lat, input.lng);
+  await assertInCoverage(input.branch_id, input.lat, input.lng);
   return repo.insert(pool, userId, toWrite(input));
 }
 
 export async function update(userId: string, id: string, input: AddressInput): Promise<Address> {
-  await assertInCoverage(pool, input.branch_id, input.lat, input.lng);
+  await assertInCoverage(input.branch_id, input.lat, input.lng);
   const updated = await repo.update(pool, userId, id, toWrite(input));
   if (!updated) throw new AppError(404, "ADDRESS_NOT_FOUND", "Address not found");
   return updated;

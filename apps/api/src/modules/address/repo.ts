@@ -68,11 +68,14 @@ export async function remove(db: Db, userId: string, id: string): Promise<boolea
   return res.rowCount === 1;
 }
 
-export async function branchGeo(
-  db: Db,
-  branchId: string,
-): Promise<{ lat: number; lng: number; service_radius_m: number } | null> {
-  const res = await db.query<{ lat: number; lng: number; service_radius_m: number }>(
+export interface BranchGeo {
+  lat: number;
+  lng: number;
+  service_radius_m: number;
+}
+
+export async function branchGeo(db: Db, branchId: string): Promise<BranchGeo | null> {
+  const res = await db.query<BranchGeo>(
     "SELECT lat, lng, service_radius_m FROM branches WHERE id = $1 AND is_active",
     [branchId],
   );

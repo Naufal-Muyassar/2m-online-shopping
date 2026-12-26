@@ -18,9 +18,11 @@ import { transition } from "../orders/service";
 import { postReleaseNote } from "../chat/service";
 import * as repo from "./repo";
 
+const courierNotFound = () => new AppError(404, "COURIER_NOT_FOUND", "Courier profile not found");
+
 async function requireCourier(courierId: string): Promise<repo.CourierRow> {
   const courier = await repo.getCourier(pool, courierId);
-  if (!courier) throw new AppError(404, "COURIER_NOT_FOUND", "Courier profile not found");
+  if (!courier) throw courierNotFound();
   return courier;
 }
 
@@ -36,7 +38,7 @@ export async function me(courierId: string) {
 export async function setStatus(courierId: string, status: CourierStatusRequest["status"]) {
   await withTransaction(async (tx) => {
     const c = await repo.getCourier(tx, courierId, true);
-    if (!c) throw new AppError(404, "COURIER_NOT_FOUND", "Courier profile not found");
+    if (!c) throw courierNotFound();
     if (c.status === "DELIVERING") throw new AppError(409, "COURIER_BUSY", "Cannot change status while delivering");
     await repo.setCourierStatus(tx, courierId, status);
   });
@@ -107,8 +109,7 @@ export async function releaseOrder(courierId: string, orderId: string, body: Cou
 }
 
 export async function listOrders(courierId: string) {
-  const [active, recent] = await Promise.all([repo.listActiveOrders(pool, courierId), repo.listRecentOrders(pool, courierId)]);
-  return { active, recent };
+  return repo.listCourierOrders(pool, courierId);
 }
 
 export async function getOrder(courierId: string, orderId: string) {
@@ -170,11 +171,7 @@ export async function registerProof(courierId: string, orderId: string, body: Pr
 }
 
 export async function recordPings(courierId: string, body: PingsRequest) {
-  const courier = await requireCourier(courierId);
   const latest = body.pings.reduce((a, b) => (Date.parse(b.client_ts) > Date.parse(a.client_ts) ? b : a));
-  await withTransaction(async (tx) => {
-    await repo.insertPings(tx, courierId, courier.branch_id, body.pings);
-    await repo.touchCourierLocation(tx, courierId, latest.lat, latest.lng);
-  });
+  if (!(await repo.recordPings(pool, courierId, body.pings, latest))) throw courierNotFound();
   return { accepted: body.pings.length };
 }

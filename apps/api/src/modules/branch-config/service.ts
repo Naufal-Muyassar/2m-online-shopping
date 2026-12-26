@@ -38,12 +38,11 @@ export async function listProducts(
   branchId: string,
   opts: { q?: string; category?: string; state?: AdminProductState; page: number },
 ): Promise<AdminProductsResponse> {
-  const [{ rows, hasMore }, categories, summary] = await Promise.all([
+  const [{ rows, hasMore }, overview] = await Promise.all([
     repo.listBranchProducts(pool, branchId, opts),
-    repo.listBranchCategories(pool, branchId),
-    repo.branchProductSummary(pool, branchId),
+    repo.branchProductOverview(pool, branchId),
   ]);
-  return { products: rows, categories, summary, page: opts.page, page_size: repo.ADMIN_PAGE_SIZE, has_more: hasMore };
+  return { products: rows, ...overview, page: opts.page, page_size: repo.ADMIN_PAGE_SIZE, has_more: hasMore };
 }
 
 export async function updateProduct(

@@ -29,7 +29,7 @@ const READ_COLUMN: Record<ChatSenderRole, string> = {
   admin: "admin_read_at",
 };
 
-const threadSelect = (role: ChatSenderRole) => `
+const threadSelect = (role: ChatSenderRole, threads = "chat_threads") => `
   SELECT t.id, t.channel, t.branch_id, t.customer_id, t.courier_id, t.order_id,
          b.name AS branch_name, cu.name AS customer_name, co.name AS courier_name, a.receiver_name,
          o.code AS order_code, o.status AS order_status, o.assigned_courier_id,
@@ -37,7 +37,7 @@ const threadSelect = (role: ChatSenderRole) => `
          (SELECT count(*)::int FROM chat_messages m
           WHERE m.thread_id = t.id AND m.sender_role <> '${role}'
             AND m.created_at > COALESCE(t.${READ_COLUMN[role]}, '-infinity')) AS unread_count
-  FROM chat_threads t
+  FROM ${threads} t
   JOIN branches b ON b.id = t.branch_id
   LEFT JOIN users cu ON cu.id = t.customer_id
   LEFT JOIN users co ON co.id = t.courier_id
@@ -63,7 +63,10 @@ export async function listThreads(
 ): Promise<ThreadRow[]> {
   const params: unknown[] = [];
   const where: string[] = [];
+  let recent = "COALESCE(t.last_message_at, t.created_at) DESC";
   if (viewer.role === "admin") {
+    // Threads without a message are left out below, so the (branch_id, last_message_at) index gives this order.
+    recent = "t.last_message_at DESC";
     params.push(viewer.branchId);
     where.push(`t.branch_id = $${params.length}`, `t.channel <> 'customer_courier'`, `t.last_message_at IS NOT NULL`);
   } else {
@@ -74,11 +77,10 @@ export async function listThreads(
     params.push(channel);
     where.push(`t.channel = $${params.length}::chat_channel`);
   }
-  const res = await db.query<ThreadRow>(
-    `${threadSelect(viewer.role)} WHERE ${where.join(" AND ")}
-     ORDER BY COALESCE(t.last_message_at, t.created_at) DESC LIMIT 100`,
-    params,
-  );
+  // The page is picked first: names, last message and unread count are looked up for these threads only.
+  const page = `(SELECT t.* FROM chat_threads t LEFT JOIN orders o ON o.id = t.order_id
+     WHERE ${where.join(" AND ")} ORDER BY ${recent} LIMIT 100)`;
+  const res = await db.query<ThreadRow>(`${threadSelect(viewer.role, page)} ORDER BY ${recent}`, params);
   return res.rows;
 }
 

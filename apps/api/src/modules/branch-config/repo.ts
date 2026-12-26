@@ -50,12 +50,15 @@ export async function listBranchProducts(
     where += ` AND p.category = $${params.length}`;
   }
   if (opts.state) where += ` AND ${STATE_SQL[opts.state]}`;
+  const order = "p.category, bp.display_order, p.name";
   params.push(ADMIN_PAGE_SIZE + 1, (opts.page - 1) * ADMIN_PAGE_SIZE);
   const res = await db.query<AdminProduct>(
+    // The page is picked first; stock is worked out for the whole branch only when the filter asks for it.
     `${PRODUCT_SELECT}
-     WHERE ${where}
-     ORDER BY p.category, bp.display_order, p.name
-     LIMIT $${params.length - 1} OFFSET $${params.length}`,
+     WHERE bp.branch_id = $1 AND bp.product_id IN (
+       SELECT bp.product_id FROM branch_products bp JOIN products p ON p.id = bp.product_id${opts.state ? SELLABLE_JOINS : ""}
+       WHERE ${where} ORDER BY ${order} LIMIT $${params.length - 1} OFFSET $${params.length})
+     ORDER BY ${order}`,
     params,
   );
   return { rows: res.rows.slice(0, ADMIN_PAGE_SIZE), hasMore: res.rows.length > ADMIN_PAGE_SIZE };
@@ -69,27 +72,25 @@ export async function getBranchProduct(db: Db, branchId: string, productId: stri
   return res.rows[0] ?? null;
 }
 
-export async function branchProductSummary(db: Db, branchId: string): Promise<Record<AdminProductState | "total", number>> {
-  const res = await db.query<Record<AdminProductState | "total", number>>(
-    `SELECT count(*)::int AS total,
+// The category filter and the stock tiles above the list, from one pass over the branch's products.
+export async function branchProductOverview(
+  db: Db,
+  branchId: string,
+): Promise<{ categories: string[]; summary: Record<AdminProductState | "total", number> }> {
+  const res = await db.query<{ category: string } & Record<AdminProductState | "total", number>>(
+    `SELECT p.category, count(*)::int AS total,
             count(*) FILTER (WHERE ${STATE_SQL.available})::int AS available,
             count(*) FILTER (WHERE ${STATE_SQL.low})::int AS low,
             count(*) FILTER (WHERE ${STATE_SQL.out})::int AS out,
             count(*) FILTER (WHERE ${STATE_SQL.hidden})::int AS hidden
-     FROM branch_products bp${SELLABLE_JOINS}
-     WHERE bp.branch_id = $1`,
+     FROM branch_products bp JOIN products p ON p.id = bp.product_id${SELLABLE_JOINS}
+     WHERE bp.branch_id = $1
+     GROUP BY p.category ORDER BY p.category`,
     [branchId],
   );
-  return res.rows[0]!;
-}
-
-export async function listBranchCategories(db: Db, branchId: string): Promise<string[]> {
-  const res = await db.query<{ category: string }>(
-    `SELECT DISTINCT p.category FROM branch_products bp JOIN products p ON p.id = bp.product_id
-     WHERE bp.branch_id = $1 ORDER BY p.category`,
-    [branchId],
-  );
-  return res.rows.map((r) => r.category);
+  const summary = { total: 0, available: 0, low: 0, out: 0, hidden: 0 };
+  for (const row of res.rows) for (const k of Object.keys(summary) as (keyof typeof summary)[]) summary[k] += row[k];
+  return { categories: res.rows.map((r) => r.category), summary };
 }
 
 // Every category in the shared catalogue, so an edit can reuse one instead of inventing a spelling.

@@ -20,12 +20,12 @@ import { presignGet } from "../../shared/storage";
 import { clearCart } from "../cart/repo";
 import { cancelReservation, reserveForOrder, type Reservation } from "../inventory/service";
 import { INVOICE_DURATION_SEC, initiatePayment } from "../payments/service";
-import { quote } from "../pricing/service";
+import { loadQuoteInputs, quoteLocked } from "../pricing/service";
 import * as idem from "./idempotency";
 import * as ordersRepo from "./repo";
 import { transition } from "./service";
 import { customerRefunds } from "../refunds/service";
-import { customerReview } from "../reviews/repo";
+import { toCustomerReview } from "../reviews/repo";
 
 type Db = Pool | Tx;
 
@@ -75,6 +75,7 @@ export async function createOrder(userId: string, req: CreateOrderRequest, idemp
   // Tx1: key claim + order CREATED + items + stock reservation + empty cart, all or nothing. The payment provider is
   // called after it commits, never inside it.
   const requestHash = idem.fingerprint(req);
+  const inputs = await loadQuoteInputs(userId, req);
   const held: { reservation?: Reservation } = {};
   let created: { id: string; created_at: Date } | { replayOf: string };
   try {
@@ -86,7 +87,7 @@ export async function createOrder(userId: string, req: CreateOrderRequest, idemp
         idem.assertSameRequest(prior.request_hash, requestHash);
         return { replayOf: prior.order_id };
       }
-      const q = await quote(tx, userId, req, { lockCart: true });
+      const q = await quoteLocked(tx, userId, req, inputs);
       const b = q.breakdown;
 
       let inserted: { id: string; created_at: Date } | undefined;
@@ -109,13 +110,20 @@ export async function createOrder(userId: string, req: CreateOrderRequest, idemp
       }
       if (!inserted) throw new AppError(500, "INTERNAL", "Could not allocate an order code");
 
-      for (const l of q.lines) {
-        await tx.query(
-          `INSERT INTO order_items (order_id, branch_id, product_id, sku, name, qty, unit_price, weight_kg)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-          [inserted.id, req.branch_id, l.product_id, l.sku, l.name, l.qty, l.price, l.weight_kg],
-        );
-      }
+      await tx.query(
+        `INSERT INTO order_items (order_id, branch_id, product_id, sku, name, qty, unit_price, weight_kg)
+         SELECT $1, $2, l.* FROM unnest($3::uuid[], $4::text[], $5::text[], $6::int[], $7::int[], $8::numeric[]) AS l`,
+        [
+          inserted.id,
+          req.branch_id,
+          q.lines.map((l) => l.product_id),
+          q.lines.map((l) => l.sku),
+          q.lines.map((l) => l.name),
+          q.lines.map((l) => l.qty),
+          q.lines.map((l) => l.price),
+          q.lines.map((l) => l.weight_kg),
+        ],
+      );
       held.reservation = await reserveForOrder(tx, {
         orderId: inserted.id,
         branchId: req.branch_id,
@@ -247,17 +255,21 @@ export async function getCustomerOrder(userId: string, orderId: string): Promise
             o.grand_total, o.route_distance_km::float8 AS route_distance_km, o.payment_method,
             o.invoice_url, o.invoice_expires_at, b.name AS branch_name,
             split_part(cu.name, ' ', 1) AS courier_first_name,
-            a.label, a.street, a.rt_rw, a.unit, a.receiver_name, a.receiver_phone, a.courier_note, a.lat, a.lng
+            a.label, a.street, a.rt_rw, a.unit, a.receiver_name, a.receiver_phone, a.courier_note, a.lat, a.lng,
+            pod.photo_key, COALESCE(pod.taken_at, pod.created_at) AS proof_taken_at,
+            rv.rating AS review_rating, rv.comment AS review_comment, rv.created_at AS review_created_at
      FROM orders o
      JOIN branches b ON b.id = o.branch_id
      JOIN addresses a ON a.id = o.address_id
      LEFT JOIN users cu ON cu.id = o.assigned_courier_id
+     LEFT JOIN proof_of_delivery pod ON pod.order_id = o.id AND o.status IN ('DELIVERED', 'FAILED')
+     LEFT JOIN order_reviews rv ON rv.order_id = o.id
      WHERE o.id = $1 AND o.customer_id = $2`,
     [orderId, userId],
   );
   const o = orderRes.rows[0];
   if (!o) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
-  const [items, transitions, proofRes] = await Promise.all([
+  const [items, transitions, refunds] = await Promise.all([
     pool.query(
       `SELECT i.name, p.unit, i.qty, COALESCE(i.picked_qty, 0) AS picked_qty, i.unit_price
        FROM order_items i JOIN products p ON p.id = i.product_id
@@ -269,15 +281,12 @@ export async function getCustomerOrder(userId: string, orderId: string): Promise
        WHERE order_id = $1 ORDER BY server_ts, id`,
       [orderId],
     ),
-    o.status === "DELIVERED" || o.status === "FAILED"
-      ? pool.query(`SELECT photo_key, COALESCE(taken_at, created_at) AS taken_at FROM proof_of_delivery WHERE order_id = $1`, [orderId])
-      : Promise.resolve({ rows: [] as { photo_key: string; taken_at: Date }[] }),
+    customerRefunds(orderId),
   ]);
 
   const iso = (d: Date) => d.toISOString();
   const paidAt = transitions.rows.find((t) => t.status === "PAID")?.server_ts as Date | undefined;
   const exitTransition = [...transitions.rows].reverse().find((t) => t.status === o.status);
-  const proofRow = proofRes.rows[0];
 
   return customerOrderDetailSchema.parse({
     order: {
@@ -325,9 +334,11 @@ export async function getCustomerOrder(userId: string, orderId: string): Promise
       o.status === "FAILED" || o.status === "CANCELLED"
         ? (FAILURE_LABELS[exitTransition?.reason ?? ""] ?? FAILURE_LABEL_DEFAULT)
         : null,
-    proof: proofRow ? { photo_url: await presignGet(proofRow.photo_key), taken_at: iso(proofRow.taken_at) } : null,
+    proof: o.photo_key ? { photo_url: await presignGet(o.photo_key), taken_at: iso(o.proof_taken_at) } : null,
     tracking_available: o.status === "ON_DELIVERY",
-    refunds: await customerRefunds(orderId),
-    review: await customerReview(orderId),
+    refunds,
+    review: o.review_created_at
+      ? toCustomerReview({ rating: o.review_rating, comment: o.review_comment, created_at: o.review_created_at })
+      : null,
   });
 }

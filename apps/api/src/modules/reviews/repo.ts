@@ -9,12 +9,6 @@ export const toCustomerReview = (r: ReviewRow): CustomerReview => ({
   created_at: r.created_at.toISOString(),
 });
 
-// The caller has already checked that the order is the customer's.
-export async function customerReview(orderId: string): Promise<CustomerReview | null> {
-  const res = await pool.query<ReviewRow>(`SELECT rating, comment, created_at FROM order_reviews WHERE order_id = $1`, [orderId]);
-  return res.rows[0] ? toCustomerReview(res.rows[0]) : null;
-}
-
 // One statement, so ownership, status and "one per order" cannot change between a check and the write.
 export async function insertReview(
   userId: string,
@@ -67,6 +61,8 @@ export async function setSentiment(orderId: string, sentiment: string, modelVers
 const WIB_TODAY = `(now() AT TIME ZONE 'Asia/Jakarta')::date`;
 // Days ago in WIB: 0 is today.
 const AGE = `(${WIB_TODAY} - (r.created_at AT TIME ZONE 'Asia/Jakarta')::date)`;
+// The last $2 WIB days, as a range on created_at so the branch's index finds them.
+const IN_PERIOD = `r.created_at >= (${WIB_TODAY} - ($2::int - 1))::timestamp AT TIME ZONE 'Asia/Jakarta'`;
 const COUNTS = `count(*) FILTER (WHERE r.rating >= 4)::int AS positive,
                 count(*) FILTER (WHERE r.rating = 3)::int AS neutral,
                 count(*) FILTER (WHERE r.rating <= 2)::int AS negative`;
@@ -76,7 +72,7 @@ export async function branchTotals(branchId: string, days: number) {
     `SELECT count(*)::int AS count, round(avg(r.rating), 2)::float8 AS average_rating, ${COUNTS},
             to_char(${WIB_TODAY}, 'YYYY-MM-DD') AS today
        FROM order_reviews r
-      WHERE r.branch_id = $1 AND ${AGE} < $2`,
+      WHERE r.branch_id = $1 AND ${IN_PERIOD}`,
     [branchId, days],
   );
   return res.rows[0]!;
@@ -86,7 +82,7 @@ export async function branchBuckets(branchId: string, days: number, size: number
   const res = await pool.query<ReviewCounts & { bucket: number }>(
     `SELECT ${AGE} / $3::int AS bucket, ${COUNTS}
        FROM order_reviews r
-      WHERE r.branch_id = $1 AND ${AGE} < $2
+      WHERE r.branch_id = $1 AND ${IN_PERIOD}
       GROUP BY bucket`,
     [branchId, days, size],
   );
@@ -104,7 +100,7 @@ export async function branchNegative(branchId: string, days: number, limit: numb
   }>(
     `SELECT r.order_id, o.code AS order_code, r.rating, r.comment, r.sentiment, r.created_at
        FROM order_reviews r JOIN orders o ON o.id = r.order_id
-      WHERE r.branch_id = $1 AND ${AGE} < $2 AND (r.rating <= 2 OR r.sentiment = 'negatif')
+      WHERE r.branch_id = $1 AND ${IN_PERIOD} AND (r.rating <= 2 OR r.sentiment = 'negatif')
       ORDER BY r.created_at DESC
       LIMIT $3`,
     [branchId, days, limit],

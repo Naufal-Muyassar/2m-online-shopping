@@ -1,13 +1,13 @@
 import type { Pool } from "pg";
 import type { Address, CalculatePriceRequest, PriceBreakdown } from "@2m/shared";
-import type { Tx } from "../../shared/db";
+import { pool, type Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { env } from "../../config/env";
 import * as addressRepo from "../address/repo";
-import { assertInCoverage } from "../address/service";
-import { stockProvider } from "../catalog/stock";
+import { assertWithinRadius } from "../address/service";
+import { stockStatusOf } from "../catalog/stock";
 import * as cartRepo from "../cart/repo";
-import { requireBranchConfig, toCart, totalsOf, validateLines } from "../cart/service";
+import { assertBranchConfig, isBulkOrder, totalsOf, validateLines } from "../cart/service";
 import { computePaymentFee, computeShipping, courierWageFull, routeDistanceKm, type PaymentFeeConfig } from "./calc";
 
 type Db = Pool | Tx;
@@ -22,45 +22,70 @@ export interface Quote {
   courierWage: number;
 }
 
-async function paymentFeeConfig(db: Db, method: string): Promise<PaymentFeeConfig> {
+async function paymentFeeConfig(db: Db, method: string): Promise<PaymentFeeConfig | null> {
   const res = await db.query<PaymentFeeConfig>(
     "SELECT absorbed, fee_flat, fee_percent::float8 AS fee_percent FROM payment_fee_config WHERE payment_method = $1",
     [method],
   );
-  const row = res.rows[0];
-  if (!row) throw new AppError(400, "INVALID_PAYMENT_METHOD", "Payment method is not available");
-  return row;
+  return res.rows[0] ?? null;
 }
 
-// Pass a Tx plus lockCart to serialise against concurrent cart edits while creating an order.
-export async function quote(
-  db: Db,
-  userId: string,
-  req: CalculatePriceRequest,
-  opts: { lockCart?: boolean } = {},
-): Promise<Quote> {
+// What a price depends on besides the cart, read together. Nothing is judged here, so a checkout can load it before
+// its transaction and still answer a repeated request from the stored order.
+export interface QuoteInputs {
+  branch: cartRepo.BranchConfig | null;
+  address: Address | null;
+  paymentFee: PaymentFeeConfig | null;
+}
+
+export async function loadQuoteInputs(userId: string, req: CalculatePriceRequest): Promise<QuoteInputs> {
+  const feeMethod = req.payment_method === "SIMULATION" ? "QRIS" : req.payment_method;
+  const [branch, address, paymentFee] = await Promise.all([
+    cartRepo.getBranchConfig(pool, req.branch_id),
+    addressRepo.find(pool, userId, req.address_id),
+    paymentFeeConfig(pool, feeMethod),
+  ]);
+  return { branch, address, paymentFee };
+}
+
+export async function quote(userId: string, req: CalculatePriceRequest): Promise<Quote> {
+  const [inputs, cart] = await Promise.all([
+    loadQuoteInputs(userId, req),
+    cartRepo.getContents(pool, userId, req.branch_id),
+  ]);
+  return price(req, inputs, cart);
+}
+
+// For creating an order: locks the cart, so it cannot be edited between the price and the order.
+export async function quoteLocked(tx: Tx, userId: string, req: CalculatePriceRequest, inputs: QuoteInputs): Promise<Quote> {
+  assertOrderable(req, inputs);
+  await cartRepo.lockOrCreateCart(tx, userId, req.branch_id);
+  return price(req, inputs, await cartRepo.getContents(tx, userId, req.branch_id));
+}
+
+function assertOrderable(req: CalculatePriceRequest, inputs: QuoteInputs) {
   if (req.voucher_code) throw new AppError(400, "VOUCHER_UNSUPPORTED", "Vouchers are not supported yet");
   if (req.payment_method === "SIMULATION" && !env.DEMO_MODE) {
     throw new AppError(400, "SIMULATION_NOT_AVAILABLE", "Simulation payments are only available in demo mode");
   }
 
-  const { limits, pricing } = await requireBranchConfig(db, req.branch_id);
-  const address = await addressRepo.find(db, userId, req.address_id);
+  const branch = assertBranchConfig(inputs.branch);
+  const { address } = inputs;
   if (!address) throw new AppError(404, "ADDRESS_NOT_FOUND", "Address not found");
-  await assertInCoverage(db, req.branch_id, address.lat, address.lng);
+  assertWithinRadius(branch, address.lat, address.lng);
+  return { branch, address };
+}
 
-  const cartId = opts.lockCart
-    ? await cartRepo.lockOrCreateCart(db as Tx, userId, req.branch_id)
-    : await cartRepo.findCartId(db, userId, req.branch_id);
-  const lines = cartId ? await cartRepo.getLines(db, cartId, req.branch_id) : [];
+function price(req: CalculatePriceRequest, inputs: QuoteInputs, { cartId, lines, delisted }: cartRepo.CartContents): Quote {
+  const { branch, address } = assertOrderable(req, inputs);
+  const { limits, pricing } = branch;
   if (!cartId || lines.length === 0) throw new AppError(409, "CART_EMPTY", "Cart is empty");
-  if (lines.length !== (await cartRepo.countItems(db, cartId))) {
+  if (delisted > 0) {
     throw new AppError(409, "PRODUCT_UNAVAILABLE", "Some cart items are no longer sold by this branch");
   }
   validateLines(limits, lines);
 
-  const stock = await stockProvider.statusFor(req.branch_id, lines.map((l) => l.product_id), db);
-  const outLines = lines.filter((l) => stock.get(l.product_id) === "out");
+  const outLines = lines.filter((l) => stockStatusOf(l.sellable_qty) === "out");
   if (outLines.length > 0) {
     throw new AppError(409, "OUT_OF_STOCK", "Product is out of stock", {
       product: outLines[0]!.name,
@@ -73,20 +98,19 @@ export async function quote(
     throw new AppError(409, "MIN_ORDER_NOT_MET", `Minimum order is Rp${pricing.min_order}`, { min_order: pricing.min_order });
   }
 
-  const branch = (await addressRepo.branchGeo(db, req.branch_id))!;
   const distanceKm = routeDistanceKm(branch, address, pricing.circuity_factor);
   const shipping = computeShipping(pricing, distanceKm, weightKg);
   const { fee_floor: feeFloor, fee_cap: feeCap, ...shippingFees } = shipping;
   const wageFull = courierWageFull(pricing, distanceKm);
   const voucherDiscount = 0;
-  const feeMethod = req.payment_method === "SIMULATION" ? "QRIS" : req.payment_method;
-  const paymentFee = computePaymentFee(await paymentFeeConfig(db, feeMethod), subtotal + shipping.final_shipping_cost);
+  if (!inputs.paymentFee) throw new AppError(400, "INVALID_PAYMENT_METHOD", "Payment method is not available");
+  const paymentFee = computePaymentFee(inputs.paymentFee, subtotal + shipping.final_shipping_cost);
 
   return {
     cartId,
     lines,
     address,
-    isBulkOrder: toCart(req.branch_id, lines, limits, pricing.min_order).is_bulk_order,
+    isBulkOrder: isBulkOrder(limits, weightKg),
     // Internal cost data: stored on the order, never sent to the customer.
     snapshotExtra: {
       route_distance_km: distanceKm,

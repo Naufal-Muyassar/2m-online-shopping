@@ -4,7 +4,7 @@
 import { pool } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import * as addressRepo from "../address/repo";
-import { assertInCoverage } from "../address/service";
+import { assertWithinRadius } from "../address/service";
 import { requireBranchConfig } from "../cart/service";
 import { computeShipping, routeDistanceKm } from "../pricing/calc";
 import type { Handler } from "./router";
@@ -21,7 +21,8 @@ export const shippingAnswer: Handler = async ({ channel, userId, branchId }) => 
   // Rates are per branch, and only the app knows the branch and the customer's addresses.
   if (channel !== "app" || !userId || !branchId) return null;
 
-  const { pricing } = await requireBranchConfig(pool, branchId);
+  const branch = await requireBranchConfig(pool, branchId);
+  const { pricing } = branch;
   // No cart is read or locked, so the figure is the one for an order under the surcharge weight.
   const fee = (km: number) => computeShipping(pricing, km, 0).final_shipping_cost;
   const heavy = pricing.surcharge_per_kg > 0
@@ -40,13 +41,12 @@ export const shippingAnswer: Handler = async ({ channel, userId, branchId }) => 
   }
 
   try {
-    await assertInCoverage(pool, branchId, address.lat, address.lng);
+    assertWithinRadius(branch, address.lat, address.lng);
   } catch (err) {
     if (err instanceof AppError && err.code === "OUTSIDE_COVERAGE") return { answer: OUT_OF_COVERAGE };
     throw err;
   }
 
-  const branch = (await addressRepo.branchGeo(pool, branchId))!;
   const km = routeDistanceKm(branch, address, pricing.circuity_factor);
   const cost = fee(km);
   return {

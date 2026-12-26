@@ -99,24 +99,21 @@ const BRANCH = `($1::uuid IS NULL OR e.branch_id = $1::uuid)`;
 
 export async function summary(db: Db, f: WalletFilter): Promise<Omit<PlatformWalletResponse, "entries" | "next_cursor">> {
   const params = [f.branchId, f.from, f.to];
-  const [balance, byType, byCategory, subsidy] = await Promise.all([
+  const [balance, period, subsidy] = await Promise.all([
+    // float8: a few years of ongkir pass the int4 limit, and it is exact far beyond any rupiah amount here.
     db.query<{ total: number }>(
-      `SELECT COALESCE(SUM(e.amount), 0)::int AS total FROM platform_wallet_entries e WHERE ${BRANCH}`,
+      `SELECT COALESCE(SUM(e.amount), 0)::float8 AS total FROM platform_wallet_entries e WHERE ${BRANCH}`,
       [f.branchId],
     ),
-    db.query<{ type: PlatformWalletType; total: number }>(
-      `SELECT e.type, SUM(e.amount)::int AS total FROM platform_wallet_entries e WHERE ${BRANCH} AND ${PERIOD} GROUP BY e.type`,
-      params,
-    ),
-    db.query<{ category: PlatformExpenseCategory; total: number }>(
-      `SELECT e.category, SUM(e.amount)::int AS total FROM platform_wallet_entries e
-       WHERE e.type = 'EXPENSE' AND ${BRANCH} AND ${PERIOD} GROUP BY e.category`,
+    db.query<{ type: PlatformWalletType; category: PlatformExpenseCategory | null; total: number }>(
+      `SELECT e.type, e.category, SUM(e.amount)::float8 AS total FROM platform_wallet_entries e
+       WHERE ${BRANCH} AND ${PERIOD} GROUP BY e.type, e.category`,
       params,
     ),
     // Long-distance subsidy: delivered orders (no failed-delivery refund) whose ongkir is below the courier's pay.
     // Vouchers are reported on their own line, so they are left out of this gap.
     db.query<{ orders: number; total: number }>(
-      `SELECT count(*)::int AS orders, COALESCE(SUM(net), 0)::int AS total FROM (
+      `SELECT count(*)::int AS orders, COALESCE(SUM(net), 0)::float8 AS total FROM (
          SELECT e.order_id, SUM(e.amount) FILTER (WHERE e.type IN ('ONGKIR_IN', 'COURIER_PAY')) AS net
          FROM platform_wallet_entries e
          WHERE e.order_id IS NOT NULL AND ${BRANCH} AND ${PERIOD}
@@ -128,12 +125,14 @@ export async function summary(db: Db, f: WalletFilter): Promise<Omit<PlatformWal
     ),
   ]);
   const by_type = Object.fromEntries(PLATFORM_WALLET_TYPES.map((t) => [t, 0])) as Record<PlatformWalletType, number>;
-  for (const r of byType.rows) by_type[r.type] = r.total;
   const expense_by_category = Object.fromEntries(PLATFORM_EXPENSE_CATEGORIES.map((c) => [c, 0])) as Record<
     PlatformExpenseCategory,
     number
   >;
-  for (const r of byCategory.rows) expense_by_category[r.category] = r.total;
+  for (const r of period.rows) {
+    by_type[r.type] += r.total;
+    if (r.category) expense_by_category[r.category] += r.total;
+  }
   return {
     balance: balance.rows[0]!.total,
     period: {
