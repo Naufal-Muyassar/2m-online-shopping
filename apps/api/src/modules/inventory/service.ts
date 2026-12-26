@@ -2,6 +2,7 @@ import type { Tx } from "../../shared/db";
 import { pool, withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { logger } from "../../shared/logger";
+import { purgeOldRows } from "../../shared/retention";
 import { stockProvider } from "../catalog/stock";
 import * as counters from "./counters";
 import * as repo from "./repo";
@@ -195,6 +196,8 @@ export function startSweeperLoop(intervalMs: number): { stop: () => void } {
       if (purged > 0) logger.info({ purged }, "expired checkout idempotency keys removed");
       const settled = await settleDelivered();
       if (settled > 0) logger.info({ settled }, "stock of delivered orders settled");
+      const removed = await purgeOldRows(pool);
+      if (Object.values(removed).some((n) => n > 0)) logger.info(removed, "rows past their retention removed");
     } catch (err) {
       logger.error({ err }, "stock reservation sweep failed");
     } finally {
