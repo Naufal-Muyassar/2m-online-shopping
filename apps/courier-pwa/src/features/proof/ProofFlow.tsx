@@ -100,7 +100,7 @@ export function ProofFlow({ orderId, mode, onDone, onCancel }: Props) {
       {preview && <img src={preview} alt="Pratinjau foto bukti" className="max-h-64 w-full rounded-md border border-border object-contain" />}
 
       {step >= 0 && (
-        <ol className="flex flex-col gap-1.5 border-y border-border py-3 tabular-nums" aria-label="Progres">
+        <ol className="flex flex-col gap-1.5 rounded-lg bg-background p-3.5 tabular-nums" aria-label="Progres">
           {STEPS.map((label, i) => (
             <li key={label} className={i < step ? "font-medium text-success" : i === step ? "font-bold" : "text-muted-foreground"}>
               {i < step ? "✓" : i === step && running ? "…" : "•"} {label}

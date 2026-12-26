@@ -1,0 +1,20 @@
+{
+  "name": "@2m/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./logo": "./src/logo.ts",
+    "./brand.css": "./src/brand.css"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "react": "^18.3.1"
+  }
+}

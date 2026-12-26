@@ -181,6 +181,9 @@ importers:
 
   apps/admin-web:
     dependencies:
+      '@2m/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@2m/map':
         specifier: workspace:*
         version: link:../../packages/map
@@ -327,6 +330,9 @@ importers:
 
   apps/courier-pwa:
     dependencies:
+      '@2m/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@2m/map':
         specifier: workspace:*
         version: link:../../packages/map
@@ -412,6 +418,9 @@ importers:
 
   apps/customer-web:
     dependencies:
+      '@2m/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@2m/map':
         specifier: workspace:*
         version: link:../../packages/map
@@ -495,6 +504,15 @@ importers:
         specifier: ^2.1.4
         version: 2.1.9(@types/node@20.19.43)(supports-color@7.2.0)(terser@5.51.2)
 
+  packages/brand:
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.12
+        version: 18.3.31
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+
   packages/config:
     dependencies:
       typescript-eslint:
@@ -503,6 +521,9 @@ importers:
 
   packages/map:
     dependencies:
+      '@2m/brand':
+        specifier: workspace:*
+        version: link:../brand
       leaflet:
         specifier: ^1.9.4
         version: 1.9.4

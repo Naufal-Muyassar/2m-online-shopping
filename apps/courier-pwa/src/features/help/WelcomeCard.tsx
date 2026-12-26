@@ -20,15 +20,15 @@ export function WelcomeCard() {
       <h2 id="welcome-heading" className="t-title">
         Baru mulai? Begini caranya
       </h2>
-      <ol className="steps mt-1">
+      <ol className="steps mt-3">
         <li>
           Tekan <b>Mulai bekerja</b>, lalu <b>Ambil order</b>.
         </li>
         <li>Siapkan semua barang di toko, lalu antar.</li>
         <li>Foto bukti di alamat. Upah masuk ke saldo.</li>
       </ol>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Link to="/bantuan" className="btn btn-secondary">
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <Link to="/bantuan" className="btn btn-soft">
           Lihat panduan
         </Link>
         <button type="button" onClick={close} className="btn btn-secondary">

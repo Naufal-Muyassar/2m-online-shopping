@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { WakingNotice } from "@/components/WakingNotice";
+import { Logo } from "@2m/brand";
 import { useSession } from "./session";
 import { errorMessage } from "@/lib/api";
 import { FaSignInAlt } from "react-icons/fa";
@@ -32,17 +33,12 @@ export function LoginPage() {
 
   return (
     <div className="app-shell-plain">
-      <main className="flex flex-1 flex-col justify-center gap-8 px-5 py-10">
-        <div className="flex flex-col gap-5">
-          <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-md bg-rail text-base font-extrabold tracking-tight text-rail-foreground">
-            2M
-          </span>
-          <h1 className="t-display">2M Kurir</h1>
-          {user && <p className="text-sm text-muted-foreground">Sedang masuk sebagai {user.name}.</p>}
-        </div>
-        <form onSubmit={onSubmit} className="flex animate-rise flex-col gap-4">
-          <div className="section-head">
-            <h2 className="t-title">Masuk</h2>
+      <main className="flex flex-1 flex-col justify-center gap-4 px-4 py-8">
+        <form onSubmit={onSubmit} className="card flex animate-rise flex-col gap-4 p-6">
+          <div className="mb-2">
+            <Logo app="kurir" className="mb-5 size-20" />
+            <h1 className="t-headline">2M Kurir</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">{user ? `Sedang masuk sebagai ${user.name}.` : "Akun dibuat oleh admin cabang."}</p>
           </div>
           <label className="field-label flex flex-col gap-1.5">
             Nomor HP

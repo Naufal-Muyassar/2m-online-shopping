@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { type AdminReviewsResponse, type ReviewCounts } from "@2m/shared";
 import { api, errorMessage } from "../../lib/api";
 import { cn } from "../../lib/utils";
+import { IconAlert, IconChat, IconCheck, IconStar } from "../../components/Icons";
+import { Metric } from "../../components/Metric";
 import { Segmented } from "../../components/Segmented";
 import { useBranch } from "../branch-config/BranchProvider";
 
 type Period = "7" | "30" | "90";
 
 // Bottom to top in a bar: negative sits on the baseline, where its height is easiest to compare.
-const KINDS: { key: keyof ReviewCounts; label: string; stars: string; fill: string }[] = [
-  { key: "negative", label: "Negatif", stars: "1–2 bintang", fill: "bg-destructive" },
-  { key: "neutral", label: "Netral", stars: "3 bintang", fill: "bg-input" },
-  { key: "positive", label: "Positif", stars: "4–5 bintang", fill: "bg-success" },
+const KINDS: { key: keyof ReviewCounts; label: string; stars: string; fill: string; tone: 2 | 3 | 5; Icon: ComponentType }[] = [
+  { key: "negative", label: "Negatif", stars: "1–2 bintang", fill: "bg-destructive", tone: 2, Icon: IconAlert },
+  { key: "neutral", label: "Netral", stars: "3 bintang", fill: "bg-input", tone: 5, Icon: IconChat },
+  { key: "positive", label: "Positif", stars: "4–5 bintang", fill: "bg-success", tone: 3, Icon: IconCheck },
 ];
 
 const dateTime = (iso: string) =>
@@ -20,16 +22,6 @@ const dateTime = (iso: string) =>
 const day = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "short" });
 const range = (b: { from: string; to: string }) => (b.from === b.to ? day(b.from) : `${day(b.from)} – ${day(b.to)}`);
 const sum = (b: ReviewCounts) => b.positive + b.neutral + b.negative;
-
-function Stat({ label, hint, value }: { label: string; hint: string; value: string | number }) {
-  return (
-    <div className="card flex flex-col gap-1">
-      <span className="t-label">{label}</span>
-      <span className="t-figure">{value}</span>
-      <span className="text-sm text-muted-foreground">{hint}</span>
-    </div>
-  );
-}
 
 function Trend({ trend }: { trend: AdminReviewsResponse["trend"] }) {
   const max = Math.max(1, ...trend.map(sum));
@@ -128,9 +120,9 @@ export function ReviewsPage() {
       {data && data.totals.count > 0 && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label="Rata-rata" value={data.totals.average_rating?.toLocaleString("id-ID") ?? "-"} hint={`dari ${data.totals.count} ulasan`} />
+            <Metric tone={1} icon={<IconStar />} label="Rata-rata" value={data.totals.average_rating?.toLocaleString("id-ID") ?? "-"} hint={`dari ${data.totals.count} ulasan`} />
             {[...KINDS].reverse().map((k) => (
-              <Stat key={k.key} label={k.label} value={data.totals[k.key]} hint={k.stars} />
+              <Metric key={k.key} tone={k.tone} icon={<k.Icon />} label={k.label} value={data.totals[k.key]} hint={k.stars} />
             ))}
           </div>
 

@@ -186,7 +186,7 @@ export function AssistantPage() {
   const count = text.trim().length;
 
   return (
-    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col bg-background md:border-x md:border-border">
+    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col bg-background">
       <header className="app-header">
         <button type="button" onClick={back} aria-label="Kembali" className="icon-btn">
           <IconBack />
@@ -250,7 +250,7 @@ export function AssistantPage() {
         <div ref={endRef} />
       </main>
 
-      <form onSubmit={submit} className="flex flex-col gap-2 border-t border-border bg-background p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:px-6">
+      <form onSubmit={submit} className="flex flex-col gap-2 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {tooLong && (
           <p role="alert" className="text-sm font-semibold text-destructive">
             {tooLong}

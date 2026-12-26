@@ -10,7 +10,8 @@ import {
 } from "@2m/shared";
 import { api, errorMessage } from "../../lib/api";
 import { downloadPdf } from "../../lib/download";
-import { IconFile } from "../../components/Icons";
+import { IconFile, IconTruck, IconWallet } from "../../components/Icons";
+import { Metric } from "../../components/Metric";
 import { useAuth } from "../../lib/auth";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
@@ -275,6 +276,19 @@ export function BalanceTab() {
         <p className="alert-box" role="alert">
           Gagal memperbarui saldo. Angka di bawah mungkin sudah lama.
         </p>
+      )}
+      {couriers.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:max-w-3xl">
+          <Metric compact tone={1} icon={<IconWallet />} label="Belum ditarik" value={formatIDR(couriers.reduce((n, c) => n + c.balance, 0))} hint="Total saldo semua kurir cabang ini" />
+          <Metric
+            compact
+            tone={5}
+            icon={<IconTruck />}
+            label="Kurir punya saldo"
+            value={couriers.filter((c) => c.balance > 0).length}
+            hint={`dari ${couriers.length} kurir`}
+          />
+        </div>
       )}
       {couriers.length > 0 && (
         <div className="card animate-rise overflow-hidden p-0 md:p-0">

@@ -36,7 +36,7 @@ function ThreadRow({
   const label = unread > 0 ? `${title}, ${unread} pesan belum dibaca` : title;
   return (
     <Link to={to} aria-label={label} className="list-row">
-      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-surface text-primary">
+      <span aria-hidden="true" className="ichip">
         {icon}
       </span>
       <div className="min-w-0 flex-1 leading-tight">
@@ -65,7 +65,7 @@ export function ChatListPage() {
   return (
     <>
       <header className="app-header">
-        <div className="leading-tight">
+        <div className="pl-3 leading-tight">
           <h1 className="t-title">Chat</h1>
           <p className="t-label mt-0.5">Admin cabang dan pelanggan aktif</p>
         </div>

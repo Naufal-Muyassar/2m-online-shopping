@@ -50,11 +50,11 @@ export function HelpPage() {
       </header>
       <main className="app-main pb-8">
         {TOPICS.map((t) => (
-          <section key={t.title} aria-label={t.title}>
+          <section key={t.title} aria-label={t.title} className="card">
             <div className="section-head">
               <h2 className="t-title">{t.title}</h2>
             </div>
-            <ol className="steps mt-1">
+            <ol className="steps mt-3.5">
               {t.steps.map((step, n) => (
                 <li key={n}>{step}</li>
               ))}

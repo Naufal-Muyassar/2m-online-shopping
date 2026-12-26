@@ -166,7 +166,7 @@ Semua berjalan di Render free tier. Layanan yang lama tidak dipakai akan tidur, 
 
 - `apps/` — customer-web, courier-pwa, admin-web, api (Express; entrypoint `server.ts` dan `worker.ts`)
 - `services/ml-api` — FastAPI (Python), layanan model internal
-- `packages/` — `shared` (contracts, api-client, constants, money), `config`
+- `packages/` — `shared` (contracts, api-client, constants, money), `brand` (logo 2M), `map`, `config`
 - `db/` — migrasi, seed, metrics view
 - `data-science/` — notebook dan data (tidak di-deploy)
 - `contracts/` — OpenAPI ml-api dan changelog

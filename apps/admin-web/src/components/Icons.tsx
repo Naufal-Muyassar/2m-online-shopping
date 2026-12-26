@@ -185,3 +185,30 @@ export const IconStar = (p: IconProps) => (
     <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.9z" />
   </Svg>
 );
+
+export const IconLogout = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4" />
+    <path d="M15 8l4 4-4 4M19 12H9.5" />
+  </Svg>
+);
+
+export const IconSidebar = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M4 6.5h16M4 12h10M4 17.5h16" />
+  </Svg>
+);
+
+export const IconMotorbike = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="6" cy="17" r="2.6" />
+    <circle cx="18" cy="17" r="2.6" />
+    <path d="M8.6 17h5.2l3-7.5M14.5 6.5h2l1.5 7.9M4 11h6.5l2 3" />
+  </Svg>
+);
+
+export const IconMoon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M19.5 14.2A8 8 0 119.8 4.5a6.4 6.4 0 009.7 9.7z" />
+  </Svg>
+);

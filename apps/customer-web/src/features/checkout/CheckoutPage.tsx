@@ -8,6 +8,7 @@ import { PAYMENT_METHOD_LABELS } from "../../lib/payment";
 import { isRetryableCheckoutError, useAddresses, useCart, useCreateOrder, useMetaConfig, useQuote } from "../../lib/queries";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
+import { IconPin } from "../../components/Icons";
 import { rise } from "../../components/States";
 
 // Until the server says which methods it offers, show only the ones that are always there.
@@ -71,12 +72,17 @@ export function CheckoutPage() {
     <main className="app-main">
       <h1 className="t-headline">Checkout</h1>
       <DemoBanner />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5">
           {address && (
             <section className="card animate-rise text-sm">
               <div className="flex items-center justify-between gap-3">
-                <p className="t-title">{address.label}</p>
+                <h2 className="flex min-w-0 items-center gap-2.5">
+                  <span className="ichip" data-tone="2">
+                    <IconPin />
+                  </span>
+                  <span className="t-title truncate">{address.label}</span>
+                </h2>
                 <Link to={`/b/${branchId}/address`} className="btn btn-secondary btn-sm shrink-0">
                   Ubah
                 </Link>
@@ -88,10 +94,8 @@ export function CheckoutPage() {
             </section>
           )}
 
-          <section className="animate-rise space-y-3 text-sm" style={rise(1)}>
-            <div className="section-head">
-              <p className="t-title">Metode pembayaran</p>
-            </div>
+          <section className="card animate-rise space-y-3 text-sm" style={rise(1)}>
+            <h2 className="t-title">Metode pembayaran</h2>
             <div className="grid gap-2 sm:grid-cols-2">
               {methods.map((m) => (
                 <label key={m} className="option-row" data-selected={paymentMethod === m}>
@@ -103,7 +107,7 @@ export function CheckoutPage() {
           </section>
         </div>
 
-        <aside className="flex flex-col gap-3 lg:sticky lg:top-24">
+        <aside className="flex flex-col gap-3 lg:sticky lg:top-[5.5rem]">
           <section className="card animate-rise space-y-2 text-sm" style={rise(2)} aria-live="polite">
             {quote.isLoading && (
               <div className="space-y-2" aria-busy="true">
@@ -118,7 +122,7 @@ export function CheckoutPage() {
               <>
                 <Row label={`Subtotal (${b.total_weight_kg} kg)`} value={formatIDR(b.subtotal)} />
                 <Row label={`Ongkir (±${b.route_distance_km} km)`} value={formatIDR(b.final_shipping_cost)} />
-                <div className="space-y-1 border-l border-border pl-3">
+                <div className="space-y-1 rounded-md bg-background px-3 py-2">
                   <Row label="Tarif dasar" value={formatIDR(b.base_delivery_fee)} quiet />
                   {b.weight_surcharge > 0 && <Row label="Biaya berat" value={formatIDR(b.weight_surcharge)} quiet />}
                 </div>
@@ -126,7 +130,7 @@ export function CheckoutPage() {
                 {b.payment_fee > 0 && <Row label="Biaya pembayaran" value={formatIDR(b.payment_fee)} />}
                 <div className="card-footer flex items-baseline justify-between gap-3">
                   <span className="t-title">Total</span>
-                  <span className="t-figure">{formatIDR(b.grand_total)}</span>
+                  <span className="t-figure text-primary-pressed">{formatIDR(b.grand_total)}</span>
                 </div>
               </>
             )}

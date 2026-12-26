@@ -93,7 +93,7 @@ export function ChatPane({ threadId, showTitle = false }: { threadId: string; sh
       {showTitle && <h2 className="t-title">{data?.thread.title ?? "Chat"}</h2>}
       <div
         ref={listRef}
-        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-lg border border-border bg-background p-3"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto rounded-xl bg-background p-4"
         aria-live="polite"
       >
         {isLoading && <div className="skeleton h-12 w-2/3" role="status" aria-busy="true" aria-label="Memuat" />}
@@ -117,7 +117,7 @@ export function ChatPane({ threadId, showTitle = false }: { threadId: string; sh
             onKeyDown={onKeyDown}
             placeholder="Tulis pesan…"
             aria-label="Tulis pesan"
-            className="field max-h-32 resize-none"
+            className="field max-h-32 resize-none rounded-[1.375rem]"
           />
           <button type="submit" aria-label="Kirim" disabled={!canSubmit} className="send-btn">
             <IconSend />

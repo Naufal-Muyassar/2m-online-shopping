@@ -136,7 +136,7 @@ function NewBranchDialog({ branches, onClose }: { branches: SuperBranch[]; onClo
           radiusKm={radiusKm}
           onPoint={setPoint}
           disabled={busy}
-          className="isolate h-56 w-full shrink-0 overflow-hidden rounded-lg border border-border"
+          className="isolate h-56 w-full shrink-0 overflow-hidden rounded-xl"
         />
         <p className="-mt-2 text-sm text-muted-foreground">Klik peta untuk menaruh titik cabang.</p>
         <LocationInputs point={point} radiusKm={radiusKm} onPoint={setPoint} onRadius={setRadiusKm} disabled={busy} />

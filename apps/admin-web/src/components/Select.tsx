@@ -40,7 +40,7 @@ export function Select<T extends string>({
   className,
 }: Props<T>) {
   const id = useId();
-  const { triggerRef, menuRef, open, setOpen, close, style } = usePopover<HTMLButtonElement>({ align, minWidth: 200 });
+  const { triggerRef, menuRef, open, setOpen, close, style } = usePopover<HTMLButtonElement>({ align, minWidth: 260 });
   const selectedIndex = Math.max(
     0,
     options.findIndex((o) => o.value === value),

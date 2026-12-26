@@ -10,6 +10,7 @@ import { useLiveStock, type LiveState } from "../../lib/liveStock";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
 import { IconBack, IconCart, IconPackage, IconPlus } from "../../components/Icons";
+import { CategoryIcon, categoryTone } from "../../components/category";
 import { QtyStepper } from "../../components/QtyStepper";
 import { EmptyState, ErrorCard } from "../../components/States";
 import { ProductGallery } from "./ProductGallery";
@@ -102,9 +103,9 @@ function VariantPicker({ branchId, current, variants }: { branchId: string; curr
 
 function PageSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10" role="status" aria-busy="true" aria-label="Memuat">
-      <div className="skeleton aspect-square rounded-lg" />
-      <div className="flex flex-col gap-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6" role="status" aria-busy="true" aria-label="Memuat">
+      <div className="skeleton aspect-square rounded-2xl" />
+      <div className="card flex flex-col gap-4 self-start">
         <div className="skeleton h-4 w-24" />
         <div className="skeleton h-10 w-3/4" />
         <div className="skeleton h-9 w-40" />
@@ -193,34 +194,44 @@ export function ProductPage() {
   }
 
   return (
-    <main className="app-main gap-6 md:gap-8">
+    <main className="app-main gap-4">
       <BackLink branchId={branchId} />
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
-        <div className="min-w-0 md:sticky md:top-24 md:self-start">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+        <div className="min-w-0 md:sticky md:top-[5.5rem] md:self-start">
           <ProductGallery key={p.id} images={p.image_urls} name={p.name} category={p.category} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <section className="flex animate-rise flex-col gap-3" aria-labelledby="product-name">
-            <p className="t-label capitalize">
-              {p.category}
-              {branch && ` · ${branch.name}`}
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="card flex animate-rise flex-col gap-5 md:p-6">
+          <section className="flex flex-col gap-2.5" aria-labelledby="product-name">
+            <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <span className="ichip size-8 text-base" data-tone={categoryTone(p.category)}>
+                <CategoryIcon category={p.category} />
+              </span>
+              <span className="first-letter:uppercase">
+                {p.category}
+                {branch && ` · ${branch.name}`}
+              </span>
             </p>
             <h1 id="product-name" className="t-headline">
               {p.name}
             </h1>
-            <p className="t-label">
-              per {p.unit} · {weightText(p.weight_kg)}
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <span className="t-figure text-primary-pressed">{formatIDR(p.price)}</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                per {p.unit} · {weightText(p.weight_kg)}
+              </span>
             </p>
-            {p.is_ecer && <span className="pill pill-info self-start">Ecer · dibungkus toko</span>}
-            <p className="t-figure mt-1">{formatIDR(p.price)}</p>
-            <StockLine p={p} live={live} />
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <StockLine p={p} live={live} />
+              {p.is_ecer && <span className="pill pill-info">Ecer · dibungkus toko</span>}
+            </div>
           </section>
 
           {/* A group with one size on sale here reads like any other product. */}
           {p.variants.length > 1 && <VariantPicker branchId={branchId} current={p.id} variants={p.variants} />}
 
-          <div className="flex flex-col gap-2 border-y border-border py-4">
+          <div className="flex flex-col gap-2">
             {qty > 0 ? (
               <>
                 <QtyStepper
@@ -231,7 +242,7 @@ export function ProductPage() {
                   onChange={(n) => sync.setQty(p.id, n)}
                   onClamp={() => toast("error", capMessage(cart, p.name, cap))}
                 />
-                <Link to={`/b/${branchId}/cart`} className="btn btn-secondary btn-block">
+                <Link to={`/b/${branchId}/cart`} className="btn btn-primary btn-lg btn-block">
                   <IconCart aria-hidden="true" /> Lihat keranjang
                 </Link>
               </>
@@ -242,8 +253,9 @@ export function ProductPage() {
             )}
             {!out && qty > 0 && qty >= cap.max && <p className="text-sm text-muted-foreground">{capMessage(cart, p.name, cap)}</p>}
           </div>
+          </div>
 
-          <section className="flex flex-col gap-3" aria-labelledby="product-description">
+          <section className="card flex flex-col gap-3 md:p-6" aria-labelledby="product-description">
             <div className="section-head">
               <h2 id="product-description" className="t-title">
                 Deskripsi
@@ -262,7 +274,7 @@ export function ProductPage() {
             )}
           </section>
 
-          <section className="flex flex-col gap-3" aria-labelledby="product-specs">
+          <section className="card flex flex-col gap-3 md:p-6" aria-labelledby="product-specs">
             <div className="section-head">
               <h2 id="product-specs" className="t-title">
                 Spesifikasi

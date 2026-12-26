@@ -5,7 +5,7 @@
 
 /* Quietens the base map so the pins carry the colour. */
 .map-2m .leaflet-tile-pane {
-  filter: saturate(0.34) contrast(0.86) brightness(1.08) sepia(0.1);
+  filter: saturate(0.42) contrast(0.88) brightness(1.07) hue-rotate(8deg);
 }
 
 .map-pin-host {
@@ -38,7 +38,7 @@
   border-radius: 999px;
   background: hsl(var(--primary));
   color: #fff;
-  box-shadow: 0 6px 16px hsl(var(--shadow-tint) / 0.38);
+  box-shadow: 0 6px 16px hsl(var(--scrim) / 0.34);
 }
 
 .map-pin-courier svg {
@@ -46,22 +46,20 @@
   height: 1.375rem;
 }
 
+/* The branch pin is the 2M sign itself, with a white edge so it stands off the map. */
 .map-pin-branch .map-pin-glyph {
-  border: 2px solid hsl(var(--primary));
-  border-radius: 0.625rem;
-  background: hsl(var(--surface));
-  color: hsl(var(--primary));
-  box-shadow: 0 4px 12px hsl(var(--shadow-tint) / 0.24);
+  border-radius: 0.6875rem;
+  box-shadow: 0 0 0 2.5px #fff, 0 6px 14px hsl(var(--scrim) / 0.34);
 }
 
 .map-pin-branch svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 100%;
+  height: 100%;
 }
 
 .map-pin-destination .map-pin-glyph {
   color: hsl(var(--promo));
-  filter: drop-shadow(0 5px 7px hsl(var(--shadow-tint) / 0.36));
+  filter: drop-shadow(0 5px 6px hsl(var(--scrim) / 0.3));
 }
 
 .map-pin-destination svg {
@@ -94,16 +92,15 @@
   top: calc(100% + 0.25rem);
   left: 50%;
   z-index: 2;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.375rem;
+  padding: 0.125rem 0.5625rem;
+  border-radius: 999px;
   background: hsl(var(--surface));
   color: hsl(var(--foreground));
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
-  box-shadow: 0 2px 8px hsl(var(--shadow-tint) / 0.2);
+  box-shadow: 0 2px 8px hsl(var(--scrim) / 0.2);
   transform: translateX(-50%);
 }
 
@@ -148,9 +145,9 @@
 
 .map-2m .leaflet-bar {
   overflow: hidden;
-  border: 1px solid hsl(var(--border));
-  border-radius: 0.625rem;
-  box-shadow: 0 4px 14px hsl(var(--shadow-tint) / 0.14);
+  border: 0;
+  border-radius: 1.25rem;
+  box-shadow: 0 6px 20px hsl(var(--shadow-tint) / 0.2);
 }
 
 .map-2m .leaflet-bar a {
@@ -164,11 +161,11 @@
 }
 
 .map-2m .leaflet-bar a:hover {
-  background: hsl(var(--muted));
+  background: hsl(var(--primary-surface));
 }
 
 .map-2m .leaflet-control-attribution {
-  border-radius: 0.5rem 0 0 0;
+  border-radius: 0.75rem 0 0 0;
   background: hsl(var(--surface) / 0.8);
   color: hsl(var(--muted-foreground));
   font-size: 0.625rem;

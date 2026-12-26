@@ -74,7 +74,7 @@ export function OrderStatusPage() {
     <main className="app-main">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="flex min-w-0 flex-col gap-3">
-          <p className="t-label">Pesanan · {order.branch_name}</p>
+          <p className="text-sm font-semibold text-muted-foreground">Pesanan · {order.branch_name}</p>
           <h1 className="t-headline tabular-nums">{order.code}</h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <StatusPill status={order.status} />
@@ -85,7 +85,7 @@ export function OrderStatusPage() {
       </header>
       {failure && <p className="alert-box">{failure}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_27rem]">
         <div className="flex min-w-0 flex-col gap-5">
           {/* While the courier is on the way the map is the one thing that matters, so it leads. */}
           {data.tracking_available && (
@@ -106,12 +106,12 @@ export function OrderStatusPage() {
               return (
                 <li key={s} className="relative flex items-start gap-3.5 pb-5 last:pb-0">
                   {i < steps.length - 1 && (
-                    <span aria-hidden="true" className={cn("absolute bottom-0 left-[0.3125rem] top-5 w-px", done ? "bg-foreground" : "bg-border")} />
+                    <span aria-hidden="true" className={cn("absolute -bottom-1.5 left-[0.3125rem] top-[1.125rem] w-0.5 rounded-full", done ? "bg-primary" : "bg-border")} />
                   )}
                   <span
                     className={cn(
-                      "relative mt-1.5 size-[0.6875rem] shrink-0 rounded-full border",
-                      done ? (exit === s ? "border-destructive bg-destructive" : "border-foreground bg-foreground") : "border-input bg-surface",
+                      "relative mt-1.5 size-3 shrink-0 rounded-full border-2",
+                      done ? (exit === s ? "border-destructive bg-destructive" : "border-primary bg-primary") : "border-input bg-surface",
                       current && (exit === s ? "ring-4 ring-destructive-surface" : "ring-4 ring-primary-surface"),
                     )}
                   />
@@ -160,7 +160,7 @@ export function OrderStatusPage() {
               <span className="t-label tabular-nums">{items.length} produk</span>
             </div>
             {/* Name on its own line, quantity × price under it: a four-column table was cramped in a side column. */}
-            <ul className="mt-3 divide-y divide-border border-y border-border">
+            <ul className="mt-3 divide-y divide-border border-b border-border">
               {items.map((i, idx) => (
                 <li key={idx} className="flex items-start justify-between gap-4 py-3">
                   <div className="min-w-0">
@@ -184,7 +184,7 @@ export function OrderStatusPage() {
             </div>
             <div className="card-footer flex items-baseline justify-between gap-3">
               <span className="t-title">Total</span>
-              <span className="t-figure">{formatIDR(pricing.grand_total)}</span>
+              <span className="t-figure text-primary-pressed">{formatIDR(pricing.grand_total)}</span>
             </div>
           </section>
 
@@ -225,7 +225,7 @@ export function OrderStatusPage() {
 
       {/* Two equal keys on a phone, a right-aligned pair from sm. "Belanja lagi" is the primary
           unless "Bayar sekarang" or "Kirim ulasan" above already is. */}
-      <nav aria-label="Lanjutan" className="grid grid-cols-2 gap-3 border-t border-border pt-4 sm:flex sm:justify-end">
+      <nav aria-label="Lanjutan" className="grid grid-cols-2 gap-3 sm:flex sm:justify-end">
         <Link to="/orders" className="btn btn-secondary">
           <IconReceipt />
           Pesanan saya

@@ -120,7 +120,7 @@ function ChatRoom({ threadId }: { threadId: string }) {
       {thread && !thread.can_send ? (
         <p className="notice mx-4 mb-4 text-center">Chat ditutup karena pesanan sudah selesai.</p>
       ) : (
-        <form onSubmit={submit} className="flex items-end gap-2 border-t border-border bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <form onSubmit={submit} className="mx-3 mb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-end gap-2 rounded-2xl bg-surface p-2 shadow-md">
           <textarea
             rows={1}
             value={text}
@@ -129,7 +129,7 @@ function ChatRoom({ threadId }: { threadId: string }) {
             onKeyDown={onKeyDown}
             placeholder="Tulis pesan…"
             aria-label="Tulis pesan"
-            className="field max-h-32 resize-none"
+            className="field max-h-32 resize-none rounded-[1.375rem] border-transparent bg-background"
           />
           <button type="submit" aria-label="Kirim" disabled={!text.trim() || send.isPending} className="send-btn">
             <FaPaperPlane aria-hidden="true" />

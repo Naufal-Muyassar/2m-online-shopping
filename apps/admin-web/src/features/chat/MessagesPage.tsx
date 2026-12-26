@@ -147,7 +147,7 @@ export function MessagesPage({ channel, threadId, courierId, onChannel, onThread
   const failed = threads.isError || (isCourier && couriers.isError);
 
   return (
-    <div className="grid grid-cols-1 gap-4 p-4 md:p-6 lg:h-[calc(100dvh-4rem)] lg:grid-cols-[24rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-3 p-3 lg:h-[calc(100dvh-4.375rem)] lg:grid-cols-[23rem_minmax(0,1fr)] lg:pb-2.5">
       <section className="card flex min-h-0 flex-col gap-4 max-lg:max-h-[30rem]">
         <h1 className="t-headline">Pesan</h1>
         <Segmented

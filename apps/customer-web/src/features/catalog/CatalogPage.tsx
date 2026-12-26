@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { SignPanel } from "@2m/brand";
 import { formatIDR, type Product } from "@2m/shared";
 import { CATALOG_SEARCH_ID } from "../../app/Layout";
 import { useAuth } from "../../lib/auth";
@@ -8,7 +9,7 @@ import { useBranches, useCart, useProducts } from "../../lib/queries";
 import { capMessage, qtyCap, useCartSync, type CapReason } from "../../lib/cart";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
-import { CategoryIcon, categoryTint } from "../../components/category";
+import { CategoryIcon, categoryTone } from "../../components/category";
 import { BottomSheet } from "../../components/BottomSheet";
 import { IconArrowRight, IconClose, IconFilter, IconGrid, IconPlus, IconSearch } from "../../components/Icons";
 import { QtyStepper } from "../../components/QtyStepper";
@@ -28,16 +29,31 @@ function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-function BannerArt({ className }: { className?: string }) {
+// Three goods this branch really sells, one per category, each on its category's pastel. Photos first, icons for the rest.
+function Shelf({ products }: { products: Product[] }) {
+  const picks: Product[] = [];
+  for (const p of [...products].sort((x, y) => Number(!!y.image_url) - Number(!!x.image_url))) {
+    if (picks.length === 3) break;
+    if (!picks.some((k) => categoryTone(k.category) === categoryTone(p.category))) picks.push(p);
+  }
+  if (picks.length < 3) return null;
   return (
-    <svg viewBox="0 0 120 104" className={className} aria-hidden="true" focusable="false">
-      <path d="M44 34h46l6 62H38z" fill="hsl(var(--rail-foreground))" />
-      <path d="M56 42V28c0-22 22-22 22 0v14" fill="none" stroke="hsl(var(--rail-muted))" strokeWidth="4" strokeLinecap="round" />
-      <path d="M14 48h38l5 48H9z" fill="hsl(var(--promo))" />
-      <path d="M24 56V42c0-17 18-17 18 0v14" fill="none" stroke="hsl(var(--rail-foreground))" strokeWidth="3.5" strokeLinecap="round" />
-      <circle cx="67" cy="68" r="11" fill="hsl(var(--primary-surface))" />
-      <path d="M61 68l4.5 4.5L74 64" fill="none" stroke="hsl(var(--primary))" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <div aria-hidden="true" className="hidden shrink-0 items-end gap-3 sm:flex">
+      {picks.map((p, i) => (
+        <span
+          key={p.id}
+          data-tone={categoryTone(p.category)}
+          className={cn(
+            "tone-fill flex items-center justify-center overflow-hidden rounded-2xl text-5xl",
+            i === 1 ? "h-44 w-32 lg:h-52 lg:w-40" : "h-32 w-28 lg:h-40 lg:w-32",
+            i === 2 && "hidden lg:flex",
+          )}
+        >
+          {/* Multiply lets the white paper around a pack take the pastel. */}
+          {p.image_url ? <img src={p.image_url} alt="" className="size-full object-contain p-2 mix-blend-multiply" /> : <CategoryIcon category={p.category} />}
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -62,7 +78,7 @@ function ProductCard({ product: p, href, index, qty, cap, onAdd, onSetQty, onCla
     <li className="product-card animate-rise" style={rise(index)}>
       {/* The photo and the text open the product page; the cart controls below stay separate. */}
       <Link to={href} state={{ fromCatalog: true }} className="product-card-link">
-        <div className={cn("product-card-photo text-5xl", p.image_url ? "bg-muted" : categoryTint(p.category), out && "opacity-55")}>
+        <div data-tone={categoryTone(p.category)} className={cn("product-card-photo text-5xl", !p.image_url && "tone-fill", out && "opacity-55")}>
           {p.image_url ? <img src={p.image_url} alt="" loading="lazy" decoding="async" /> : <CategoryIcon category={p.category} />}
           {(out || atLimit || low) && (
             <span className={cn("pill absolute left-2 top-2", out ? "pill-danger" : atLimit ? "pill-info" : "pill-warning")}>
@@ -81,7 +97,7 @@ function ProductCard({ product: p, href, index, qty, cap, onAdd, onSetQty, onCla
               {p.variant_count > 1 && <span className="t-label">{p.variant_count} ukuran</span>}
             </p>
           )}
-          <p className="mt-auto pt-2 text-[1.0625rem] font-extrabold tabular-nums tracking-tight">{formatIDR(p.price)}</p>
+          <p className="mt-auto pt-2 text-lg font-extrabold tabular-nums tracking-tight text-primary-pressed">{formatIDR(p.price)}</p>
         </div>
       </Link>
       {qty > 0 ? (
@@ -95,13 +111,19 @@ function ProductCard({ product: p, href, index, qty, cap, onAdd, onSetQty, onCla
           onClamp={onClamp}
         />
       ) : (
-        <button type="button" disabled={out || limit <= 0} onClick={onAdd} aria-label={`Tambah ${p.name}`} className="btn btn-secondary btn-block mt-2.5">
+        <button type="button" disabled={out || limit <= 0} onClick={onAdd} aria-label={`Tambah ${p.name}`} className="btn btn-soft btn-block mt-2.5">
           <IconPlus /> Tambah
         </button>
       )}
     </li>
   );
 }
+
+const CategoryChip = ({ category }: { category: string | undefined }) => (
+  <span className="ichip" data-tone={category ? categoryTone(category) : undefined}>
+    {category ? <CategoryIcon category={category} /> : <IconGrid />}
+  </span>
+);
 
 // Phone only: the category chips live in a bottom sheet behind one filter button, so the search row stays a single line.
 function CategorySheet({
@@ -136,7 +158,7 @@ function CategorySheet({
             <h2 id="category-sheet-title" className="t-title">
               Kategori
             </h2>
-            <button type="button" onClick={close} aria-label="Tutup" className="icon-btn size-9 rounded-full text-base">
+            <button type="button" onClick={close} aria-label="Tutup" className="icon-btn">
               <IconClose />
             </button>
           </div>
@@ -150,9 +172,9 @@ function CategorySheet({
                     close();
                   }}
                   aria-pressed={value === c}
-                  className="chip w-full capitalize"
+                  className="cat-item bg-background capitalize"
                 >
-                  <span className="text-base">{c ? <CategoryIcon category={c} /> : <IconGrid />}</span>
+                  <CategoryChip category={c} />
                   <span className="truncate">{c ?? "Semua"}</span>
                 </button>
               </li>
@@ -250,27 +272,29 @@ export function CatalogPage() {
   }
 
   return (
-    <main className="app-main gap-6 md:gap-10">
+    <main className="app-main gap-4 md:gap-8">
       {branch && browsing && (
-        <section className="panel-ink flex animate-rise items-end justify-between gap-4 overflow-hidden p-5 sm:p-8 lg:p-12">
-          <div className="min-w-0 max-w-2xl">
-            <p className="t-label">Jangkauan {(branch.service_radius_m / 1000).toFixed(1)} km dari toko</p>
-            <h1 className="t-display mt-3">Sembako harian, diantar ke rumah</h1>
-            <button
-              type="button"
-              onClick={() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-              className="btn btn-invert group mt-6"
-            >
-              Mulai belanja
-              <IconArrowRight className="transition-transform duration-200 ease-settle group-hover:translate-x-0.5" />
-            </button>
+        <SignPanel className="animate-rise">
+          <div className="flex items-end justify-between gap-8 p-5 sm:px-8 sm:pb-8 sm:pt-7 lg:px-12 lg:pb-10 lg:pt-9">
+            <div className="min-w-0 max-w-xl">
+              <h1 className="t-display">Sembako harian, diantar ke rumah</h1>
+              <p className="mt-3 text-rail-muted">Jangkauan {(branch.service_radius_m / 1000).toFixed(1)} km dari toko</p>
+              <button
+                type="button"
+                onClick={() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="btn btn-invert group mt-5 sm:mt-7"
+              >
+                Mulai belanja
+                <IconArrowRight className="transition-transform duration-200 ease-settle group-hover:translate-x-0.5" />
+              </button>
+            </div>
+            {data && <Shelf products={data.products} />}
           </div>
-          <BannerArt className="hidden h-28 w-32 shrink-0 sm:block lg:h-40 lg:w-44" />
-        </section>
+        </SignPanel>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
-        <aside className="sticky top-16 z-10 -mx-4 flex min-w-0 flex-col gap-3 border-b border-border bg-background/90 px-4 py-3 backdrop-blur-md lg:top-24 lg:mx-0 lg:gap-5 lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7">
+        <aside className="sticky top-[calc(4.375rem+env(safe-area-inset-top))] z-10 -mx-4 flex min-w-0 flex-col gap-3 bg-background/95 px-4 py-3 backdrop-blur-md lg:top-[5.25rem] lg:mx-0 lg:max-h-[calc(100dvh-6.25rem)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-xl lg:bg-surface lg:p-3 lg:shadow lg:backdrop-blur-none">
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1">
               <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
@@ -280,7 +304,7 @@ export function CatalogPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari produk…"
-                className="field pl-10"
+                className="field rounded-full pl-10 lg:border-transparent lg:bg-background"
                 aria-label="Cari produk"
               />
             </div>
@@ -290,28 +314,27 @@ export function CatalogPage() {
               aria-haspopup="dialog"
               aria-expanded={sheetOpen}
               aria-label={category ? `Kategori: ${category}` : "Pilih kategori"}
-              className={cn("chip max-w-[45%] capitalize md:hidden", category && "border-foreground bg-foreground text-background")}
+              data-active={category ? true : undefined}
+              className="chip max-w-[45%] capitalize md:hidden"
             >
               <IconFilter className="shrink-0 text-base" />
               <span className="truncate">{category ?? "Kategori"}</span>
             </button>
           </div>
-          <section aria-labelledby="categories-heading" className="hidden flex-col gap-3 md:flex">
-            <div className="section-head hidden lg:flex">
-              <h2 id="categories-heading" className="t-title">
-                Kategori
-              </h2>
-            </div>
-            <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
+          <section aria-labelledby="categories-heading" className="hidden flex-col gap-2 md:flex">
+            <h2 id="categories-heading" className="t-label sr-only px-2 lg:not-sr-only">
+              Kategori
+            </h2>
+            <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:p-0">
               {[undefined, ...(data?.categories ?? [])].map((c) => (
                 <li key={c ?? "all"} className="shrink-0 snap-start">
                   <button
                     type="button"
                     onClick={() => setCategory(c)}
                     aria-pressed={category === c}
-                    className="chip capitalize lg:w-full lg:border-transparent lg:bg-transparent"
+                    className={cn("cat-item capitalize", category !== c && "max-lg:bg-surface max-lg:shadow-sm")}
                   >
-                    <span className="text-base">{c ? <CategoryIcon category={c} /> : <IconGrid />}</span>
+                    <CategoryChip category={c} />
                     {c ?? "Semua"}
                   </button>
                 </li>
@@ -329,9 +352,9 @@ export function CatalogPage() {
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="products-heading" className="flex flex-col gap-5">
-            <div className="section-head scroll-mt-44 lg:scroll-mt-24" ref={productsRef}>
-              <h2 id="products-heading" className={cn("t-title", category && "capitalize")}>
+          <section aria-labelledby="products-heading" className="flex flex-col gap-4">
+            <div className="section-head scroll-mt-40 lg:scroll-mt-24" ref={productsRef}>
+              <h2 id="products-heading" className={cn("t-title text-xl", category && "capitalize")}>
                 {category ?? (q ? `Hasil untuk "${q}"` : "Semua produk")}
               </h2>
               {data && <span className="t-label tabular-nums">Halaman {page}</span>}
@@ -339,7 +362,7 @@ export function CatalogPage() {
             {isLoading && (
               <div className={PRODUCT_GRID} aria-busy="true" aria-label="Memuat">
                 {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-                  <div key={n} className="skeleton h-64 rounded-lg" />
+                  <div key={n} className="skeleton h-72 rounded-xl" />
                 ))}
               </div>
             )}
@@ -367,7 +390,7 @@ export function CatalogPage() {
           </section>
 
           {data && (page > 1 || data.has_more) && (
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
+            <div className="flex items-center justify-between gap-3 text-sm">
               <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="btn btn-secondary">
                 Sebelumnya
               </button>

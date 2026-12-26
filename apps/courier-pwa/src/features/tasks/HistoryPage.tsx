@@ -14,7 +14,7 @@ export function HistoryPage() {
   return (
     <>
       <header className="app-header">
-        <div className="leading-tight">
+        <div className="pl-3 leading-tight">
           <h1 className="t-title">Riwayat</h1>
           <p className="t-label mt-0.5">10 terakhir selesai</p>
         </div>
