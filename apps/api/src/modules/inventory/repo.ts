@@ -56,17 +56,12 @@ export async function attachInvoice(tx: Tx, orderId: string, invoiceId: string):
   await tx.query(`UPDATE stock_reservations SET invoice_id = $2 WHERE order_id = $1`, [orderId, invoiceId]);
 }
 
-export async function hasReservations(db: Db, orderId: string): Promise<boolean> {
-  const res = await db.query(`SELECT 1 FROM stock_reservations WHERE order_id = $1 LIMIT 1`, [orderId]);
-  return res.rowCount === 1;
-}
-
 const toItems = (rows: { branch_id: string; product_id: string; qty: number }[]): StockItem[] =>
   rows.map((r) => ({ branchId: r.branch_id, productId: r.product_id, qty: r.qty }));
 
 // Idempotent: only rows still ACTIVE are touched, and the returned rows are what the caller must give back to Redis.
-export async function releaseActive(db: Db, orderId: string): Promise<StockItem[]> {
-  const res = await db.query(
+export async function releaseActive(tx: Tx, orderId: string): Promise<StockItem[]> {
+  const res = await tx.query(
     `UPDATE stock_reservations SET status = 'RELEASED', updated_at = now()
      WHERE order_id = $1 AND status = 'ACTIVE'
      RETURNING branch_id, product_id, qty`,
@@ -76,8 +71,8 @@ export async function releaseActive(db: Db, orderId: string): Promise<StockItem[
 }
 
 // A cancelled order never leaves the branch, so units already sold to it (COMMITTED) come back as well.
-export async function releaseHeld(db: Db, orderId: string): Promise<StockItem[]> {
-  const res = await db.query(
+export async function releaseHeld(tx: Tx, orderId: string): Promise<StockItem[]> {
+  const res = await tx.query(
     `UPDATE stock_reservations SET status = 'RELEASED', updated_at = now()
      WHERE order_id = $1 AND status IN ('ACTIVE', 'COMMITTED')
      RETURNING branch_id, product_id, qty`,
@@ -89,7 +84,7 @@ export async function releaseHeld(db: Db, orderId: string): Promise<StockItem[]>
 // A failed delivery whose goods are confirmed back in the branch: what the courier carried (picked_qty) can be sold
 // again. Units that were short at picking never left with the courier and are not on the shelf either, so they come off
 // the snapshot instead. Idempotent like releaseHeld. Returns the change in sellable, which the caller must give back to
-// Redis after its commit. The caller holds counters.shareRebuildLock, which keeps setSellable from reading in between.
+// Redis. The caller holds counters.shareRebuildLock, which keeps setSellable from reading in between.
 export async function releaseReturned(tx: Tx, orderId: string): Promise<StockItem[]> {
   const held = await tx.query<{ branch_id: string; product_id: string; qty: number; missing: number }>(
     `SELECT r.branch_id, r.product_id, r.qty, GREATEST(r.qty - COALESCE(i.picked, 0), 0)::int AS missing
@@ -147,8 +142,8 @@ export const PAYMENT_OPEN_STATUSES = ["CREATED", "PENDING_PAYMENT"] as const;
 const RELEASABLE_STATUSES = ["CANCELLED", "FAILED"] as const;
 
 // Safety net for an outbox handler that never ran: only orders that will not be paid any more give units back.
-export async function releaseExpired(db: Db, limit: number): Promise<StockItem[]> {
-  const res = await db.query(
+export async function releaseExpired(tx: Tx, limit: number): Promise<StockItem[]> {
+  const res = await tx.query(
     `WITH due AS (
        SELECT r.order_id, r.product_id FROM stock_reservations r
        JOIN orders o ON o.id = r.order_id

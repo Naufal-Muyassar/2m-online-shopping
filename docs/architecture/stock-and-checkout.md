@@ -68,6 +68,11 @@ COMMITTED ──pesanan DELIVERED (sweeper, tiap 60 detik)──▶ SETTLED, sna
   ini ada tidak diubah.
 
 - Rilis/commit idempoten: hanya baris yang benar-benar berpindah status yang dikembalikan ke Redis.
+- **Rilis mengubah Postgres dan Redis di bawah kunci rebuild (shared) yang sama**, lewat satu pintu `releaseStock`.
+  Ubah stok oleh admin, refresh dan rebuild memegang kunci itu secara eksklusif, jadi mereka melihat kedua sisi sebelum
+  rilis atau sesudahnya, tidak pernah di antaranya (dulu unit bisa terhitung dua kali di Redis, atau hilang). Redis
+  diisi dulu, COMMIT terakhir: counter yang terlalu tinggi ditolak Postgres saat checkout lalu diperbaiki, sedangkan
+  yang terlalu rendah akan menyembunyikan stok. Bila COMMIT gagal, counter dibaca ulang dari Postgres.
 - **Sweeper tidak melepas reservasi pesanan CREATED/PENDING_PAYMENT**, walau `expires_at` lewat. Hasil pembayaran
   (webhook atau rekonsiliasi ke provider) yang memutuskan. Kegagalan rekonsiliasi berarti stok tertahan lebih lama,
   bukan pesanan dibayar tanpa stok. Sweeper hanya: melepas milik pesanan CANCELLED/FAILED yang handler-nya hilang,
@@ -121,7 +126,7 @@ NEEDS_DESTINATION ──customer isi rekening/e-wallet──▶ READY ──admi
 `apps/api/test/race/stock-reservation.test.ts` dan `checkout-idempotency.test.ts`: 50 checkout paralel untuk 1 unit,
 20 salinan paralel satu key, key dipakai ulang dengan body lain, counter Redis sengaja dinaikkan (Postgres tetap
 menolak), pembayaran terlambat setelah reservasi lewat waktu, pesanan dibayar yang belum di-commit, penyelesaian stok
-pesanan terkirim bersamaan dengan checkout.
+pesanan terkirim bersamaan dengan checkout, admin mengubah stok tepat di tengah rilis.
 
 File test berjalan paralel di satu database dan satu outbox, jadi event milik sebuah test bisa sedang dikerjakan proses
 file lain. Tunggu event pesanan itu dengan `handleEventsOf(pool, orderId)`; antrean yang tampak kosong bukan bukti bahwa

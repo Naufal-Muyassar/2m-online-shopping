@@ -8,7 +8,6 @@ import * as repo from "./repo";
 // Counters hold the sellable quantity per branch+product. Postgres stays the source of truth; every counter
 // can be rebuilt from it (seedMissing lazily, rebuildAll on boot).
 export const counterKey = (branchId: string, productId: string): string => `stock:${branchId}:${productId}`;
-export const COUNTER_PATTERN = "stock:*";
 
 // Pub/sub channel for live stock on the storefront (inventory/live.ts). The message is a comma-separated list of
 // counter keys whose value changed, or "*" after a full rebuild. Subscribers read the values themselves, so a
@@ -24,8 +23,8 @@ export function notify(keys: readonly string[] | typeof ALL_CHANGED): void {
     .catch((err) => logger.warn({ err }, "stock change notification failed"));
 }
 
-// Shared by checkouts for the duration of Tx1, exclusive for a full rebuild: a rebuild never reads Postgres
-// while a reservation is decremented in Redis but not yet committed.
+// Shared by checkouts (for the duration of Tx1) and releases, exclusive for a rebuild, a refresh and an admin stock
+// edit: those never read Postgres while a reservation or a release is in Redis but not yet committed.
 const REBUILD_LOCK_ID = 7_610_005;
 
 export async function shareRebuildLock(tx: Tx): Promise<void> {
@@ -171,8 +170,7 @@ export async function refresh(branchId: string, productId: string): Promise<void
 
 // Sets what new orders can take to `target`: the snapshot becomes target + buffer + reserved, so units
 // already held by orders stay theirs. Runs in the caller's transaction under the exclusive rebuild lock,
-// so no checkout reserves between reading the reservations and writing the counter. A release that lands
-// later adds its units back on both sides, which keeps Redis and Postgres equal.
+// so no checkout reserves and no order is released between reading the reservations and writing the counter.
 export async function setSellable(tx: Tx, branchId: string, productId: string, target: number): Promise<number> {
   await tx.query("SELECT pg_advisory_xact_lock($1)", [REBUILD_LOCK_ID]);
   await tx.query(
