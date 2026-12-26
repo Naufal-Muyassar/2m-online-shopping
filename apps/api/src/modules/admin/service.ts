@@ -7,7 +7,7 @@ import { clearReturnPending, getOrderBranch, lockOrder } from "../orders/repo";
 import { transition } from "../orders/service";
 import { setCourierStatus } from "../courier/repo";
 import { creditOrder } from "../earnings/repo";
-import { giveBack, releaseReturned } from "../inventory/service";
+import { releaseReturned, releaseStock } from "../inventory/service";
 import * as platformWallet from "../platform-wallet/repo";
 import * as repo from "./repo";
 
@@ -88,7 +88,7 @@ export async function courierReleases(courierId: string, branchId: string) {
 }
 
 export async function confirmReturn(input: { orderId: string; adminId: string; branchId: string }) {
-  const returned = await withTransaction(async (tx) => {
+  await releaseStock(async (tx) => {
     const order = await lockOrder(tx, input.orderId);
     if (!order || order.branch_id !== input.branchId) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
     if (order.status !== "FAILED" || !order.return_pending) {
@@ -111,7 +111,6 @@ export async function confirmReturn(input: { orderId: string; adminId: string; b
     });
     return releaseReturned(tx, input.orderId);
   });
-  await giveBack(returned);
   return { order_id: input.orderId };
 }
 

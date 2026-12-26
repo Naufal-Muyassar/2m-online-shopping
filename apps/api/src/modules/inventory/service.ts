@@ -23,7 +23,6 @@ export interface ReservableLine {
 }
 
 export interface Reservation {
-  orderId: string;
   items: repo.StockItem[];
 }
 
@@ -71,7 +70,7 @@ export async function reserveForOrder(
     await counters.restore(items);
     throw err;
   }
-  return { orderId: o.orderId, items };
+  return { items };
 }
 
 // Re-reads drifted counters from Postgres once the refusing transaction has ended (refresh needs the exclusive
@@ -89,17 +88,46 @@ function scheduleRefresh(branchId: string, productIds: readonly string[]): void 
   }
 }
 
-// Call when the checkout transaction failed after reserveForOrder succeeded. If the COMMIT actually went through
-// (ambiguous failure) the rows exist and the counters must stay decremented.
-export async function cancelReservation(r: Reservation): Promise<void> {
-  try {
-    if (await repo.hasReservations(pool, r.orderId)) return;
-  } catch (err) {
-    logger.error({ err, order_id: r.orderId }, "could not verify reservation after failed checkout");
-    return;
+// Rewrites the counters of these products from Postgres, for when it is unknown what Redis already counted.
+async function recount(items: readonly repo.StockItem[]): Promise<void> {
+  for (const i of items) {
+    await counters
+      .refresh(i.branchId, i.productId)
+      .catch((err) => logger.error({ err, branch_id: i.branchId, product_id: i.productId }, "stock counter refresh failed"));
   }
-  await counters.restore(r.items);
 }
+
+// Call when the checkout transaction failed after reserveForOrder succeeded. The COMMIT may have gone through anyway
+// (ambiguous failure) and a rebuild may have run since, so the counters are read again instead of incremented.
+export async function cancelReservation(r: Reservation): Promise<void> {
+  await recount(r.items);
+}
+
+// The one way units go back on sale: `release` moves the rows and returns the units, Redis gets them in the same
+// transaction. It must take counters.shareRebuildLock before it changes a row. A rebuild or an admin stock edit takes
+// that lock exclusively, so it sees both stores before the release or both after it. In between it would count the
+// units twice or drop them.
+// Redis goes first and COMMIT last: a counter that ends up too high is caught by the Postgres check at checkout, one
+// that ends up too low would hide stock until the next rebuild.
+export async function releaseStock(release: (tx: Tx) => Promise<repo.StockItem[]>): Promise<repo.StockItem[]> {
+  let released: repo.StockItem[] = [];
+  try {
+    await withTransaction(async (tx) => {
+      released = await release(tx);
+      await counters.restore(released);
+    });
+  } catch (err) {
+    await recount(released);
+    throw err;
+  }
+  return released;
+}
+
+const releaseRows = (update: (tx: Tx) => Promise<repo.StockItem[]>): Promise<repo.StockItem[]> =>
+  releaseStock(async (tx) => {
+    await counters.shareRebuildLock(tx);
+    return update(tx);
+  });
 
 export async function linkInvoice(tx: Tx, orderId: string, invoiceId: string): Promise<void> {
   await repo.attachInvoice(tx, orderId, invoiceId);
@@ -107,8 +135,7 @@ export async function linkInvoice(tx: Tx, orderId: string, invoiceId: string): P
 
 // Idempotent: Redis is incremented only for rows this call actually moved from ACTIVE to RELEASED.
 export async function releaseOrder(orderId: string): Promise<number> {
-  const released = await repo.releaseActive(pool, orderId);
-  await counters.restore(released);
+  const released = await releaseRows((tx) => repo.releaseActive(tx, orderId));
   if (released.length > 0) logger.info({ order_id: orderId, lines: released.length }, "stock reservation released");
   return released.length;
 }
@@ -116,22 +143,19 @@ export async function releaseOrder(orderId: string): Promise<number> {
 // CANCELLED: everything the order held goes back on sale, paid or not. Idempotent: a redelivered event
 // finds nothing left to release.
 export async function releaseCancelled(orderId: string): Promise<number> {
-  const released = await repo.releaseHeld(pool, orderId);
-  await counters.restore(released);
+  const released = await releaseRows((tx) => repo.releaseHeld(tx, orderId));
   if (released.length > 0) logger.info({ order_id: orderId, lines: released.length }, "stock of a cancelled order released");
   return released.length;
 }
 
-// FAILED and the goods are back in the branch (admin confirmation). Runs in the caller's transaction, so the stock and
-// the confirmation succeed or fail together; pass the result to giveBack once that transaction has committed.
+// FAILED and the goods are back in the branch (admin confirmation). Call it last inside releaseStock, so the stock and
+// the confirmation succeed or fail together.
 export async function releaseReturned(tx: Tx, orderId: string): Promise<repo.StockItem[]> {
   await counters.shareRebuildLock(tx);
   const returned = await repo.releaseReturned(tx, orderId);
   if (returned.length > 0) logger.info({ order_id: orderId, lines: returned.length }, "stock of a returned order released");
   return returned;
 }
-
-export const giveBack = counters.restore;
 
 // PAYMENT_SUCCESS: the reserved stock is now sold. The provider call is keyed so redelivery is harmless.
 export async function commitOrder(orderId: string): Promise<void> {
@@ -155,9 +179,8 @@ export async function sweepExpired(): Promise<number> {
     await commitOrder(orderId);
   }
   for (;;) {
-    const released = await repo.releaseExpired(pool, SWEEP_BATCH);
+    const released = await releaseRows((tx) => repo.releaseExpired(tx, SWEEP_BATCH));
     if (released.length === 0) return total;
-    await counters.restore(released);
     total += released.length;
     if (released.length < SWEEP_BATCH) return total;
   }

@@ -2,17 +2,28 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { randomUUID } from "node:crypto";
 import { pool, withTransaction } from "../../src/shared/db";
 import { closeRedis, getRedis } from "../../src/shared/redis";
-import { createFixture, giveStock, reconcileFirst, type Fixture } from "../../src/modules/orders/test-fixtures";
+import { createFixture, giveStock, handleEventsOf, insertOrder, reconcileFirst, type Fixture } from "../../src/modules/orders/test-fixtures";
 import * as cart from "../../src/modules/cart/service";
 import * as cartRepo from "../../src/modules/cart/repo";
 import { placeOrder } from "../../src/modules/orders/test-fixtures";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
 import { settleFromInvoice } from "../../src/modules/payments/service";
-import { processBatch } from "../../src/modules/events/service";
 import * as ordersRepo from "../../src/modules/orders/repo";
-import { commitOrder, rebuildCounters, releaseOrder, setStock, settleDelivered, sweepExpired } from "../../src/modules/inventory/service";
-import { COUNTER_PATTERN, readCounter, setSellable } from "../../src/modules/inventory/counters";
+import {
+  cancelReservation,
+  commitOrder,
+  rebuildCounters,
+  releaseCancelled,
+  releaseOrder,
+  reserveForOrder,
+  setStock,
+  settleDelivered,
+  sweepExpired,
+  type Reservation,
+} from "../../src/modules/inventory/service";
+import * as counters from "../../src/modules/inventory/counters";
+import { readCounter, setSellable } from "../../src/modules/inventory/counters";
 import { computeSellable } from "../../src/modules/inventory/repo";
 import { stockProvider } from "../../src/modules/catalog/stock";
 import { confirmReturn } from "../../src/modules/admin/service";
@@ -99,10 +110,6 @@ async function cartAboveStock(userId: string, productId: string, qty: number): P
   });
 }
 
-async function drainOutbox(): Promise<void> {
-  for (let i = 0; i < 20; i++) if ((await processBatch()) === 0) return;
-}
-
 const reservationStatuses = async (orderId: string) =>
   (await pool.query(`SELECT status FROM stock_reservations WHERE order_id = $1 ORDER BY product_id`, [orderId])).rows.map((r) => r.status);
 
@@ -151,7 +158,7 @@ describe("stock reservation", () => {
     } finally {
       client.release();
     }
-    await drainOutbox();
+    await handleEventsOf(pool, order.id);
 
     expect(await reservationStatuses(order.id)).toEqual(["RELEASED"]);
     expect(await readCounter(fx.branchId, productId)).toBe(5);
@@ -164,8 +171,9 @@ describe("stock reservation", () => {
     const order = await buy(await newCustomer(), [[productId, 2]]);
 
     const redis = getRedis();
-    const keys = await redis.keys(COUNTER_PATTERN);
-    if (keys.length > 0) await redis.del(...keys);
+    // Only this file's counters: the other files read theirs at the same time.
+    const keys = await redis.keys(`stock:${fx.branchId}:*`);
+    await redis.del(...keys);
     expect(await readCounter(fx.branchId, productId)).toBeNull();
     await rebuildCounters();
     expect(await readCounter(fx.branchId, productId)).toBe(3);
@@ -235,9 +243,11 @@ describe("stock reservation", () => {
     ).toBe(inv.id);
 
     expect(await pay(inv)).toBe("PAID");
-    await drainOutbox();
-
+    await handleEventsOf(pool, order.id);
     expect(await reservationStatuses(order.id)).toEqual(["COMMITTED"]);
+
+    // Redelivered, and here for certain: the event itself may have been handled by another test file's process.
+    await commitOrder(order.id);
     expect(commit).toHaveBeenCalledWith(`order:${order.id}:commit`, [{ branchId: fx.branchId, productId, qty: 2 }]);
     expect(await releaseOrder(order.id)).toBe(0);
     expect(await readCounter(fx.branchId, productId)).toBe(3);
@@ -251,10 +261,18 @@ describe("stock reservation", () => {
     await pool.query(`UPDATE orders SET status = 'CANCELLED' WHERE id = $1`, [order.id]);
     await pool.query(`UPDATE stock_reservations SET expires_at = now() - interval '1 minute' WHERE order_id = $1`, [order.id]);
 
-    expect(await sweepExpired()).toBeGreaterThanOrEqual(1);
-    expect(await reservationStatuses(order.id)).toEqual(["RELEASED"]);
+    // Another test file may be sweeping this row right now, in which case this sweep skips it.
+    await expect
+      .poll(
+        async () => {
+          await sweepExpired();
+          return reservationStatuses(order.id);
+        },
+        { timeout: 10_000 },
+      )
+      .toEqual(["RELEASED"]);
     expect(await readCounter(fx.branchId, productId)).toBe(5);
-    expect(await sweepExpired()).toBe(0);
+    await sweepExpired();
     expect(await readCounter(fx.branchId, productId)).toBe(5);
   });
 
@@ -278,7 +296,7 @@ const snapshotOf = async (productId: string): Promise<number> =>
 const sellableOf = async (productId: string): Promise<number> =>
   (await computeSellable(pool, { branchId: fx.branchId, productIds: [productId] }))[0]!.sellable;
 
-// Commits directly instead of draining the outbox, which other test files drain at the same time.
+// Commits directly instead of waiting for the outbox, which other test files empty at the same time.
 async function paidOrder(lines: [string, number][]): Promise<string> {
   const order = await buy(await newCustomer(), lines);
   expect(await pay(fake.latest())).toBe("PAID");
@@ -444,5 +462,91 @@ describe("restocking a confirmed return", () => {
     });
     expect(await reservationStatuses(orderId)).toEqual(["COMMITTED"]);
     expect(await sellableOf(productId)).toBe(8);
+  });
+});
+
+describe("stock edits that land in the middle of a release", () => {
+  // Starts a stock edit at the worst moment: the units are released in Postgres and Redis is about to get them back.
+  async function editDuring(productId: string, target: number, release: () => Promise<unknown>): Promise<void> {
+    const restore = counters.restore;
+    let edit: Promise<unknown> | undefined;
+    const spy = vi.spyOn(counters, "restore").mockImplementationOnce(async (items) => {
+      edit = withTransaction((tx) => setSellable(tx, fx.branchId, productId, target));
+      await Promise.race([edit, new Promise((r) => setTimeout(r, 200))]);
+      await restore(items);
+    });
+    try {
+      await release();
+      expect(edit).toBeDefined();
+      await edit;
+    } finally {
+      spy.mockRestore();
+    }
+  }
+
+  const expectBoth = async (productId: string, qty: number) => {
+    expect(await sellableOf(productId)).toBe(qty);
+    expect(await readCounter(fx.branchId, productId)).toBe(qty);
+  };
+
+  it("keeps Redis equal to Postgres when an unpaid order is released", async () => {
+    const productId = await newProduct(5);
+    const order = await buy(await newCustomer(), [[productId, 2]]);
+    await editDuring(productId, 9, () => releaseOrder(order.id));
+    await expectBoth(productId, 9);
+  });
+
+  it("keeps Redis equal to Postgres when a paid order is cancelled", async () => {
+    const productId = await newProduct(5);
+    const orderId = await paidOrder([[productId, 2]]);
+    await editDuring(productId, 9, () => releaseCancelled(orderId));
+    await expectBoth(productId, 9);
+  });
+
+  it("keeps Redis equal to Postgres when a returned order is confirmed", async () => {
+    const productId = await newProduct(5);
+    const orderId = await paidOrder([[productId, 2]]);
+    await pool.query(`UPDATE order_items SET picked_qty = qty WHERE order_id = $1`, [orderId]);
+    await pool.query(`UPDATE orders SET status = 'FAILED', return_pending = true WHERE id = $1`, [orderId]);
+    await editDuring(productId, 9, () => confirmReturn({ orderId, adminId: fx.users.branch_admin, branchId: fx.branchId }));
+    await expectBoth(productId, 9);
+  });
+
+  it("gives a failed checkout back once, also when the counter was rebuilt before that", async () => {
+    const productId = await newProduct(5);
+    const line = { product_id: productId, sku: "x", name: "x", qty: 2 };
+    let held: Reservation | undefined;
+    const checkoutThat = (fails: boolean) =>
+      withTransaction(async (tx) => {
+        const orderId = await insertOrder(tx, fx, "CREATED");
+        held = await reserveForOrder(tx, { orderId, branchId: fx.branchId, lines: [line], ttlSec: 600 });
+        if (fails) throw new Error("connection lost");
+      });
+
+    await expect(checkoutThat(true)).rejects.toThrow("connection lost");
+    await counters.refresh(fx.branchId, productId);
+    await cancelReservation(held!);
+    await expectBoth(productId, 5);
+
+    // The COMMIT went through and only its answer was lost: the units stay with the order.
+    await checkoutThat(false);
+    await cancelReservation(held!);
+    await expectBoth(productId, 3);
+  });
+
+  it("puts Redis right when the release itself could not be committed", async () => {
+    const productId = await newProduct(5);
+    const order = await buy(await newCustomer(), [[productId, 2]]);
+    const restore = counters.restore;
+    const spy = vi.spyOn(counters, "restore").mockImplementationOnce(async (items) => {
+      await restore(items);
+      throw new Error("connection lost");
+    });
+    await expect(releaseOrder(order.id)).rejects.toThrow("connection lost");
+    spy.mockRestore();
+    expect(await readCounter(fx.branchId, productId)).toBe(await sellableOf(productId));
+
+    await releaseOrder(order.id);
+    await expectBoth(productId, 5);
   });
 });
