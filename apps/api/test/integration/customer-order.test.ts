@@ -93,7 +93,7 @@ describe("customer ordering", () => {
   it("prices, creates a PENDING_PAYMENT order and empties the cart", async () => {
     await cart.addItem(fx.users.customer, fx.branchId, productId, 3);
     const req = { branch_id: fx.branchId, address_id: nearAddressId, payment_method: "QRIS" as const };
-    const q = await quote(pool, fx.users.customer, req);
+    const q = await quote(fx.users.customer, req);
     expect(q.breakdown.subtotal).toBe(45000);
     expect(q.breakdown.payment_fee).toBe(0);
     expect(q.breakdown.grand_total).toBe(45000 + q.breakdown.final_shipping_cost);
@@ -113,7 +113,7 @@ describe("customer ordering", () => {
 
   it("refuses vouchers for now", async () => {
     await expect(
-      quote(pool, fx.users.customer, { branch_id: fx.branchId, address_id: nearAddressId, payment_method: "QRIS", voucher_code: "X" }),
+      quote(fx.users.customer, { branch_id: fx.branchId, address_id: nearAddressId, payment_method: "QRIS", voucher_code: "X" }),
     ).rejects.toMatchObject({ code: "VOUCHER_UNSUPPORTED" });
   });
 });

@@ -119,7 +119,7 @@ async function checkoutFee(fx: Fixture, addressId: string): Promise<number> {
     fx.branchId,
     productId,
   ]);
-  const q = await quote(pool, fx.users.customer, { branch_id: fx.branchId, address_id: addressId, payment_method: "QRIS" });
+  const q = await quote(fx.users.customer, { branch_id: fx.branchId, address_id: addressId, payment_method: "QRIS" });
   return q.breakdown.final_shipping_cost;
 }
 

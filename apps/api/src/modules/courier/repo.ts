@@ -52,15 +52,13 @@ interface OrderCardRow {
   lng: number;
 }
 
-async function loadCards(db: Db, where: string, params: unknown[], tail = ""): Promise<CourierOrder[]> {
-  const orders = await db.query<OrderCardRow>(
-    `SELECT o.id, o.code, o.status, o.return_pending, o.grand_total, o.ready_at, o.delivered_at, o.updated_at,
-            a.street, a.rt_rw, a.unit, a.courier_note, a.receiver_name, a.receiver_phone, a.lat, a.lng
-     FROM orders o JOIN addresses a ON a.id = o.address_id
-     WHERE ${where} ${tail}`,
-    params,
-  );
-  if (orders.rows.length === 0) return [];
+const CARD_SELECT = `
+  SELECT o.id, o.code, o.status, o.return_pending, o.grand_total, o.ready_at, o.delivered_at, o.updated_at,
+         a.street, a.rt_rw, a.unit, a.courier_note, a.receiver_name, a.receiver_phone, a.lat, a.lng
+  FROM orders o JOIN addresses a ON a.id = o.address_id`;
+
+async function withItems(db: Db, orders: readonly OrderCardRow[]): Promise<CourierOrder[]> {
+  if (orders.length === 0) return [];
   const items = await db.query<{
     id: string;
     order_id: string;
@@ -75,9 +73,15 @@ async function loadCards(db: Db, where: string, params: unknown[], tail = ""): P
             COALESCE(i.picked_qty, 0) AS picked_qty, p.is_ecer
      FROM order_items i JOIN products p ON p.id = i.product_id
      WHERE i.order_id = ANY($1::uuid[]) ORDER BY i.name`,
-    [orders.rows.map((o) => o.id)],
+    [orders.map((o) => o.id)],
   );
-  return orders.rows.map((o) => ({
+  const itemsOf = new Map<string, CourierOrder["items"]>();
+  for (const { order_id, ...item } of items.rows) {
+    const list = itemsOf.get(order_id);
+    if (list) list.push(item);
+    else itemsOf.set(order_id, [item]);
+  }
+  return orders.map((o) => ({
     id: o.id,
     code: o.code,
     status: o.status,
@@ -86,9 +90,7 @@ async function loadCards(db: Db, where: string, params: unknown[], tail = ""): P
     ready_at: o.ready_at?.toISOString() ?? null,
     delivered_at: o.delivered_at?.toISOString() ?? null,
     updated_at: o.updated_at.toISOString(),
-    items: items.rows
-      .filter((i) => i.order_id === o.id)
-      .map(({ id, sku, name, qty, weight_kg, picked_qty, is_ecer }) => ({ id, sku, name, qty, weight_kg, picked_qty, is_ecer })),
+    items: itemsOf.get(o.id) ?? [],
     address: {
       street: o.street,
       rt_rw: o.rt_rw,
@@ -102,20 +104,25 @@ async function loadCards(db: Db, where: string, params: unknown[], tail = ""): P
   }));
 }
 
-export const listActiveOrders = (db: Db, courierId: string) =>
-  loadCards(db, `o.assigned_courier_id = $1 AND ${ACTIVE}`, [courierId], "ORDER BY o.updated_at ASC");
-
-export const listRecentOrders = (db: Db, courierId: string) =>
-  loadCards(
-    db,
-    `o.assigned_courier_id = $1 AND o.status IN ('DELIVERED','FAILED') AND NOT ${ACTIVE}`,
+// The courier app polls this. Open orders oldest first, then the ten latest finished ones.
+export async function listCourierOrders(db: Db, courierId: string): Promise<{ active: CourierOrder[]; recent: CourierOrder[] }> {
+  const res = await db.query<OrderCardRow & { active: boolean }>(
+    `(SELECT c.*, true AS active FROM (${CARD_SELECT}
+        WHERE o.assigned_courier_id = $1 AND ${ACTIVE} ORDER BY o.updated_at ASC) c)
+     UNION ALL
+     (SELECT c.*, false FROM (${CARD_SELECT}
+        WHERE o.assigned_courier_id = $1 AND o.status IN ('DELIVERED','FAILED') AND NOT ${ACTIVE}
+        ORDER BY o.updated_at DESC LIMIT 10) c)`,
     [courierId],
-    "ORDER BY o.updated_at DESC LIMIT 10",
   );
+  const cards = await withItems(db, res.rows);
+  const open = res.rows.filter((r) => r.active).length;
+  return { active: cards.slice(0, open), recent: cards.slice(open) };
+}
 
 export async function getCourierOrder(db: Db, courierId: string, orderId: string): Promise<CourierOrder | null> {
-  const cards = await loadCards(db, "o.id = $1 AND o.assigned_courier_id = $2", [orderId, courierId]);
-  return cards[0] ?? null;
+  const res = await db.query<OrderCardRow>(`${CARD_SELECT} WHERE o.id = $1 AND o.assigned_courier_id = $2`, [orderId, courierId]);
+  return (await withItems(db, res.rows))[0] ?? null;
 }
 
 export async function listJobs(db: Db, branchId: string): Promise<CourierJob[]> {
@@ -180,17 +187,32 @@ export async function upsertProof(
   );
 }
 
-// order_id is kept only when the order is assigned to this courier.
-export async function insertPings(tx: Tx, courierId: string, branchId: string, pings: PingsRequest["pings"]): Promise<void> {
-  await tx.query(
-    `INSERT INTO courier_pings (courier_id, branch_id, order_id, lat, lng, accuracy, battery, client_ts)
-     SELECT $1, $2, o.id, p.lat, p.lng, p.accuracy, p.battery, p.client_ts
-     FROM unnest($3::float8[], $4::float8[], $5::float8[], $6::int[], $7::uuid[], $8::timestamptz[])
-       AS p(lat, lng, accuracy, battery, order_id, client_ts)
-     LEFT JOIN orders o ON o.id = p.order_id AND o.assigned_courier_id = $1`,
+// Stores the pings and moves the courier to `latest` in one statement. As separate statements in a transaction, two
+// overlapping calls of one courier waited on each other's row lock for several network round trips.
+// order_id is kept only when the order is assigned to this courier. False when there is no such courier.
+export async function recordPings(
+  db: Db,
+  courierId: string,
+  pings: PingsRequest["pings"],
+  latest: { lat: number; lng: number },
+): Promise<boolean> {
+  const res = await db.query(
+    `WITH c AS (
+       UPDATE couriers SET current_lat = $2, current_lng = $3, last_ping_at = now() WHERE user_id = $1
+       RETURNING user_id, branch_id
+     ), stored AS (
+       INSERT INTO courier_pings (courier_id, branch_id, order_id, lat, lng, accuracy, battery, client_ts)
+       SELECT c.user_id, c.branch_id, o.id, p.lat, p.lng, p.accuracy, p.battery, p.client_ts
+       FROM c
+       CROSS JOIN unnest($4::float8[], $5::float8[], $6::float8[], $7::int[], $8::uuid[], $9::timestamptz[])
+         AS p(lat, lng, accuracy, battery, order_id, client_ts)
+       LEFT JOIN orders o ON o.id = p.order_id AND o.assigned_courier_id = c.user_id
+     )
+     SELECT 1 FROM c`,
     [
       courierId,
-      branchId,
+      latest.lat,
+      latest.lng,
       pings.map((p) => p.lat),
       pings.map((p) => p.lng),
       pings.map((p) => p.accuracy),
@@ -199,12 +221,5 @@ export async function insertPings(tx: Tx, courierId: string, branchId: string, p
       pings.map((p) => p.client_ts),
     ],
   );
-}
-
-export async function touchCourierLocation(tx: Tx, courierId: string, lat: number, lng: number): Promise<void> {
-  await tx.query(`UPDATE couriers SET current_lat = $2, current_lng = $3, last_ping_at = now() WHERE user_id = $1`, [
-    courierId,
-    lat,
-    lng,
-  ]);
+  return res.rowCount === 1;
 }

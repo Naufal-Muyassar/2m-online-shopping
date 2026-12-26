@@ -126,10 +126,10 @@ export async function listForBranch(db: Db, branchId: string, completed: boolean
      JOIN orders o ON o.id = r.order_id
      JOIN users cu ON cu.id = r.customer_id
      LEFT JOIN users ad ON ad.id = r.completed_by
-     WHERE r.branch_id = $1 AND (r.status = 'COMPLETED') = $2
+     WHERE r.branch_id = $1 AND r.status ${completed ? "= 'COMPLETED'" : "IN ('NEEDS_DESTINATION', 'READY')"}
      ORDER BY ${completed ? "r.completed_at DESC" : "r.created_at ASC"}, r.id
      LIMIT 200`,
-    [branchId, completed],
+    [branchId],
   );
   return res.rows;
 }

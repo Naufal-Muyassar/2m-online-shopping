@@ -44,13 +44,12 @@ export async function insertReservations(
   tx: Tx,
   r: { orderId: string; ttlSec: number; items: readonly StockItem[] },
 ): Promise<void> {
-  for (const i of r.items) {
-    await tx.query(
-      `INSERT INTO stock_reservations (order_id, product_id, branch_id, qty, expires_at)
-       VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5))`,
-      [r.orderId, i.productId, i.branchId, i.qty, r.ttlSec],
-    );
-  }
+  await tx.query(
+    `INSERT INTO stock_reservations (order_id, product_id, branch_id, qty, expires_at)
+     SELECT $1, i.product_id, i.branch_id, i.qty, now() + make_interval(secs => $2)
+     FROM unnest($3::uuid[], $4::uuid[], $5::int[]) AS i (product_id, branch_id, qty)`,
+    [r.orderId, r.ttlSec, r.items.map((i) => i.productId), r.items.map((i) => i.branchId), r.items.map((i) => i.qty)],
+  );
 }
 
 export async function attachInvoice(tx: Tx, orderId: string, invoiceId: string): Promise<void> {

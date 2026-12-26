@@ -15,11 +15,13 @@ menyebut invarian yang dijaga, record yang diperebutkan, dan test yang membuktik
 ```text
 Klien: Idempotency-Key (UUID v4) dibuat sekali per niat, dipakai ulang di setiap retry
   │
+Baca pengaturan cabang, alamat, biaya bayar (bersamaan, sebelum transaksi; belum dinilai di sini)
+  │
 Tx1 (satu transaksi Postgres)
   1. INSERT checkout_requests … ON CONFLICT DO NOTHING      ← klaim atomik (PK customer_id + key)
      · konflik → baca klaim; hash beda → 422 IDEMPOTENCY_KEY_REUSED; sama → replay
      · salinan paralel menunggu di PK sampai pemilik COMMIT/ROLLBACK (tanpa SELECT-lalu-INSERT)
-  2. quote + kunci keranjang (FOR UPDATE)
+  2. kunci keranjang, lalu quote dari pengaturan tadi + isi keranjang
   3. INSERT orders (id = order_id klaim; FK klaim DEFERRABLE) + order_items
   4. Redis Lua: cek-dan-kurangi semua SKU sekaligus (gerbang cepat, menyerap lonjakan)
   5. INSERT stock_reservations ACTIVE

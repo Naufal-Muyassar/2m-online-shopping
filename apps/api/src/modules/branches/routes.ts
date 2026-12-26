@@ -18,6 +18,10 @@ import { MAX_STREAMS, liveStreamCount, openStockStream } from "../inventory/live
 
 export const branchesRoutes = Router();
 
+async function assertActive(branchId: string): Promise<void> {
+  if (!(await catalog.branchIsActive(pool, branchId))) throw new AppError(404, "BRANCH_NOT_FOUND", "Branch not found");
+}
+
 // Public: customer branch picker and the super_admin branch switcher.
 branchesRoutes.get(
   "/",
@@ -44,12 +48,12 @@ branchesRoutes.get(
   validate(productsQuerySchema, "query"),
   asyncHandler(async (req, res) => {
     const branchId = req.params.id as string;
-    if (!(await catalog.branchIsActive(pool, branchId))) throw new AppError(404, "BRANCH_NOT_FOUND", "Branch not found");
     const query = req.query as unknown as z.infer<typeof productsQuerySchema>;
     const [{ rows, hasMore }, categories] = await Promise.all([
       catalog.listProducts(pool, branchId, query),
       catalog.listCategories(pool, branchId),
     ]);
+    if (categories.length === 0) await assertActive(branchId);
     const body: ProductsResponse = {
       products: rows.map((r) => ({ ...r, stock_status: stockStatusOf(r.sellable_qty) })),
       categories,
@@ -66,10 +70,15 @@ branchesRoutes.get(
   validate(productDetailParamsSchema, "params"),
   asyncHandler(async (req, res) => {
     const branchId = req.params.id as string;
-    if (!(await catalog.branchIsActive(pool, branchId))) throw new AppError(404, "BRANCH_NOT_FOUND", "Branch not found");
-    const row = await catalog.getProduct(pool, branchId, req.params.productId as string);
-    if (!row) throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found in this branch");
-    const variants = await catalog.listVariants(pool, branchId, row.group_id ? [row.group_id] : []);
+    const productId = req.params.productId as string;
+    const [row, variants] = await Promise.all([
+      catalog.getProduct(pool, branchId, productId),
+      catalog.listVariantsOf(pool, branchId, productId),
+    ]);
+    if (!row) {
+      await assertActive(branchId);
+      throw new AppError(404, "PRODUCT_NOT_FOUND", "Product not found in this branch");
+    }
     const body: ProductDetail = {
       ...row,
       stock_status: stockStatusOf(row.sellable_qty),
@@ -96,7 +105,7 @@ branchesRoutes.get(
       res.setHeader("Retry-After", "30");
       throw new AppError(503, "LIVE_STOCK_BUSY", "Too many live stock connections, try again shortly");
     }
-    if (!(await catalog.branchIsActive(pool, branchId))) throw new AppError(404, "BRANCH_NOT_FOUND", "Branch not found");
+    await assertActive(branchId);
     const { product_ids } = req.query as unknown as z.infer<typeof stockStreamQuerySchema>;
     await openStockStream(res, branchId, product_ids);
   }),

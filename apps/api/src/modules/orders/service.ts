@@ -145,12 +145,6 @@ export async function transition(
     reason,
     idempotencyKey: meta.idempotency_key,
   });
-  await repo.insertOutboxEvent(tx, {
-    aggregateId: orderId,
-    branchId: order.branch_id,
-    eventType: "STATUS_CHANGED",
-    payload: { order_id: orderId, from, to, actor: { id: actor.id, role: actor.role }, branch_id: order.branch_id },
-  });
 
   const action = auditAction(from, to, actor.role);
   if (action) {

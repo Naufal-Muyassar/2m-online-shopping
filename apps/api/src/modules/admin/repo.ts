@@ -24,7 +24,10 @@ interface AdminOrderRow {
 const LIVE_FILTER = `(o.status NOT IN ('DELIVERED','FAILED','CANCELLED')
             OR o.return_pending
             OR o.updated_at >= now() - interval '24 hours')`;
-const DATE_FILTER = `(o.created_at AT TIME ZONE (SELECT b.timezone FROM branches b WHERE b.id = o.branch_id))::date = $2::date`;
+// A range on created_at itself, so its index is used; converting every row to a local date read the whole branch.
+const BRANCH_TZ = `(SELECT b.timezone FROM branches b WHERE b.id = $1)`;
+const DATE_FILTER = `o.created_at >= ($2::date)::timestamp AT TIME ZONE ${BRANCH_TZ}
+            AND o.created_at < ($2::date + 1)::timestamp AT TIME ZONE ${BRANCH_TZ}`;
 
 export async function listBoardOrders(db: Pool, branchId: string, date?: string): Promise<AdminOrder[]> {
   const res = await db.query<AdminOrderRow>(
@@ -44,8 +47,12 @@ export async function listBoardOrders(db: Pool, branchId: string, date?: string)
     `SELECT order_id, name, qty FROM order_items WHERE order_id = ANY($1::uuid[]) ORDER BY name`,
     [res.rows.map((r) => r.id)],
   );
-  const itemsOf = (orderId: string) =>
-    items.rows.filter((i) => i.order_id === orderId).map((i) => ({ name: i.name, qty: i.qty }));
+  const itemsOf = new Map<string, AdminOrder["items"]>();
+  for (const { order_id, name, qty } of items.rows) {
+    const list = itemsOf.get(order_id);
+    if (list) list.push({ name, qty });
+    else itemsOf.set(order_id, [{ name, qty }]);
+  }
   return res.rows.map((r) => ({
     id: r.id,
     code: r.code,
@@ -59,7 +66,7 @@ export async function listBoardOrders(db: Pool, branchId: string, date?: string)
     receiver_name: r.receiver_name,
     area_hint: r.area_hint,
     destination: { lat: r.lat, lng: r.lng },
-    items: itemsOf(r.id),
+    items: itemsOf.get(r.id) ?? [],
   }));
 }
 

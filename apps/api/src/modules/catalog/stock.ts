@@ -1,6 +1,5 @@
-import type { Pool } from "pg";
 import type { StockStatus } from "@2m/shared";
-import { pool, type Tx } from "../../shared/db";
+import { pool } from "../../shared/db";
 import { logger } from "../../shared/logger";
 import { computeSellable } from "../inventory/repo";
 
@@ -16,16 +15,15 @@ export interface StockCommitLine {
 }
 
 export interface StockProvider {
-  // Pass the caller's transaction when there is one: a second pool connection would starve the pool under load.
-  statusFor(branchId: string, productIds: readonly string[], db?: Pool | Tx): Promise<Map<string, StockStatus>>;
+  statusFor(branchId: string, productIds: readonly string[]): Promise<Map<string, StockStatus>>;
   // Tells the central stock system that reserved units were sold. Must be idempotent per key.
   commit(idempotencyKey: string, lines: readonly StockCommitLine[]): Promise<void>;
 }
 
 // Stand-in for the central stock API: reads stock_snapshots minus reservations and buffer; commit only logs.
 export class SnapshotStockProvider implements StockProvider {
-  async statusFor(branchId: string, productIds: readonly string[], db: Pool | Tx = pool): Promise<Map<string, StockStatus>> {
-    const rows = await computeSellable(db, { branchId, productIds });
+  async statusFor(branchId: string, productIds: readonly string[]): Promise<Map<string, StockStatus>> {
+    const rows = await computeSellable(pool, { branchId, productIds });
     return new Map(rows.map((r) => [r.product_id, stockStatusOf(r.sellable)] as const));
   }
 

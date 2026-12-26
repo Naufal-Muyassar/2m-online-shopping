@@ -5,38 +5,37 @@ import { deliveryRoute } from "../routing/service";
 
 export { estimateEtaMinutes } from "../routing/service";
 
-interface Position {
-  lat: number;
-  lng: number;
-  accuracy: number | null;
-  updated_at: Date;
-  age_sec: number;
+interface PositionColumns {
+  pos_lat: number | null;
+  pos_lng: number | null;
+  pos_accuracy: number | null;
+  pos_at: Date | null;
+  pos_age_sec: number | null;
 }
 
-// Latest ping on this order, else the courier's last known position (pings sent before the order was linked).
-export async function lastCourierPosition(orderId: string, courierId: string | null): Promise<Position | undefined> {
-  const pos = (
-    await pool.query<Position>(
-      `SELECT lat, lng, accuracy, server_ts AS updated_at, EXTRACT(EPOCH FROM now() - server_ts)::float8 AS age_sec
-       FROM courier_pings WHERE order_id = $1 ORDER BY server_ts DESC, id DESC LIMIT 1`,
-      [orderId],
-    )
-  ).rows[0];
-  if (pos || !courierId) return pos;
-  return (
-    await pool.query<Position>(
-      `SELECT current_lat AS lat, current_lng AS lng, NULL::float8 AS accuracy, last_ping_at AS updated_at,
-              EXTRACT(EPOCH FROM now() - last_ping_at)::float8 AS age_sec
-       FROM couriers WHERE user_id = $1 AND current_lat IS NOT NULL AND current_lng IS NOT NULL AND last_ping_at IS NOT NULL`,
-      [courierId],
-    )
-  ).rows[0];
-}
+// Latest ping on this order, else the courier's last known position (pings sent before the order was linked). Joined to
+// the order `o` rather than read on its own: customers, couriers and admins poll this every few seconds.
+const POSITION_COLUMNS = `pos.lat AS pos_lat, pos.lng AS pos_lng, pos.accuracy AS pos_accuracy, pos.at AS pos_at,
+            EXTRACT(EPOCH FROM now() - pos.at)::float8 AS pos_age_sec`;
+const POSITION_JOIN = `LEFT JOIN LATERAL (
+       SELECT * FROM (
+         (SELECT 1 AS source, g.lat, g.lng, g.accuracy, g.server_ts AS at FROM courier_pings g
+          WHERE g.order_id = o.id ORDER BY g.server_ts DESC, g.id DESC LIMIT 1)
+         UNION ALL
+         SELECT 2, c.current_lat, c.current_lng, NULL, c.last_ping_at FROM couriers c
+         WHERE c.user_id = o.assigned_courier_id
+           AND c.current_lat IS NOT NULL AND c.current_lng IS NOT NULL AND c.last_ping_at IS NOT NULL
+       ) known ORDER BY source LIMIT 1
+     ) pos ON true`;
+
+const positionOf = (r: PositionColumns) =>
+  r.pos_lat !== null && r.pos_lng !== null && r.pos_at !== null && r.pos_age_sec !== null
+    ? { lat: r.pos_lat, lng: r.pos_lng, accuracy: r.pos_accuracy, updated_at: r.pos_at, age_sec: r.pos_age_sec }
+    : null;
 
 export async function getTracking(userId: string, orderId: string): Promise<TrackingResponse> {
-  const orderRes = await pool.query<{
+  const orderRes = await pool.query<PositionColumns & {
     status: string;
-    assigned_courier_id: string | null;
     lat: number;
     lng: number;
     circuity_factor: number;
@@ -45,13 +44,14 @@ export async function getTracking(userId: string, orderId: string): Promise<Trac
     arrive_from: Date | null;
     arrive_to: Date | null;
   }>(
-    `SELECT o.status, o.assigned_courier_id, a.lat, a.lng, COALESCE(p.circuity_factor, 1.3)::float8 AS circuity_factor,
+    `SELECT o.status, a.lat, a.lng, COALESCE(p.circuity_factor, 1.3)::float8 AS circuity_factor, ${POSITION_COLUMNS},
             o.eta_predicted_minutes, o.eta_model_version,
             o.eta_predicted_at + make_interval(mins => o.eta_range_low) AS arrive_from,
             o.eta_predicted_at + make_interval(mins => o.eta_range_high) AS arrive_to
      FROM orders o
      JOIN addresses a ON a.id = o.address_id
      LEFT JOIN branch_pricing_config p ON p.branch_id = o.branch_id
+     ${POSITION_JOIN}
      WHERE o.id = $1 AND o.customer_id = $2`,
     [orderId, userId],
   );
@@ -59,8 +59,8 @@ export async function getTracking(userId: string, orderId: string): Promise<Trac
   if (!o) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
   if (o.status !== "ON_DELIVERY") return trackingResponseSchema.parse({ active: false, status: o.status });
 
-  const pos = await lastCourierPosition(orderId, o.assigned_courier_id);
-  const route = await deliveryRoute({ orderId, from: pos ?? null, to: { lat: o.lat, lng: o.lng }, circuityFactor: o.circuity_factor });
+  const pos = positionOf(o);
+  const route = await deliveryRoute({ orderId, from: pos, to: { lat: o.lat, lng: o.lng }, circuityFactor: o.circuity_factor });
   return trackingResponseSchema.parse({
     active: true,
     courier: pos
@@ -96,7 +96,7 @@ const NO_ROUTE: DeliveryRoute = { path: null, distance_km: null, eta_minutes: nu
 // courier who sets off from the branch reuses it without a new provider call.
 async function orderRoute(orderId: string, scope: { courierId: string } | { branchId: string }): Promise<DeliveryRoute> {
   const byCourier = "courierId" in scope;
-  const res = await pool.query<{
+  const res = await pool.query<PositionColumns & {
     status: string;
     assigned_courier_id: string | null;
     lat: number;
@@ -106,19 +106,19 @@ async function orderRoute(orderId: string, scope: { courierId: string } | { bran
     circuity_factor: number;
   }>(
     `SELECT o.status, o.assigned_courier_id, a.lat, a.lng, b.lat AS branch_lat, b.lng AS branch_lng,
-            COALESCE(p.circuity_factor, 1.3)::float8 AS circuity_factor
+            COALESCE(p.circuity_factor, 1.3)::float8 AS circuity_factor, ${POSITION_COLUMNS}
      FROM orders o
      JOIN addresses a ON a.id = o.address_id
      JOIN branches b ON b.id = o.branch_id
      LEFT JOIN branch_pricing_config p ON p.branch_id = o.branch_id
+     ${POSITION_JOIN}
      WHERE o.id = $1 AND ${byCourier ? "o.assigned_courier_id" : "o.branch_id"} = $2`,
     [orderId, byCourier ? scope.courierId : scope.branchId],
   );
   const o = res.rows[0];
   if (!o) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
 
-  const courierPos =
-    COURIER_STATUSES.has(o.status) && o.assigned_courier_id ? await lastCourierPosition(orderId, o.assigned_courier_id) : undefined;
+  const courierPos = COURIER_STATUSES.has(o.status) && o.assigned_courier_id ? positionOf(o) : null;
   let from: { lat: number; lng: number } | null = null;
   let origin: DeliveryRoute["origin"] = null;
   if (courierPos) {
