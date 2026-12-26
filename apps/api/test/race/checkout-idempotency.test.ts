@@ -2,13 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { pool } from "../../src/shared/db";
 import { closeRedis, getRedis } from "../../src/shared/redis";
-import { createFixture, giveStock, type Fixture } from "../../src/modules/orders/test-fixtures";
+import { createFixture, giveStock, handleEventsOf, type Fixture } from "../../src/modules/orders/test-fixtures";
 import * as cart from "../../src/modules/cart/service";
 import { createOrder } from "../../src/modules/orders/customer";
 import { FakeProvider } from "../../src/modules/payments/fake-provider";
 import { setPaymentProvider } from "../../src/modules/payments/registry";
 import { settleFromInvoice } from "../../src/modules/payments/service";
-import { processBatch } from "../../src/modules/events/service";
 import { sweepExpired } from "../../src/modules/inventory/service";
 import { counterKey, readCounter } from "../../src/modules/inventory/counters";
 // Registers the outbox handlers (stock release / commit); starts no loops.
@@ -82,10 +81,6 @@ const reqOf = (c: { addressId: string }, payment_method: "QRIS" | "VA_BCA" = "QR
 
 const ordersOf = async (userId: string) =>
   Number((await pool.query(`SELECT count(*) AS n FROM orders WHERE customer_id = $1`, [userId])).rows[0].n);
-
-async function drainOutbox(): Promise<void> {
-  for (let i = 0; i < 20; i++) if ((await processBatch()) === 0) return;
-}
 
 describe("checkout idempotency key", () => {
   it("replays the first order when the same key is sent again, without reserving twice", async () => {
@@ -214,7 +209,7 @@ describe("stock guards behind the Redis counter", () => {
     const inv = fake.latest();
     fake.pay(inv.id);
     await settleFromInvoice(await fake.getInvoice(inv.id));
-    await drainOutbox();
+    await handleEventsOf(pool, order.id);
     expect((await pool.query(`SELECT status FROM stock_reservations WHERE order_id = $1`, [order.id])).rows[0].status).toBe("COMMITTED");
     expect(await readCounter(fx.branchId, productId)).toBe(1);
   });

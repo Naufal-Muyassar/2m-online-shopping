@@ -1,6 +1,7 @@
 import type { CreateOrderRequest, CreatedOrder } from "@2m/shared";
 import { createOrder } from "./customer";
 import { reconcilePayments } from "../payments/service";
+import { processBatch } from "../events/service";
 import { randomUUID } from "node:crypto";
 import type { Pool } from "pg";
 import type { OrderStatus, Role } from "@2m/shared";
@@ -87,6 +88,20 @@ export async function reconcileFirst(db: Db, orderIds: string[]): Promise<void> 
     await reconcilePayments();
   } finally {
     await db.query(`UPDATE orders SET created_at = now() WHERE id = ANY($1)`, [orderIds]);
+  }
+}
+
+// Runs the outbox until every event of this order has been handled. Test files run in parallel on one outbox, so the
+// events may be in the hands of another file: an empty batch here does not mean that they were handled. Those rows stay
+// PENDING until the other file commits, so waiting for them is safe. Register the handlers first (import the worker).
+export async function handleEventsOf(db: Db, orderId: string): Promise<void> {
+  const deadline = Date.now() + 15_000;
+  for (;;) {
+    await processBatch();
+    const open = await db.query(`SELECT 1 FROM outbox_events WHERE aggregate_id = $1 AND status = 'PENDING' LIMIT 1`, [orderId]);
+    if (open.rowCount === 0) return;
+    if (Date.now() > deadline) throw new Error(`events of order ${orderId} are still pending`);
+    await new Promise((resolve) => setTimeout(resolve, 20));
   }
 }
 

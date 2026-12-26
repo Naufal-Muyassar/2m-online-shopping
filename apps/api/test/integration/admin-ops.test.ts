@@ -82,9 +82,12 @@ describe("cancelling an order from the board", () => {
     const audit = await pool.query(`SELECT 1 FROM audit_logs WHERE action = 'ORDER_CANCEL' AND entity_id = $1`, [orderId]);
     expect(audit.rowCount).toBe(1);
 
-    // The worker runs this on STATUS_CHANGED → CANCELLED.
-    expect(await releaseCancelled(orderId)).toBe(1);
+    // The worker runs this on STATUS_CHANGED → CANCELLED. A test file that runs the worker's handlers may have done it
+    // already, so the first call does not have to be the one that releases.
+    await releaseCancelled(orderId);
     expect(await releaseCancelled(orderId)).toBe(0);
+    const held = await pool.query(`SELECT status FROM stock_reservations WHERE order_id = $1`, [orderId]);
+    expect(held.rows).toEqual([{ status: "RELEASED" }]);
     const [row] = await computeSellable(pool, { branchId: fx.branchId, productIds: [productId] });
     expect(row!.sellable).toBe(10);
   });

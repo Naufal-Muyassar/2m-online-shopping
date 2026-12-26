@@ -122,4 +122,8 @@ NEEDS_DESTINATION ──customer isi rekening/e-wallet──▶ READY ──admi
 20 salinan paralel satu key, key dipakai ulang dengan body lain, counter Redis sengaja dinaikkan (Postgres tetap
 menolak), pembayaran terlambat setelah reservasi lewat waktu, pesanan dibayar yang belum di-commit, penyelesaian stok
 pesanan terkirim bersamaan dengan checkout.
+
+File test berjalan paralel di satu database dan satu outbox, jadi event milik sebuah test bisa sedang dikerjakan proses
+file lain. Tunggu event pesanan itu dengan `handleEventsOf(pool, orderId)`; antrean yang tampak kosong bukan bukti bahwa
+event-nya sudah selesai. Jangan pula menghapus counter Redis milik cabang lain.
 Jalankan terhadap stack lokal (lihat CLAUDE.md), jangan terhadap `.env` root.
