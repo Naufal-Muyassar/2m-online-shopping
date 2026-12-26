@@ -130,6 +130,9 @@ export const cartItemSchema = z.object({
   weight_kg: z.number(),
   qty: z.number().int(),
   is_ecer: z.boolean(),
+  category: z.string(),
+  // The product's cover photo, or null while it has none.
+  image_url: z.string().nullable(),
   line_total: z.number().int(),
   // Units the branch can still sell now; the stepper caps at min(this, limits.max_qty_per_sku).
   sellable_qty: z.number().int().min(0),

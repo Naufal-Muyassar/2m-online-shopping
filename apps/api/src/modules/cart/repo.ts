@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import type { Tx } from "../../shared/db";
+import { coverUrlSql } from "../../shared/storage";
 import { SELLABLE_EXPR, SELLABLE_JOINS } from "../inventory/repo";
 
 type Db = Pool | Tx;
@@ -13,6 +14,8 @@ export interface CartLine {
   weight_kg: number;
   qty: number;
   is_ecer: boolean;
+  category: string;
+  image_url: string | null;
   sellable_qty: number;
 }
 
@@ -75,7 +78,7 @@ export interface CartContents {
 
 export async function getContents(db: Db, userId: string, branchId: string): Promise<CartContents> {
   const res = await db.query<CartLine & { cart_id: string; product_id: string | null; sold: boolean }>(
-    `SELECT c.id AS cart_id, ci.product_id, p.sku, p.name, p.unit, bp.price, p.weight_kg::float8 AS weight_kg, ci.qty, p.is_ecer,
+    `SELECT c.id AS cart_id, ci.product_id, p.sku, p.name, p.unit, bp.price, p.weight_kg::float8 AS weight_kg, ci.qty, p.is_ecer, p.category, ${coverUrlSql("p")} AS image_url,
             GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, bp.product_id IS NOT NULL AS sold
      FROM carts c
      LEFT JOIN cart_items ci ON ci.cart_id = c.id
@@ -98,6 +101,8 @@ export async function getContents(db: Db, userId: string, branchId: string): Pro
       weight_kg: r.weight_kg,
       qty: r.qty,
       is_ecer: r.is_ecer,
+      category: r.category,
+      image_url: r.image_url,
       sellable_qty: r.sellable_qty,
     }));
   return { cartId: res.rows[0]?.cart_id ?? null, lines, delisted: items.length - lines.length };
