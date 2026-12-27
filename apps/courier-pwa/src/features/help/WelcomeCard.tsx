@@ -24,7 +24,7 @@ export function WelcomeCard() {
         <li>
           Tekan <b>Mulai bekerja</b>, lalu <b>Ambil order</b>.
         </li>
-        <li>Siapkan semua barang di toko, lalu antar.</li>
+        <li>Siapkan dan foto semua barang di toko, lalu antar.</li>
         <li>Foto bukti di alamat. Upah masuk ke saldo.</li>
       </ol>
       <div className="mt-4 grid grid-cols-2 gap-2">

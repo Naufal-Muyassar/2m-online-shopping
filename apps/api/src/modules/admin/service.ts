@@ -1,8 +1,10 @@
 import bcrypt from "bcryptjs";
-import type { CreateCourierRequest, OrderStatus } from "@2m/shared";
+import type { CreateCourierRequest, OrderProof, OrderProofsResponse, OrderStatus } from "@2m/shared";
 import { pool, withTransaction } from "../../shared/db";
 import { audit } from "../../shared/audit";
 import { AppError } from "../../shared/errors";
+import { haversineM } from "../../shared/geo";
+import { presignGet } from "../../shared/storage";
 import { clearReturnPending, getOrderBranch, lockOrder } from "../orders/repo";
 import { transition } from "../orders/service";
 import { setCourierStatus } from "../courier/repo";
@@ -13,6 +15,23 @@ import * as repo from "./repo";
 
 export async function boardOrders(branchId: string, date?: string) {
   return { orders: await repo.listBoardOrders(pool, branchId, date) };
+}
+
+async function toProof(p: repo.OrderProofRow | null): Promise<OrderProof | null> {
+  if (!p) return null;
+  return {
+    photo_url: await presignGet(p.photo_key),
+    taken_at: p.taken_at.toISOString(),
+    courier_name: p.courier_name,
+    distance_m: Math.round(haversineM(p.lat, p.lng, p.expected_lat, p.expected_lng)),
+  };
+}
+
+export async function orderProofs(orderId: string, branchId: string): Promise<OrderProofsResponse> {
+  const rows = await repo.orderProofs(pool, branchId, orderId);
+  if (!rows) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+  const [pickup, delivery] = await Promise.all([toProof(rows.pickup), toProof(rows.delivery)]);
+  return { pickup, delivery };
 }
 
 // The transition table decides which statuses each role may cancel; the worker gives the stock back.

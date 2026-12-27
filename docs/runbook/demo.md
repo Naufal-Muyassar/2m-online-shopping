@@ -35,7 +35,7 @@ API http://localhost:3000 · Customer http://localhost:5171 · Kurir (PWA) http:
 5. Halaman simulasi: "Bayar (simulasi)" → status "Pembayaran diterima".
 6. Admin login: order di kolom "Perlu diterima", tekan "Terima" → "Menunggu kurir".
 7. Kurir login (PWA), status siap: order muncul di "Job tersedia" dalam ±10 dtk. "Ambil order".
-8. Kurir centang semua barang, tekan "Jalan" (GPS dikirim). Customer melihat "Dalam perjalanan" dan nama depan kurir.
+8. Kurir centang semua barang, tekan "Mulai antar", foto barang, "Kirim foto & berangkat" (GPS dikirim). Customer melihat "Dalam perjalanan", nama depan kurir, dan foto barangnya; admin melihatnya di panel order.
 9. Kurir "Sudah sampai": foto bukti, kirim → "Selesai". Kurir kembali ke daftar job.
 10. Customer melihat "Selesai"; admin melihat order di daftar "Selesai". Opsional: "Kedaluwarsakan" pada order baru → "Dibatalkan".
 

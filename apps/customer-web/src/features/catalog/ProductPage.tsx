@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { isAxiosError } from "axios";
-import { formatIDR, type ProductDetail, type ProductVariant } from "@2m/shared";
+import type { ProductDetail, ProductVariant } from "@2m/shared";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
 import { capMessage, qtyCap, useCartSync } from "../../lib/cart";
@@ -11,6 +11,7 @@ import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
 import { IconBack, IconCart, IconPackage, IconPlus } from "../../components/Icons";
 import { CategoryIcon, categoryTone } from "../../components/category";
+import { Price } from "../../components/Price";
 import { QtyStepper } from "../../components/QtyStepper";
 import { EmptyState, ErrorCard } from "../../components/States";
 import { ProductGallery } from "./ProductGallery";
@@ -209,8 +210,8 @@ export function ProductPage() {
             <h1 id="product-name" className="t-headline">
               {p.name}
             </h1>
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="t-figure text-primary-pressed">{formatIDR(p.price)}</span>
+            <p className="flex flex-wrap items-end gap-x-2">
+              <Price price={p.price} compareAt={p.compare_at_price} className="t-figure" />
               <span className="text-sm font-semibold text-muted-foreground">
                 per {p.unit} · {weightText(p.weight_kg)}
               </span>

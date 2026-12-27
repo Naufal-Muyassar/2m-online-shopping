@@ -29,6 +29,8 @@ export const adminProductSchema = z.object({
   category: z.string(),
   weight_kg: z.number(),
   price: z.number().int(),
+  // Shown struck through next to price while it is higher; null when there is no discount
+  compare_at_price: z.number().int().nullable(),
   // false hides the product from the customer catalogue of this branch
   is_active: z.boolean(),
   // Units new orders can still take: on-hand minus reserved minus buffer, never below 0
@@ -61,11 +63,13 @@ const sellableField = z.number().int().min(0).max(1_000_000);
 
 // PATCH /admin/products/:id: this branch's price, visibility and stock. Product details (name, unit,
 // category, weight) are shared by every branch and change only through the super_admin catalogue.
-const PRODUCT_FIELDS = ["price", "is_active", "sellable_qty"] as const;
+const PRODUCT_FIELDS = ["price", "compare_at_price", "is_active", "sellable_qty"] as const;
 export const adminProductUpdateSchema = z
   .object({
     ...branchIdField,
     price: priceField.optional(),
+    // Must be above the price; null ends the discount. A new price at or above it ends the discount too.
+    compare_at_price: priceField.nullable().optional(),
     is_active: z.boolean().optional(),
     sellable_qty: sellableField.optional(),
   })

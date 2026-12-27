@@ -4,7 +4,7 @@ import { ACTIVE_TRANSITIONS, ORDER_STATUSES, type Actor, type OrderStatus } from
 import { pool, withTransaction, type Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { transition } from "./service";
-import { createFixture, insertOrder, type Fixture } from "./test-fixtures";
+import { createFixture, givePickupProof, insertOrder, type Fixture } from "./test-fixtures";
 
 const ACTORS: Actor[] = ["system", "customer", "courier", "branch_admin", "super_admin"];
 
@@ -35,6 +35,7 @@ async function attempt(tx: Tx, fx: Fixture, from: OrderStatus, to: OrderStatus, 
   // A successful claim flips the courier to DELIVERING; every attempt starts from IDLE.
   await tx.query(`UPDATE couriers SET status = 'IDLE' WHERE user_id = $1`, [fx.courierId]);
   const orderId = await insertOrder(tx, fx, from);
+  if (from === "PICKING") await givePickupProof(tx, fx, orderId);
   try {
     await transition(tx, {
       orderId,

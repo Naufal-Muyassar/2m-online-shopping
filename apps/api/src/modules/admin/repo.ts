@@ -70,6 +70,47 @@ export async function listBoardOrders(db: Pool, branchId: string, date?: string)
   }));
 }
 
+export interface OrderProofRow {
+  photo_key: string;
+  taken_at: Date;
+  courier_name: string | null;
+  lat: number;
+  lng: number;
+  // Where the photo should have been taken: the shop for a pickup, the customer's address for a delivery.
+  expected_lat: number;
+  expected_lng: number;
+}
+
+// Null when the order is not of this branch, so it looks nonexistent.
+export async function orderProofs(
+  db: Pool,
+  branchId: string,
+  orderId: string,
+): Promise<{ pickup: OrderProofRow | null; delivery: OrderProofRow | null } | null> {
+  const res = await db.query<{ pickup: OrderProofRow | null; delivery: OrderProofRow | null }>(
+    `SELECT CASE WHEN pup.order_id IS NOT NULL THEN json_build_object(
+              'photo_key', pup.photo_key, 'taken_at', pup.created_at, 'courier_name', pu.name,
+              'lat', pup.lat, 'lng', pup.lng, 'expected_lat', b.lat, 'expected_lng', b.lng) END AS pickup,
+            CASE WHEN pod.order_id IS NOT NULL THEN json_build_object(
+              'photo_key', pod.photo_key, 'taken_at', COALESCE(pod.taken_at, pod.created_at), 'courier_name', du.name,
+              'lat', pod.lat, 'lng', pod.lng, 'expected_lat', a.lat, 'expected_lng', a.lng) END AS delivery
+     FROM orders o
+     JOIN branches b ON b.id = o.branch_id
+     JOIN addresses a ON a.id = o.address_id
+     LEFT JOIN proof_of_pickup pup ON pup.order_id = o.id
+     LEFT JOIN users pu ON pu.id = pup.courier_id
+     LEFT JOIN proof_of_delivery pod ON pod.order_id = o.id
+     LEFT JOIN users du ON du.id = o.assigned_courier_id
+     WHERE o.id = $1 AND o.branch_id = $2`,
+    [orderId, branchId],
+  );
+  const row = res.rows[0];
+  if (!row) return null;
+  // json carries timestamps as text.
+  const dated = (p: OrderProofRow | null) => p && { ...p, taken_at: new Date(p.taken_at) };
+  return { pickup: dated(row.pickup), delivery: dated(row.delivery) };
+}
+
 interface AdminCourierRow {
   user_id: string;
   name: string;

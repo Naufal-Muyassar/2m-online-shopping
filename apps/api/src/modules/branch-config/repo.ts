@@ -22,7 +22,7 @@ export const ADMIN_PAGE_SIZE = 50;
 const escapeLike = (s: string): string => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 const PRODUCT_SELECT = `
-  SELECT p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, bp.price, bp.is_active,
+  SELECT p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, bp.price, bp.compare_at_price, bp.is_active,
          GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, ${coverUrlSql("p")} AS image_url
   FROM branch_products bp JOIN products p ON p.id = bp.product_id${SELLABLE_JOINS}`;
 
@@ -289,12 +289,13 @@ export async function updateBranchProduct(
   tx: Tx,
   branchId: string,
   productId: string,
-  f: { price?: number; is_active?: boolean },
+  f: { price?: number; compare_at_price?: number | null; is_active?: boolean },
 ): Promise<void> {
   await tx.query(
-    `UPDATE branch_products SET price = COALESCE($3, price), is_active = COALESCE($4, is_active)
+    `UPDATE branch_products SET price = COALESCE($3, price), is_active = COALESCE($4, is_active),
+            compare_at_price = CASE WHEN $5::boolean THEN $6::integer ELSE compare_at_price END
      WHERE branch_id = $1 AND product_id = $2`,
-    [branchId, productId, f.price ?? null, f.is_active ?? null],
+    [branchId, productId, f.price ?? null, f.is_active ?? null, f.compare_at_price !== undefined, f.compare_at_price ?? null],
   );
 }
 

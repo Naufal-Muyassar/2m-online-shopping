@@ -126,6 +126,9 @@ const darkTokens = {
   "--glass-edge": "228 70% 84% / 0.16",
 };
 
+// Everything the dark changes, back to light, except the photo paper.
+const lightScope = Object.fromEntries(Object.keys(darkTokens).flatMap((k) => (k === "--photo" ? [] : [[k, tokens[k]]])));
+
 // Three depths, all tinted: resting cards, bars that float over content, layers that open on top.
 const lift = {
   card: "0 6px 20px hsl(var(--shadow-tint) / calc(0.1 * var(--shadow-k)))",
@@ -149,10 +152,23 @@ const toastIcon = (d, stroke = "white") =>
 
 const control = `background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease-out`;
 
+const sliderKnob = {
+  boxSizing: "border-box",
+  width: "1.375rem",
+  height: "1.375rem",
+  border: `0.25rem solid ${c("primary")}`,
+  borderRadius: "999px",
+  backgroundColor: c("primary-foreground"),
+  boxShadow: lift.card,
+  transition: "transform 160ms ease, box-shadow 160ms ease",
+};
+
 function designSystem({ addBase, addComponents }) {
   addBase({
     ":root": { ...tokens, colorScheme: "light" },
     ".dark": { ...darkTokens, colorScheme: "dark" },
+    // Event banners and framed product photos: the admin chose their colours on the light palette, so they stay in it.
+    ".dark .theme-light": lightScope,
     ...Object.fromEntries(
       [1, 2, 3, 4, 5].map((n) => [`[data-tone='${n}']`, { "--tone": `var(--tone-${n})`, "--tone-ink": `var(--tone-${n}-ink)` }]),
     ),
@@ -776,7 +792,23 @@ function designSystem({ addBase, addComponents }) {
     ".check:checked::before, .radio:checked::before": { scale: "1" },
     ".check:active:not(:disabled), .radio:active:not(:disabled)": { transform: "scale(0.9)" },
     ".check:disabled, .radio:disabled": { cursor: "not-allowed", opacity: "0.5" },
-    "@media (forced-colors: active)": { ".check, .radio": { appearance: "auto" } },
+    "@media (forced-colors: active)": { ".check, .radio, .slider": { appearance: "auto" } },
+    // Range: a thin track filled up to a round knob. The input itself is as tall as a tap needs.
+    ".slider": { appearance: "none", flex: "1", minWidth: "0", height: "var(--tap-target)", backgroundColor: "transparent", cursor: "pointer" },
+    ".slider::-webkit-slider-runnable-track": {
+      height: "0.375rem",
+      borderRadius: "999px",
+      backgroundImage: `linear-gradient(to right, ${c("primary")} var(--fill), ${c("input")} var(--fill))`,
+    },
+    ".slider::-moz-range-track": { height: "0.375rem", borderRadius: "999px", backgroundColor: c("input") },
+    ".slider::-moz-range-progress": { height: "0.375rem", borderRadius: "999px", backgroundColor: c("primary") },
+    ".slider::-webkit-slider-thumb": { ...sliderKnob, appearance: "none", marginTop: "-0.5rem" },
+    ".slider::-moz-range-thumb": sliderKnob,
+    ".slider:active::-webkit-slider-thumb": { transform: "scale(1.12)" },
+    ".slider:active::-moz-range-thumb": { transform: "scale(1.12)" },
+    ".slider:focus-visible": { outline: "none" },
+    ".slider:focus-visible::-webkit-slider-thumb": { boxShadow: `0 0 0 3px ${a("primary", 0.35)}` },
+    ".slider:focus-visible::-moz-range-thumb": { boxShadow: `0 0 0 3px ${a("primary", 0.35)}` },
     // A whole row is the radio's hit area; the selected row gets a primary frame on its tint.
     ".option-row": {
       display: "flex",
@@ -1985,6 +2017,193 @@ function designSystem({ addBase, addComponents }) {
     // Packs are shot on white: show the whole pack instead of cropping it.
     ".product-card-photo:has(> img)": { isolation: "isolate", backgroundColor: c("photo") },
     ".product-card-photo > img": { width: "100%", height: "100%", objectFit: "contain", mixBlendMode: "multiply" },
+    // Admin, promo editor: the preview the photo is dragged in, colour swatches, the photo slot, style cards.
+    ".promo-drag": {
+      position: "relative",
+      borderRadius: "1.25rem",
+      cursor: "grab",
+      touchAction: "none",
+      userSelect: "none",
+    },
+    ".promo-drag[data-dragging]": { cursor: "grabbing", boxShadow: `0 0 0 3px ${a("primary", 0.35)}` },
+    ".promo-swatch": {
+      position: "relative",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "var(--tap-target)",
+      height: "var(--tap-target)",
+      overflow: "hidden",
+      borderRadius: "999px",
+      border: `1px solid ${c("input")}`,
+      transition: control,
+    },
+    ".promo-swatch > img": { position: "absolute", inset: "0", width: "100%", height: "100%", objectFit: "cover", filter: "blur(4px)", transform: "scale(1.3)" },
+    ".promo-swatch > span": {
+      position: "relative",
+      display: "flex",
+      padding: "0.125rem",
+      borderRadius: "999px",
+      fontSize: "0.875rem",
+      backgroundColor: c("surface"),
+      color: c("primary"),
+    },
+    ".promo-swatch:active": { transform: "scale(0.94)" },
+    ".promo-swatch[aria-pressed='true']": { boxShadow: `0 0 0 2px ${c("surface")}, 0 0 0 4px ${c("primary")}` },
+    ".promo-color": {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "0.5rem",
+      minHeight: "var(--tap-target)",
+      padding: "0 0.875rem 0 0.375rem",
+      border: `1px solid ${c("input")}`,
+      borderRadius: "999px",
+      fontSize: "0.8125rem",
+      fontWeight: "700",
+      cursor: "pointer",
+      transition: control,
+    },
+    ".promo-color[data-selected]": { borderColor: c("primary"), boxShadow: `inset 0 0 0 1px ${c("primary")}` },
+    ".promo-color:focus-within": { outline: `2px solid ${c("ring")}`, outlineOffset: "2px" },
+    ".promo-color > input": { width: "1.875rem", height: "1.875rem", padding: "0", border: "0", borderRadius: "999px", background: "none", cursor: "pointer" },
+    ".promo-color > input::-webkit-color-swatch-wrapper": { padding: "0" },
+    ".promo-color > input::-webkit-color-swatch": { border: `1px solid ${c("input")}`, borderRadius: "999px" },
+    ".promo-drop": {
+      display: "flex",
+      alignItems: "center",
+      gap: "0.875rem",
+      padding: "0.75rem",
+      borderRadius: "1.25rem",
+      border: `1px solid ${c("border")}`,
+      transition: control,
+    },
+    ".promo-drop[data-empty]": { border: `1.5px dashed ${c("input")}` },
+    ".promo-drop[data-over]": { borderColor: c("primary"), backgroundColor: a("primary-surface", 0.6) },
+    // The chequered floor shows which parts of a cut-out photo are clear.
+    ".promo-drop-thumb": {
+      display: "flex",
+      flexShrink: "0",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "5.5rem",
+      height: "4rem",
+      overflow: "hidden",
+      borderRadius: "0.875rem",
+      fontSize: "1.5rem",
+      color: c("muted-foreground"),
+      background: `repeating-conic-gradient(${c("muted")} 0 25%, ${c("surface")} 0 50%) 0 0 / 0.875rem 0.875rem`,
+    },
+    ".promo-drop-thumb > img": { width: "100%", height: "100%", objectFit: "contain" },
+    ".promo-style": {
+      display: "flex",
+      minWidth: "0",
+      flexDirection: "column",
+      gap: "0.5rem",
+      padding: "0.625rem",
+      border: `1px solid ${c("input")}`,
+      borderRadius: "1.25rem",
+      backgroundColor: c("surface"),
+      textAlign: "left",
+      transition: control,
+    },
+    ".promo-style:active": { transform: "scale(0.98)" },
+    ".promo-style[aria-checked='true']": { borderColor: c("primary"), backgroundColor: a("primary-surface", 0.6), boxShadow: `inset 0 0 0 1px ${c("primary")}` },
+    // Nine places for the text, laid out like the banner itself.
+    ".promo-place": {
+      display: "grid",
+      gridTemplateColumns: "repeat(3, 1fr)",
+      width: "9.75rem",
+      padding: "0.1875rem",
+      borderRadius: "1.125rem",
+      backgroundColor: c("muted"),
+    },
+    ".promo-place > button": { display: "flex", alignItems: "center", justifyContent: "center", height: "2.25rem", borderRadius: "0.9375rem", transition: control },
+    ".promo-place > button::before": { content: '""', width: "0.5rem", height: "0.5rem", borderRadius: "999px", backgroundColor: a("muted-foreground", 0.45), transition: control },
+    ".promo-place > button[aria-checked='true']": { backgroundColor: c("primary") },
+    ".promo-place > button[aria-checked='true']::before": { width: "1.125rem", height: "0.375rem", backgroundColor: c("primary-foreground") },
+    ".promo-place > button:disabled": { opacity: "0.35", cursor: "not-allowed" },
+    // The top of the shop: the event banner, and from lg the product column beside it at the same height.
+    // The banner itself is PromoBannerView in @2m/promo.
+    ".promo-home": { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "1.25rem" },
+    ".promo-carousel": { display: "flex", minWidth: "0", flexDirection: "column", gap: "0.5rem" },
+    ".promo-track": {
+      display: "flex",
+      gap: "0.625rem",
+      overflowX: "auto",
+      overflowY: "hidden",
+      scrollSnapType: "x mandatory",
+      overscrollBehaviorX: "contain",
+      scrollbarWidth: "none",
+      borderRadius: "1.625rem",
+    },
+    ".promo-track::-webkit-scrollbar": { display: "none" },
+    ".promo-slide": { flex: "0 0 100%", minWidth: "0", scrollSnapAlign: "start", scrollSnapStop: "always" },
+    ".promo-controls": { display: "flex", alignItems: "center", justifyContent: "center", gap: "0.25rem", minHeight: "1.5rem" },
+    ".promo-control": {
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "2.25rem",
+      height: "2.25rem",
+      borderRadius: "999px",
+      fontSize: "1rem",
+      color: c("primary-pressed"),
+      transition: control,
+    },
+    ".promo-control:active": { transform: "scale(0.92)" },
+    // The dot is small; its button is not.
+    ".promo-dot": { display: "flex", alignItems: "center", justifyContent: "center", minWidth: "1.5rem", height: "1.5rem" },
+    ".promo-dot::before": {
+      content: '""',
+      width: "0.4375rem",
+      height: "0.4375rem",
+      borderRadius: "999px",
+      backgroundColor: a("primary", 0.3),
+      transition: `width 240ms ${ease.settle}, background-color 160ms ease`,
+    },
+    ".promo-dot[aria-current='true']::before": { width: "1.25rem", backgroundColor: c("primary") },
+    ".promo-column": {
+      display: "flex",
+      minWidth: "0",
+      flexDirection: "column",
+      gap: "0.25rem",
+      padding: "0.75rem",
+      borderRadius: "1.625rem",
+      backgroundColor: c("surface"),
+      boxShadow: lift.card,
+    },
+    ".promo-row": {
+      display: "flex",
+      gap: "0.625rem",
+      margin: "-0.25rem -1rem -0.75rem",
+      padding: "0.25rem 1rem 0.75rem",
+      overflowX: "auto",
+      scrollSnapType: "x proximity",
+      scrollPaddingInline: "1rem",
+      overscrollBehaviorX: "contain",
+    },
+    ".promo-card": {
+      position: "relative",
+      display: "flex",
+      flex: "0 0 9.25rem",
+      minWidth: "0",
+      flexDirection: "column",
+      padding: "0.5rem 0.5rem 0.75rem",
+      borderRadius: "1.375rem",
+      backgroundColor: c("surface"),
+      boxShadow: lift.card,
+      scrollSnapAlign: "start",
+    },
+    "@media (max-width: 639px)": {
+      // The next banner peeks in, so it is clear there is more to swipe to.
+      ".promo-slide:not(:only-child)": { flexBasis: "calc(100% - 1.25rem)" },
+    },
+    "@media (min-width: 1024px)": {
+      ".promo-home": { gap: "1rem" },
+      ".promo-home[data-column]": { gridTemplateColumns: "minmax(0, 1fr) 19.5rem" },
+      // The banner alone sets the height; the column fills it and turns its pages.
+      ".promo-home > .promo-column": { height: "0", minHeight: "100%" },
+    },
     // A category (or any filter) in a side list: colour chip and name; the current one is a solid pill.
     ".cat-item": {
       display: "flex",
@@ -2051,6 +2270,12 @@ function designSystem({ addBase, addComponents }) {
     ".spec-list > dd": { fontWeight: "600", overflowWrap: "anywhere" },
     "@media (hover: hover)": {
       "button.photo-tile:hover": { borderColor: c("primary") },
+      ".promo-control:hover": { backgroundColor: c("primary-surface") },
+      ".promo-swatch:hover": { borderColor: c("primary") },
+      ".promo-color:hover": { borderColor: c("primary") },
+      ".promo-style:hover": { borderColor: c("primary") },
+      ".promo-place > button:enabled:hover:not([aria-checked='true'])": { backgroundColor: c("primary-surface") },
+      ".promo-dot:hover::before": { backgroundColor: c("primary") },
       ".cat-item:hover": { backgroundColor: a("primary-surface", 0.7) },
       ".cart-bar:hover": { translate: "0 -2px" },
       ".photo-add:hover:not([aria-disabled='true'])": { borderColor: c("primary"), backgroundColor: a("primary-surface", 0.5) },

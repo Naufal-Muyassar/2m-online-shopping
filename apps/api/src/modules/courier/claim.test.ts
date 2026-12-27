@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { pool, withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
 import { transition } from "../orders/service";
-import { createFixture, insertOrder, type Fixture } from "../orders/test-fixtures";
+import { createFixture, givePickupProof, insertOrder, type Fixture } from "../orders/test-fixtures";
 import { getCourierOrder } from "./repo";
 import { claimJob, pickItem } from "./service";
 
@@ -120,6 +120,7 @@ describe("picking", () => {
     await expect(toOnDelivery()).rejects.toMatchObject({ code: "PICKING_INCOMPLETE" });
 
     await pickItem(fx.courierId, orderId, itemId, { picked_qty: 2 });
+    await givePickupProof(pool, fx, orderId);
     const { order } = await toOnDelivery();
     expect(order.status).toBe("ON_DELIVERY");
   });

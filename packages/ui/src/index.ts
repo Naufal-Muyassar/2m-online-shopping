@@ -10,6 +10,7 @@ export { PhotoZoom } from "./PhotoZoom";
 export { SearchField } from "./SearchField";
 export { Segmented, type SegmentedItem } from "./Segmented";
 export { Select, type SelectOption } from "./Select";
+export { Slider } from "./Slider";
 export { SuggestField } from "./SuggestField";
 export { useTheme } from "./theme";
 export { ThemeButton, ThemePicker } from "./ThemeControls";

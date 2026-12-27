@@ -5,17 +5,16 @@ import { BottomSheet } from "@2m/ui";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
-import { getFreshFix } from "@/platform/geo";
 import { ProofFlow } from "@/features/proof/ProofFlow";
 import { useMyPosition, useSecondsSinceLastPing } from "@/tracking";
 import { MapView, type MapMarker } from "@2m/map";
-import { useOrder, useOrderRoute, useOrderStatus, usePickItem, useReleaseOrder } from "./hooks";
+import { useOrder, useOrderRoute, usePickItem, useReleaseOrder } from "./hooks";
 import { STATUS_LABELS, STATUS_PILLS } from "./OrderCard";
 import { LoadingBlock } from "@/components/ui/feedback";
 import { useChatThreads, useOpenChat } from "@/features/chat/hooks";
 import { FaArrowLeft, FaCheck, FaCommentDots, FaExclamationTriangle, FaMapMarkerAlt, FaPhone, FaRoute, FaTruck } from "react-icons/fa";
 
-type Panel = "none" | "deliver" | "fail";
+type Panel = "none" | "pickup" | "deliver" | "fail";
 
 const STEPS = [
   { status: "PICKING", label: "Siapkan barang" },
@@ -249,41 +248,12 @@ function LocationNotice() {
 
 export function OrderDetailPage() {
   const { id = "" } = useParams();
-  const { notify } = useToast();
   const navigate = useNavigate();
   const query = useOrder(id);
-  const statusMutation = useOrderStatus();
   const [panel, setPanel] = useState<Panel>("none");
   const [releasing, setReleasing] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
-  const [startKey, setStartKey] = useState(() => crypto.randomUUID());
 
   const order = query.data;
-
-  const start = async () => {
-    if (!order) return;
-    setStartError(null);
-    try {
-      const fix = await getFreshFix();
-      await statusMutation.mutateAsync({
-        orderId: order.id,
-        body: {
-          to: "ON_DELIVERY",
-          lat: fix.lat,
-          lng: fix.lng,
-          accuracy: fix.accuracy,
-          client_ts: new Date().toISOString(),
-          idempotency_key: startKey,
-        },
-      });
-      setStartKey(crypto.randomUUID());
-      notify("success", "Pengantaran dimulai.");
-    } catch (err) {
-      const msg = errorMessage(err);
-      setStartError(msg);
-      notify("error", msg);
-    }
-  };
 
   if (query.isLoading) {
     return (
@@ -378,19 +348,19 @@ export function OrderDetailPage() {
           </section>
         )}
 
-        {order.status === "PICKING" && (
+        {/* Unticking an item closes the photo again: it must show everything that leaves the shop. */}
+        {order.status === "PICKING" && panel === "pickup" && allPicked && (
+          <ProofFlow orderId={order.id} mode="ON_DELIVERY" onCancel={() => setPanel("none")} onDone={() => setPanel("none")} />
+        )}
+
+        {order.status === "PICKING" && !(panel === "pickup" && allPicked) && (
           <>
-            <Button loading={statusMutation.isPending} onClick={() => void start()}>
+            <Button disabled={!allPicked} onClick={() => setPanel("pickup")}>
               <FaTruck aria-hidden="true" />
               Mulai antar
             </Button>
             {!allPicked && <p className="t-label text-center">Siapkan semua barang dulu untuk berangkat.</p>}
-            {startError && (
-              <p role="alert" className="alert-box">
-                {startError}
-              </p>
-            )}
-            <Button variant="secondary" disabled={statusMutation.isPending} onClick={() => setReleasing(true)}>
+            <Button variant="secondary" onClick={() => setReleasing(true)}>
               Lepas order
             </Button>
             {releasing && (
@@ -399,7 +369,7 @@ export function OrderDetailPage() {
           </>
         )}
 
-        {order.status === "ON_DELIVERY" && panel === "none" && (
+        {order.status === "ON_DELIVERY" && panel !== "deliver" && panel !== "fail" && (
           <>
             <Button onClick={() => setPanel("deliver")}>
               <FaCheck aria-hidden="true" />
@@ -412,7 +382,7 @@ export function OrderDetailPage() {
           </>
         )}
 
-        {order.status === "ON_DELIVERY" && panel !== "none" && (
+        {order.status === "ON_DELIVERY" && (panel === "deliver" || panel === "fail") && (
           <ProofFlow
             orderId={order.id}
             mode={panel === "deliver" ? "DELIVERED" : "FAILED"}

@@ -35,7 +35,7 @@ export const ACTIVE_TRANSITIONS: readonly TransitionRule[] = [
   { from: "ACCEPTED", to: "PICKING", actors: ["courier", "branch_admin"], requires: ["courier_idle"] },
   { from: "ACCEPTED", to: "CANCELLED", actors: ["branch_admin", "super_admin"], requires: ["reason"] },
   { from: "PICKING", to: "ACCEPTED", actors: ["courier", "branch_admin"], requires: ["reason", "audit"] },
-  { from: "PICKING", to: "ON_DELIVERY", actors: ["courier"], requires: ["items_picked", "lat", "lng"] },
+  { from: "PICKING", to: "ON_DELIVERY", actors: ["courier"], requires: ["items_picked", "pickup_proof", "lat", "lng"] },
   { from: "PICKING", to: "CANCELLED", actors: ["super_admin"], requires: ["reason"] },
   { from: "ON_DELIVERY", to: "DELIVERED", actors: ["courier"], requires: ["proof", "lat", "lng"] },
   { from: "ON_DELIVERY", to: "FAILED", actors: ["courier"], requires: ["reason", "proof_or_note"] },

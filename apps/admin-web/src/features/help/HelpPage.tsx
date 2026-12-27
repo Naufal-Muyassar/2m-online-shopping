@@ -25,7 +25,7 @@ const TOPICS: Topic[] = [
     title: "Siapkan barang (picking)",
     steps: [
       <>Kurir yang mengambil pesanan menyiapkan barang di toko dan menandainya satu per satu di aplikasi kurir.</>,
-      <>Kurir baru bisa berangkat setelah semua barang lengkap.</>,
+      <>Kurir baru bisa berangkat setelah semua barang lengkap dan difoto. Fotonya tampil di panel pesanan di <b>Tracking</b>, bersama foto bukti di alamat.</>,
       <>Ada barang yang kosong? Tekan <b>Lepas kurir</b>, lalu <b>Batalkan order</b> dengan alasan stok habis. Refund penuh dibuat otomatis.</>,
       <>Perbarui stok di <b>Config</b>, tab <b>Produk</b>, supaya barang itu tidak terjual lagi.</>,
     ],
@@ -59,6 +59,16 @@ const TOPICS: Topic[] = [
       <>Pakai <b>Refund manual</b> hanya untuk kasus lain, misalnya retur barang rusak yang Anda setujui.</>,
     ],
     action: { tab: "refunds", label: "Buka Refund" },
+  },
+  {
+    title: "Pasang banner promo",
+    steps: [
+      <>Buka <b>Config</b>, tab <b>Promo</b>, tekan <b>Tambah banner</b>, lalu pilih gayanya: <b>Foto penuh</b>, <b>Foto + teks</b>, atau <b>Poster jadi</b> bila tulisan sudah ada di gambar.</>,
+      <>Unggah foto, geser langsung di pratinjau komputer dan HP, atur zoom. Foto produk berlatar putih bisa dibersihkan dengan <b>Hapus latar putih</b>.</>,
+      <>Isi tujuan saat banner ditekan dan tanggalnya, lalu <b>Simpan</b>. Banner berhenti tampil sendiri setelah tanggal selesai.</>,
+      <>Di <b>Kolom produk</b>, pilih produk diskon, terlaris, atau pilihan sendiri. Harga coret diisi di tab <b>Produk</b>, tombol <b>Ubah</b>, kolom <b>Harga sebelum diskon</b>.</>,
+    ],
+    action: { tab: "config", label: "Buka Config" },
   },
   {
     title: "Balas pesan",

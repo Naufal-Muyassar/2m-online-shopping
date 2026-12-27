@@ -16,6 +16,7 @@ export interface ProductRow {
   category: string;
   weight_kg: number;
   price: number;
+  compare_at_price: number | null;
   sellable_qty: number;
   image_url: string | null;
   group_id: string | null;
@@ -42,8 +43,12 @@ const VARIANT_COLUMNS = `p.group_id, p.variant_label, p.is_ecer,
              WHERE v.group_id = p.group_id AND vb.branch_id = bp.branch_id AND vb.is_active)
   END AS variant_count`;
 
+// A discount counts only while the old price is above the current one.
+export const DISCOUNTED = "bp.compare_at_price > bp.price";
+
 // Needs `p`, `bp` and SELLABLE_JOINS in scope.
 const PRODUCT_COLUMNS = `p.id, p.sku, p.name, p.unit, p.category, p.weight_kg::float8 AS weight_kg, bp.price,
+  CASE WHEN ${DISCOUNTED} THEN bp.compare_at_price END AS compare_at_price,
   GREATEST(${SELLABLE_EXPR}, 0) AS sellable_qty, ${coverUrlSql("p")} AS image_url, ${VARIANT_COLUMNS}`;
 
 export interface ProductDetailRow extends ProductRow {
@@ -119,6 +124,7 @@ async function searchVariants(db: Db, text: string): Promise<string[][]> {
 
 interface ProductFilter {
   category?: string;
+  discounted?: boolean;
   limit: number;
   offset?: number;
 }
@@ -132,6 +138,7 @@ async function queryProducts(db: Db, branchId: string, text: string, opts: Produ
   const param = (value: unknown): string => `$${params.push(value)}`;
   let sold = `FROM branch_products bp JOIN products p ON p.id = bp.product_id WHERE bp.branch_id = $1 AND bp.is_active`;
   if (opts.category) sold += ` AND p.category = ${param(opts.category)}`;
+  if (opts.discounted) sold += ` AND ${DISCOUNTED}`;
 
   let found = `found AS (SELECT p.id, p.name, bp.display_order, false AS whole_word, 0::real AS score ${sold})`;
   if (text) {
@@ -191,7 +198,7 @@ export async function searchProducts(
   branchId: string,
   text: string,
   limit: number,
-  opts: { category?: string; offset?: number } = {},
+  opts: Omit<ProductFilter, "limit"> = {},
 ): Promise<ProductRow[]> {
   const query = text.trim();
   return query ? queryProducts(db, branchId, query, { ...opts, limit }) : [];
@@ -200,13 +207,26 @@ export async function searchProducts(
 export async function listProducts(
   db: Db,
   branchId: string,
-  opts: { category?: string; q?: string; page: number },
+  opts: { category?: string; q?: string; discounted?: boolean; page: number },
 ): Promise<{ rows: ProductRow[]; hasMore: boolean }> {
-  const filter = { category: opts.category, limit: PAGE_SIZE + 1, offset: (opts.page - 1) * PAGE_SIZE };
+  const filter = { category: opts.category, discounted: opts.discounted, limit: PAGE_SIZE + 1, offset: (opts.page - 1) * PAGE_SIZE };
   const rows = opts.q
     ? await searchProducts(db, branchId, opts.q, filter.limit, filter)
     : await queryProducts(db, branchId, "", filter);
   return { rows: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
+}
+
+// The products this branch sells among these, in the given order.
+export async function listProductsByIds(db: Db, branchId: string, ids: readonly string[]): Promise<ProductRow[]> {
+  if (ids.length === 0) return [];
+  const res = await db.query<ProductRow>(
+    `SELECT ${PRODUCT_COLUMNS}
+     FROM branch_products bp JOIN products p ON p.id = bp.product_id${SELLABLE_JOINS}
+     WHERE bp.branch_id = $1 AND bp.product_id = ANY($2::uuid[]) AND bp.is_active
+     ORDER BY array_position($2::uuid[], bp.product_id)`,
+    [branchId, ids],
+  );
+  return res.rows;
 }
 
 // One product as the branch's customers see it; null when the branch does not sell it, hides it or is closed.

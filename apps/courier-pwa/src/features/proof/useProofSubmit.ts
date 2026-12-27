@@ -8,9 +8,12 @@ import { compressImage } from "./compress";
 
 export const STEPS = ["Memproses foto", "Mengambil lokasi", "Mengunggah foto", "Menyimpan bukti", "Mengirim status"] as const;
 
+// The step the photo belongs to: leaving the shop, or the end of the delivery.
+export type ProofTarget = "ON_DELIVERY" | "DELIVERED" | "FAILED";
+
 export interface SubmitInput {
   file: File;
-  to: "DELIVERED" | "FAILED";
+  to: ProofTarget;
   reason?: FailedReason;
   note?: string;
 }
@@ -41,6 +44,7 @@ export function useProofSubmit(orderId: string) {
 
   const run = async (input: SubmitInput) => {
     const r = resume.current;
+    const path = `/courier/orders/${orderId}/${input.to === "ON_DELIVERY" ? "pickup-proof" : "proof"}`;
     setRunning(true);
     try {
       if (!r.blob) {
@@ -54,7 +58,7 @@ export function useProofSubmit(orderId: string) {
       if (!r.uploaded) {
         setStep(2);
         if (!r.photoKey) {
-          const { data } = await api.post<ProofUploadUrlResponse>(`/courier/orders/${orderId}/proof/upload-url`);
+          const { data } = await api.post<ProofUploadUrlResponse>(`${path}/upload-url`);
           r.photoKey = data.photo_key;
           await axios.put(data.upload_url, r.blob, {
             headers: { "Content-Type": "image/jpeg" },
@@ -65,7 +69,7 @@ export function useProofSubmit(orderId: string) {
       }
       if (!r.registered) {
         setStep(3);
-        await api.post<ProofRegisterResponse>(`/courier/orders/${orderId}/proof`, {
+        await api.post<ProofRegisterResponse>(path, {
           photo_key: r.photoKey,
           lat: r.fix.lat,
           lng: r.fix.lng,

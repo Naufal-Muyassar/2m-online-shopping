@@ -39,13 +39,15 @@ interface Props {
   // Latest pickable day, YYYY-MM-DD
   max?: string;
   placeholder?: string;
+  // The button that empties the field
+  clearLabel?: string;
   align?: "start" | "end";
   className?: string;
 }
 
 // A date filter: a field-like trigger and a month calendar. Arrow keys move by day and week, PageUp and
 // PageDown by month, Enter picks, Escape closes.
-export function DatePicker({ value, onChange, label, max, placeholder = "Semua tanggal", align = "start", className }: Props) {
+export function DatePicker({ value, onChange, label, max, placeholder = "Semua tanggal", clearLabel = "Semua tanggal", align = "start", className }: Props) {
   const id = useId();
   const { triggerRef, menuRef, open, setOpen, close, style } = usePopover<HTMLButtonElement>({ align, maxHeight: 460, minWidth: 328 });
   const today = toIsoDate(new Date());
@@ -197,7 +199,7 @@ export function DatePicker({ value, onChange, label, max, placeholder = "Semua t
                 }}
                 disabled={!value}
               >
-                Semua tanggal
+                {clearLabel}
               </button>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => pick(fromIso(today))}>
                 Hari ini

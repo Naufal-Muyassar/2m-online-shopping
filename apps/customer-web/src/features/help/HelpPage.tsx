@@ -42,7 +42,7 @@ const TOPICS: Topic[] = [
     title: "Cara lacak pesanan",
     steps: [
       <>Buka menu <b>Pesanan</b>, lalu pilih pesanan Anda. Statusnya berurutan dari pembayaran sampai selesai.</>,
-      <>Saat status <b>Dalam perjalanan</b>, peta menampilkan posisi kurir dan perkiraan tiba.</>,
+      <>Saat status <b>Dalam perjalanan</b>, peta menampilkan posisi kurir dan perkiraan tiba. Foto barang yang diambil kurir di toko juga tampil di halaman pesanan.</>,
       <>Perlu memberi petunjuk arah? Tekan tombol chat kurir di halaman pesanan.</>,
       <>Setelah selesai, foto bukti pengantaran muncul di halaman pesanan dan Anda bisa memberi ulasan.</>,
     ],
