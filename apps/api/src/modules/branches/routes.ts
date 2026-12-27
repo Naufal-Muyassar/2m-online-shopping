@@ -6,6 +6,7 @@ import {
   stockStreamQuerySchema,
   type Branch,
   type BranchesResponse,
+  type HomePromoResponse,
   type ProductDetail,
   type ProductsResponse,
 } from "@2m/shared";
@@ -15,6 +16,7 @@ import { asyncHandler, validate } from "../../shared/http";
 import * as catalog from "../catalog/repo";
 import { stockStatusOf } from "../catalog/stock";
 import { MAX_STREAMS, liveStreamCount, openStockStream } from "../inventory/live";
+import { homePromo } from "../promo/service";
 
 export const branchesRoutes = Router();
 
@@ -50,7 +52,7 @@ branchesRoutes.get(
     const branchId = req.params.id as string;
     const query = req.query as unknown as z.infer<typeof productsQuerySchema>;
     const [{ rows, hasMore }, categories] = await Promise.all([
-      catalog.listProducts(pool, branchId, query),
+      catalog.listProducts(pool, branchId, { ...query, discounted: query.discounted === "true" }),
       catalog.listCategories(pool, branchId),
     ]);
     if (categories.length === 0) await assertActive(branchId);
@@ -61,6 +63,18 @@ branchesRoutes.get(
       page_size: catalog.PAGE_SIZE,
       has_more: hasMore,
     };
+    res.json(body);
+  }),
+);
+
+// The shop home: event banners live today and the product column beside them.
+branchesRoutes.get(
+  "/:id/promo",
+  validate(z.object({ id: z.string().uuid() }), "params"),
+  asyncHandler(async (req, res) => {
+    const branchId = req.params.id as string;
+    await assertActive(branchId);
+    const body: HomePromoResponse = await homePromo(branchId);
     res.json(body);
   }),
 );

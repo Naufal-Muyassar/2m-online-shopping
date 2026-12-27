@@ -26,6 +26,8 @@ export const productsQuerySchema = z.object({
   category: z.string().min(1).optional(),
   q: z.string().trim().min(1).max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
+  // Only products with a compare_at_price above their price
+  discounted: z.literal("true").optional(),
 });
 
 export const STOCK_STATUSES = ["available", "low", "out"] as const;
@@ -39,6 +41,8 @@ export const productSchema = z.object({
   category: z.string(),
   weight_kg: z.number(),
   price: z.number().int(),
+  // The price before the discount, always above price; null when there is none. Display only.
+  compare_at_price: z.number().int().nullable(),
   sellable_qty: z.number().int().min(0),
   stock_status: z.enum(STOCK_STATUSES),
   // The cover photo (first catalogue image), null until super_admin adds one

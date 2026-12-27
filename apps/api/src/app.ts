@@ -19,6 +19,7 @@ import { mockPaymentsRoutes } from "./modules/payments/mock.routes";
 import { metaRoutes } from "./modules/meta/routes";
 import { chatRoutes } from "./modules/chat/routes";
 import { catalogImageRoutes } from "./modules/catalog/images";
+import { promoAdminRoutes, promoImageRoutes } from "./modules/promo/routes";
 import { refundsAdminRoutes } from "./modules/refunds/routes";
 import { assistantRoutes } from "./modules/ai-gateway/routes";
 import { platformWalletRoutes } from "./modules/platform-wallet/routes";
@@ -44,6 +45,7 @@ export function createApp() {
   v1.use("/courier", courierRoutes);
   v1.use("/admin/refunds", refundsAdminRoutes);
   v1.use("/admin/reviews", reviewsAdminRoutes);
+  v1.use("/admin/promo", promoAdminRoutes);
   v1.use("/admin/platform-wallet", platformWalletRoutes);
   v1.use("/admin", adminRoutes);
   v1.use("/admin", branchConfigRoutes);
@@ -56,6 +58,7 @@ export function createApp() {
   v1.use("/chat", chatRoutes);
   v1.use("/assistant", assistantRoutes);
   v1.use("/catalog-images", catalogImageRoutes);
+  v1.use("/promo-images", promoImageRoutes);
   if (env.DEMO_MODE) {
     v1.use("/dev/mock-payments", mockPaymentsRoutes);
   }

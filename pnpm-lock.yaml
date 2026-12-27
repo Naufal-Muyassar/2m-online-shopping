@@ -187,6 +187,9 @@ importers:
       '@2m/map':
         specifier: workspace:*
         version: link:../../packages/map
+      '@2m/promo':
+        specifier: workspace:*
+        version: link:../../packages/promo
       '@2m/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -424,6 +427,9 @@ importers:
       '@2m/map':
         specifier: workspace:*
         version: link:../../packages/map
+      '@2m/promo':
+        specifier: workspace:*
+        version: link:../../packages/promo
       '@2m/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -540,6 +546,25 @@ importers:
       vite:
         specifier: ^5.4.10
         version: 5.4.21(@types/node@20.19.43)(terser@5.51.2)
+
+  packages/promo:
+    dependencies:
+      '@2m/brand':
+        specifier: workspace:*
+        version: link:../brand
+      '@2m/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@types/react':
+        specifier: ^18.3.12
+        version: 18.3.31
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@20.19.43)(supports-color@7.2.0)(terser@5.51.2)
 
   packages/shared:
     dependencies:

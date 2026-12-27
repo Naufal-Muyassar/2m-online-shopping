@@ -1,0 +1,327 @@
+/* Plain CSS, because Tailwind does not scan this package. Colours come from the preset's tokens. */
+
+.promo-picture {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+/* object-position puts the focal point at x% of the free space; scaling around the same point keeps it there. */
+.promo-picture-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: var(--promo-x) var(--promo-y);
+  transform: scale(var(--promo-zoom));
+  transform-origin: var(--promo-x) var(--promo-y);
+  user-select: none;
+}
+
+.promo-picture[data-fit="contain"] > .promo-picture-img {
+  object-fit: contain;
+}
+
+.promo-picture-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(1.75rem) saturate(1.1) brightness(0.9);
+  transform: scale(1.25);
+}
+
+/* Type is sized by the banner's own height (cqh), so it keeps its proportions from a small preview to a wide screen. */
+.promo-banner {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  /* Clips the finished picture in one go; border-radius would leave a hairline of the background at the corners. */
+  clip-path: inset(0 round 1.625rem);
+  container-type: size;
+  color: hsl(var(--foreground));
+}
+
+.promo-banner[data-ink="light"] {
+  color: #fff;
+}
+
+.promo-banner-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+/* The shade carries the text: strongest under it, gone on the other side so the photo stays clear. */
+.promo-banner-shade {
+  --shade: 232 48% 10%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: hsl(var(--shade) / var(--promo-shade));
+}
+
+.promo-banner[data-ink="dark"] .promo-banner-shade {
+  --shade: 0 0% 100%;
+}
+
+.promo-banner[data-x="left"] .promo-banner-shade,
+.promo-banner[data-x="right"] .promo-banner-shade {
+  background: linear-gradient(
+    to var(--away),
+    hsl(var(--shade) / var(--promo-shade)) 0%,
+    hsl(var(--shade) / calc(var(--promo-shade) * 0.94)) 58%,
+    hsl(var(--shade) / calc(var(--promo-shade) * var(--far))) 94%
+  );
+}
+
+.promo-banner {
+  --away: right;
+  --far: 0;
+}
+
+.promo-banner[data-x="right"] {
+  --away: left;
+}
+
+/* On a phone the text runs across most of the photo. */
+.promo-banner[data-device="phone"] {
+  --far: 0.45;
+}
+
+.promo-banner-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 62%;
+  padding: 9cqh 0 9cqh 5cqw;
+  pointer-events: none;
+}
+
+/* Nothing is squeezed: useFit makes the title smaller until everything has room. */
+.promo-banner-text > * {
+  flex: none;
+  pointer-events: auto;
+}
+
+.promo-banner[data-device="phone"] .promo-banner-text {
+  padding-block: 7cqh;
+}
+
+/* The whole banner takes the tap, so its button may stay small. */
+.promo-banner[data-device="phone"] .btn {
+  min-height: 2.25rem;
+  margin-top: 4.5cqh;
+}
+
+.promo-banner[data-layout="split"][data-photo] .promo-banner-text {
+  width: 54%;
+}
+
+.promo-banner[data-x="right"] .promo-banner-text {
+  left: auto;
+  padding: 9cqh 5cqw 9cqh 0;
+}
+
+.promo-banner[data-x="center"] .promo-banner-text {
+  align-items: center;
+  width: 100%;
+  padding-inline: 14cqw;
+  text-align: center;
+}
+
+.promo-banner[data-y="top"] .promo-banner-text {
+  justify-content: flex-start;
+}
+
+.promo-banner[data-y="bottom"] .promo-banner-text {
+  justify-content: flex-end;
+}
+
+.promo-banner-badge {
+  max-width: 100%;
+  margin: 0 0 3.5cqh;
+  overflow: hidden;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: hsl(var(--promo));
+  color: #fff;
+  font-size: clamp(0.75rem, 3.6cqh, 0.9375rem);
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.promo-banner-title {
+  --title: 11.5cqh;
+  max-width: 100%;
+  margin: 0;
+  overflow-wrap: break-word;
+  font-size: calc(clamp(1.125rem, var(--title), 4rem) * var(--promo-fit, 1));
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  word-spacing: 0.06em;
+  text-wrap: balance;
+}
+
+.promo-banner[data-size="s"] .promo-banner-title {
+  --title: 9cqh;
+}
+
+.promo-banner[data-size="l"] .promo-banner-title {
+  --title: 15cqh;
+}
+
+.promo-banner[data-device="phone"] .promo-banner-title {
+  --title: 10.2cqh;
+}
+
+.promo-banner[data-device="phone"][data-size="s"] .promo-banner-title {
+  --title: 8.4cqh;
+}
+
+.promo-banner[data-device="phone"][data-size="l"] .promo-banner-title {
+  --title: 12.5cqh;
+}
+
+.promo-banner-body {
+  max-width: 34ch;
+  margin: 3cqh 0 0;
+  font-size: clamp(0.8125rem, 4.4cqh, 1.125rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.promo-banner[data-device="phone"] .promo-banner-body {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.promo-banner-text > .btn {
+  margin-top: 5.5cqh;
+}
+
+/* The whole banner is the button's hit area. */
+.promo-hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.promo-banner-text > .promo-hit-bare {
+  margin: 0;
+}
+
+.promo-banner[data-layout="poster"] .promo-hit {
+  position: absolute;
+  inset: 0;
+}
+
+.promo-hit:focus-visible::after {
+  border-radius: 1.625rem;
+  box-shadow: inset 0 0 0 3px currentColor;
+}
+
+.promo-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.promo-banner[data-ink="light"] :focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+
+/* split: a filled photo is an inset card on the text's far side; a whole one stands free on the colour. */
+.promo-banner[data-layout="split"] .promo-banner-photo {
+  inset: 0.75rem 0.75rem 0.75rem auto;
+  width: 43%;
+  border-radius: 1.125rem;
+  /* Rounds the scaled photo too. */
+  clip-path: inset(0 round 1.125rem);
+}
+
+.promo-banner[data-layout="split"][data-x="right"] .promo-banner-photo {
+  inset: 0.75rem auto 0.75rem 0.75rem;
+}
+
+.promo-banner[data-device="phone"][data-layout="split"] .promo-banner-photo {
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 41%;
+}
+
+.promo-banner[data-device="phone"][data-layout="split"]:not([data-x="right"]) .promo-banner-photo {
+  right: 0.5rem;
+}
+
+.promo-banner[data-device="phone"][data-layout="split"][data-x="right"] .promo-banner-photo {
+  left: 0.5rem;
+}
+
+/* No photo: the 2.M of the shop sign, cropped by the edge. */
+.promo-banner-mark {
+  position: absolute;
+  z-index: -1;
+  right: -5cqw;
+  bottom: 9cqh;
+  height: 50cqh;
+  opacity: 0.12;
+}
+
+.promo-banner[data-device="phone"] .promo-banner-mark {
+  height: 42cqh;
+}
+
+.promo-banner[data-x="right"] .promo-banner-mark {
+  right: auto;
+  left: -5cqw;
+}
+
+.promo-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.promo-tile-empty {
+  background: hsl(var(--tone));
+  color: hsl(var(--tone-ink));
+  font-size: 1.75rem;
+}
+
+.promo-tile-plain {
+  background: hsl(var(--tone));
+}
+
+.promo-tile-plain > img {
+  width: 100%;
+  height: 100%;
+  padding: 8%;
+  object-fit: contain;
+}
+
+/* Multiply lets the white paper around a pack take the tile's colour. */
+.promo-tile-plain > img,
+.promo-tile-blend > .promo-picture-img {
+  mix-blend-mode: multiply;
+}

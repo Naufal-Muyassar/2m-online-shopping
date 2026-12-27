@@ -55,7 +55,13 @@ export async function updateProduct(
     if (!(await repo.lockBranchProduct(tx, branchId, productId))) throw productNotFound();
     const before = (await repo.getBranchProduct(tx, branchId, productId))!;
 
-    await repo.updateBranchProduct(tx, branchId, productId, body);
+    const price = body.price ?? before.price;
+    if (typeof body.compare_at_price === "number" && body.compare_at_price <= price) {
+      throw new AppError(422, "COMPARE_PRICE_TOO_LOW", "The price before the discount must be above the price");
+    }
+    // Raising the price to the old one or past it ends the discount.
+    const ended = body.compare_at_price === undefined && before.compare_at_price !== null && before.compare_at_price <= price;
+    await repo.updateBranchProduct(tx, branchId, productId, ended ? { ...body, compare_at_price: null } : body);
     // Last, because it takes the exclusive stock lock: hold it for as short a time as possible.
     if (body.sellable_qty !== undefined) await counters.setSellable(tx, branchId, productId, body.sellable_qty);
 
