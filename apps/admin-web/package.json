@@ -12,6 +12,7 @@
   "dependencies": {
     "@2m/brand": "workspace:*",
     "@2m/map": "workspace:*",
+    "@2m/promo": "workspace:*",
     "@2m/shared": "workspace:*",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@hookform/resolvers": "^3.9.1",

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { SignPanel } from "@2m/brand";
-import { formatIDR, type Product } from "@2m/shared";
+import type { Product } from "@2m/shared";
 import { CATALOG_SEARCH_ID } from "../../app/Layout";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
@@ -11,9 +10,11 @@ import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
 import { CategoryIcon, categoryTone } from "../../components/category";
 import { BottomSheet } from "../../components/BottomSheet";
-import { IconArrowRight, IconClose, IconFilter, IconGrid, IconPlus, IconSearch } from "../../components/Icons";
+import { IconClose, IconFilter, IconGrid, IconPlus, IconSearch } from "../../components/Icons";
+import { Price } from "../../components/Price";
 import { QtyStepper } from "../../components/QtyStepper";
 import { EmptyState, ErrorCard, rise } from "../../components/States";
+import { HomePromo } from "./HomePromo";
 
 // Exact remaining stock is shown only at or below this level.
 const STOCK_NOTICE_AT = 20;
@@ -27,34 +28,6 @@ function useDebounced<T>(value: T, ms: number): T {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
-}
-
-// Three goods this branch really sells, one per category, each on its category's pastel. Photos first, icons for the rest.
-function Shelf({ products }: { products: Product[] }) {
-  const picks: Product[] = [];
-  for (const p of [...products].sort((x, y) => Number(!!y.image_url) - Number(!!x.image_url))) {
-    if (picks.length === 3) break;
-    if (!picks.some((k) => categoryTone(k.category) === categoryTone(p.category))) picks.push(p);
-  }
-  if (picks.length < 3) return null;
-  return (
-    <div aria-hidden="true" className="hidden shrink-0 items-end gap-3 sm:flex">
-      {picks.map((p, i) => (
-        <span
-          key={p.id}
-          data-tone={categoryTone(p.category)}
-          className={cn(
-            "tone-fill flex items-center justify-center overflow-hidden rounded-2xl text-5xl",
-            i === 1 ? "h-44 w-32 lg:h-52 lg:w-40" : "h-32 w-28 lg:h-40 lg:w-32",
-            i === 2 && "hidden lg:flex",
-          )}
-        >
-          {/* Multiply lets the white paper around a pack take the pastel. */}
-          {p.image_url ? <img src={p.image_url} alt="" className="size-full object-contain p-2 mix-blend-multiply" /> : <CategoryIcon category={p.category} />}
-        </span>
-      ))}
-    </div>
-  );
 }
 
 interface CardProps {
@@ -97,7 +70,9 @@ function ProductCard({ product: p, href, index, qty, cap, onAdd, onSetQty, onCla
               {p.variant_count > 1 && <span className="t-label">{p.variant_count} ukuran</span>}
             </p>
           )}
-          <p className="mt-auto pt-2 text-lg font-extrabold tabular-nums tracking-tight text-primary-pressed">{formatIDR(p.price)}</p>
+          <p className="mt-auto pt-2">
+            <Price price={p.price} compareAt={p.compare_at_price} className="text-lg" />
+          </p>
         </div>
       </Link>
       {qty > 0 ? (
@@ -195,25 +170,28 @@ export function CatalogPage() {
   // Filters live in the URL, so going back from a product page lands on the same category, search and page.
   const [params, setParams] = useSearchParams();
   const category = params.get("kategori") ?? undefined;
+  const discounted = params.get("diskon") === "1";
   const urlQ = params.get("q") ?? "";
   const page = Math.max(1, Number(params.get("hal")) || 1);
   const [search, setSearch] = useState(urlQ);
   const [sheetOpen, setSheetOpen] = useState(false);
   const q = useDebounced(search.trim(), 300);
-  const { data, isLoading, isError } = useProducts(branchId, category, q, page);
+  const { data, isLoading, isError } = useProducts(branchId, category, q, page, discounted);
 
   const setFilters = useCallback(
-    (next: { kategori?: string | null; q?: string; hal?: number }) =>
+    // From a banner the filter is a new page, so the browser's back button returns to the shop home.
+    (next: { kategori?: string | null; q?: string; hal?: number; diskon?: boolean }, opts: { push?: boolean } = {}) =>
       setParams(
         (prev) => {
           const out = new URLSearchParams(prev);
           const put = (key: string, value: string | null | undefined) => (value ? out.set(key, value) : out.delete(key));
           if ("kategori" in next) put("kategori", next.kategori);
           if ("q" in next) put("q", next.q);
+          if ("diskon" in next) put("diskon", next.diskon ? "1" : null);
           if ("hal" in next) put("hal", next.hal && next.hal > 1 ? String(next.hal) : null);
           return out;
         },
-        { replace: true },
+        { replace: !opts.push },
       ),
     [setParams],
   );
@@ -254,8 +232,9 @@ export function CatalogPage() {
   const branch = useBranches().data?.find((b) => b.id === branchId);
   const cart = useCart(branchId, !!user).data;
   const qtyInCart = new Map(cart?.items.map((i) => [i.product_id, i.qty]));
+  const capOf = (p: Product) => qtyCap(cart, { product_id: p.id, weight_kg: p.weight_kg, sellable_qty: p.sellable_qty });
   const productsRef = useRef<HTMLDivElement>(null);
-  const browsing = !category && !search.trim();
+  const browsing = !category && !discounted && !search.trim();
   const closeSheet = useCallback(() => setSheetOpen(false), []);
 
   function addToCart(p: Product) {
@@ -274,23 +253,16 @@ export function CatalogPage() {
   return (
     <main className="app-main gap-4 md:gap-8">
       {branch && browsing && (
-        <SignPanel className="animate-rise">
-          <div className="flex items-end justify-between gap-8 p-5 sm:px-8 sm:pb-8 sm:pt-7 lg:px-12 lg:pb-10 lg:pt-9">
-            <div className="min-w-0 max-w-xl">
-              <h1 className="t-display">Sembako harian, diantar ke rumah</h1>
-              <p className="mt-3 text-rail-muted">Jangkauan {(branch.service_radius_m / 1000).toFixed(1)} km dari toko</p>
-              <button
-                type="button"
-                onClick={() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                className="btn btn-invert group mt-5 sm:mt-7"
-              >
-                Mulai belanja
-                <IconArrowRight className="transition-transform duration-200 ease-settle group-hover:translate-x-0.5" />
-              </button>
-            </div>
-            {data && <Shelf products={data.products} />}
-          </div>
-        </SignPanel>
+        <HomePromo
+          key={branch.id}
+          branch={branch}
+          onProducts={() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          onCategory={(c) => setFilters({ kategori: c, hal: 1 }, { push: true })}
+          onDiscounts={() => setFilters({ diskon: true, hal: 1 }, { push: true })}
+          qtyOf={(p) => qtyInCart.get(p.id) ?? 0}
+          canAdd={(p) => (qtyInCart.get(p.id) ?? 0) < capOf(p).max}
+          onAdd={addToCart}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7">
@@ -355,9 +327,15 @@ export function CatalogPage() {
           <section aria-labelledby="products-heading" className="flex flex-col gap-4">
             <div className="section-head scroll-mt-40 lg:scroll-mt-24" ref={productsRef}>
               <h2 id="products-heading" className={cn("t-title text-xl", category && "capitalize")}>
-                {category ?? (q ? `Hasil untuk "${q}"` : "Semua produk")}
+                {category ?? (q ? `Hasil untuk "${q}"` : discounted ? "Sedang diskon" : "Semua produk")}
               </h2>
-              {data && <span className="t-label tabular-nums">Halaman {page}</span>}
+              {discounted ? (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFilters({ diskon: false, hal: 1 })}>
+                  Hapus filter diskon
+                </button>
+              ) : (
+                data && <span className="t-label tabular-nums">Halaman {page}</span>
+              )}
             </div>
             {isLoading && (
               <div className={PRODUCT_GRID} aria-busy="true" aria-label="Memuat">
@@ -367,7 +345,7 @@ export function CatalogPage() {
               </div>
             )}
             {isError && <ErrorCard message="Gagal memuat produk." />}
-            {data && data.products.length === 0 && <EmptyState icon={<IconSearch />} title="Produk tidak ditemukan." />}
+            {data && data.products.length === 0 && <EmptyState icon={<IconSearch />} title={discounted ? "Belum ada produk diskon di sini." : "Produk tidak ditemukan."} />}
             {data && data.products.length > 0 && (
               <ul className={PRODUCT_GRID}>
                 {data.products.map((p, i) => (
@@ -377,12 +355,10 @@ export function CatalogPage() {
                     href={`/b/${branchId}/p/${p.id}`}
                     index={i}
                     qty={qtyInCart.get(p.id) ?? 0}
-                    cap={qtyCap(cart, { product_id: p.id, weight_kg: p.weight_kg, sellable_qty: p.sellable_qty })}
+                    cap={capOf(p)}
                     onAdd={() => addToCart(p)}
                     onSetQty={(qty) => changeQty(p, qty)}
-                    onClamp={() =>
-                      toast("error", capMessage(cart, p.name, qtyCap(cart, { product_id: p.id, weight_kg: p.weight_kg, sellable_qty: p.sellable_qty })))
-                    }
+                    onClamp={() => toast("error", capMessage(cart, p.name, capOf(p)))}
                   />
                 ))}
               </ul>

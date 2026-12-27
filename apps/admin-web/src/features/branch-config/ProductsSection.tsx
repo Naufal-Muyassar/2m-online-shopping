@@ -10,6 +10,7 @@ import {
   type CatalogProduct,
   type CatalogResponse,
 } from "@2m/shared";
+import { discountPercent } from "@2m/promo";
 import { Dialog } from "../../components/Dialog";
 import { IconAlert, IconChevronRight, IconImage, IconSearch } from "../../components/Icons";
 import { Select } from "../../components/Select";
@@ -130,13 +131,18 @@ function ProductDialog({ product, onClose }: { product: AdminProduct; onClose: (
   const [price, setPrice] = useState(String(product.price));
   const [stock, setStock] = useState(String(product.sellable_qty));
   const [active, setActive] = useState(product.is_active);
+  const [before, setBefore] = useState(product.compare_at_price ? String(product.compare_at_price) : "");
 
   // Only what changed is sent, so a stock count is never overwritten by the number the dialog opened with.
   const changes: AdminProductUpdate = {};
   if (Number(price) !== product.price) changes.price = Number(price);
   if (stock !== "" && Number(stock) !== product.sellable_qty) changes.sellable_qty = Number(stock);
   if (active !== product.is_active) changes.is_active = active;
-  const invalid = Number(price) <= 0 || stock === "";
+  const compareAt = Number(before) || null;
+  if (compareAt !== product.compare_at_price) changes.compare_at_price = compareAt;
+  const tooLow = compareAt !== null && Number(price) > 0 && compareAt <= Number(price);
+  const cut = discountPercent(Number(price), compareAt);
+  const invalid = Number(price) <= 0 || stock === "" || tooLow;
   const dirty = Object.keys(changes).length > 0;
 
   const save = useMutation({
@@ -169,6 +175,29 @@ function ProductDialog({ product, onClose }: { product: AdminProduct; onClose: (
           onActive={setActive}
           disabled={busy}
         />
+        <div className="flex flex-col gap-1.5">
+          <label className="field-label flex flex-col gap-1.5">
+            Harga sebelum diskon (opsional)
+            <input
+              className="field tabular-nums"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={9}
+              value={before}
+              onChange={(e) => setBefore(digitsOnly(e.target.value))}
+              disabled={busy}
+              aria-invalid={tooLow}
+              aria-describedby="compare-help"
+            />
+          </label>
+          <p id="compare-help" className={cn("text-sm", tooLow ? "text-destructive" : "text-muted-foreground")}>
+            {tooLow
+              ? "Harus lebih tinggi dari harga jual."
+              : cut !== null
+                ? `Pelanggan melihat diskon ${cut}% dan harga ini dicoret.`
+                : "Isi harga yang benar-benar pernah dipakai. Kosongkan untuk mengakhiri diskon."}
+          </p>
+        </div>
         {save.isError && (
           <p className="alert-box" role="alert">
             {errorMessage(save.error)}
@@ -516,6 +545,7 @@ export function ProductsSection() {
                       {p.category}
                     </td>
                     <td data-label="Harga" className="font-bold tabular-nums md:text-right">
+                      {p.compare_at_price !== null && <s className="mr-2 font-medium text-muted-foreground md:mr-0 md:block">{formatIDR(p.compare_at_price)}</s>}
                       {formatIDR(p.price)}
                     </td>
                     <td data-label="Stok" className="font-bold tabular-nums md:text-right">

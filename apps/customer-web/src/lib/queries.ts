@@ -14,6 +14,7 @@ import type {
   ChatThreadsResponse,
   CreateOrderRequest,
   CreatedOrder,
+  HomePromoResponse,
   CustomerOrderDetail,
   MetaConfigResponse,
   OrderListResponse,
@@ -38,12 +39,23 @@ export const useMetaConfig = () =>
     staleTime: Infinity,
   });
 
-export const useProducts = (branchId: string, category: string | undefined, q: string, page: number) =>
+// The banners and product column of the shop home.
+export const useHomePromo = (branchId: string) =>
   useQuery({
-    queryKey: ["products", branchId, category, q, page],
+    queryKey: ["home-promo", branchId],
+    queryFn: async () => (await api.get<HomePromoResponse>(`/branches/${branchId}/promo`)).data,
+    staleTime: 60_000,
+  });
+
+export const useProducts = (branchId: string, category: string | undefined, q: string, page: number, discounted = false) =>
+  useQuery({
+    queryKey: ["products", branchId, category, q, page, discounted],
     queryFn: async () =>
-      (await api.get<ProductsResponse>(`/branches/${branchId}/products`, { params: { category, q: q || undefined, page } }))
-        .data,
+      (
+        await api.get<ProductsResponse>(`/branches/${branchId}/products`, {
+          params: { category, q: q || undefined, page, discounted: discounted || undefined },
+        })
+      ).data,
     placeholderData: (prev) => prev,
   });
 

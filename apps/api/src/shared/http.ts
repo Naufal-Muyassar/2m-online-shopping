@@ -1,6 +1,7 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import type { ZodTypeAny } from "zod";
 import { AppError } from "./errors";
+import { getObject } from "./storage";
 
 type Source = "body" | "query" | "params";
 
@@ -22,6 +23,17 @@ export function asyncHandler(
   return (req, res, next) => {
     fn(req, res, next).catch(next);
   };
+}
+
+// Shop photos: every upload gets a fresh key, so a file never changes and browsers may keep it for good.
+export async function sendStoredImage(res: Response, key: string): Promise<void> {
+  const object = await getObject(key);
+  if (!object) throw new AppError(404, "IMAGE_NOT_FOUND", "Image not found");
+  res.setHeader("Content-Type", object.contentType);
+  if (object.contentLength !== undefined) res.setHeader("Content-Length", String(object.contentLength));
+  res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  object.body.on("error", () => res.destroy());
+  object.body.pipe(res);
 }
 
 // Inline so the browser can preview it; the filename is used when the user saves it.
