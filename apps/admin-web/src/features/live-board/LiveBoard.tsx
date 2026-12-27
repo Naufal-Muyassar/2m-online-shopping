@@ -21,6 +21,7 @@ import { useBranch } from "../branch-config/BranchProvider";
 import { OpenedChat } from "../chat/OpenedChat";
 import { useBranchCouriers } from "../couriers/hooks";
 import { BOARD_COLUMNS, BOARD_POLL_MS, COLUMN_LABELS, COLUMN_SHORT_LABELS, SLA_MINUTES, ageMinutes, type BoardColumn } from "./constants";
+import { OrderProofs } from "./OrderProofs";
 import { ResizeHandle, usePanelWidth } from "./PanelResize";
 import { TrackingMap } from "./TrackingMap";
 
@@ -484,6 +485,7 @@ function OrderPanel({ order, from, width, onWidth }: OrderPanelProps) {
                 <span className="text-2xl font-extrabold tabular-nums tracking-tight text-primary-pressed">{formatIDR(order.grand_total)}</span>
               </p>
             </div>
+            <OrderProofs order={order} />
             <div className="mt-auto space-y-2">
               <OrderActions order={order} />
               {user?.role === "super_admin" && order.status === "PENDING_PAYMENT" && <ForcePaidButton order={order} />}

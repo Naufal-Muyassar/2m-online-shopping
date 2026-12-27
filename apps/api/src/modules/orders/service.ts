@@ -90,6 +90,9 @@ export async function transition(
   if (rule.requires.includes("items_picked") && (await repo.hasUnpickedItems(tx, orderId))) {
     throw new AppError(409, "PICKING_INCOMPLETE", "All items must be picked first");
   }
+  if (rule.requires.includes("pickup_proof") && !(await repo.hasPickupProof(tx, orderId))) {
+    throw new AppError(409, "PICKUP_PROOF_REQUIRED", "A photo of the goods must be registered first");
+  }
 
   // Lock order is always order → courier, so concurrent claims cannot deadlock.
   const claimantId = isClaim ? ((actor.role === "courier" ? actor.id : meta.courier_id) ?? undefined) : undefined;
@@ -124,6 +127,8 @@ export async function transition(
   }
   if (claimantId) await setCourierStatus(tx, claimantId, "DELIVERING");
   if (releasedCourierId) await setCourierStatus(tx, releasedCourierId, "IDLE");
+  // The next courier takes the goods, and the photo, again.
+  if (from === "PICKING" && to === "ACCEPTED") await repo.deletePickupProof(tx, orderId);
   if (to === "DELIVERED" || to === "FAILED") await creditOrder(tx, orderId);
   // Same transaction as the status change: a paid order cannot be cancelled (or shipped short) without its refund.
   await refunds.onTransition(tx, { orderId, from, to });

@@ -79,6 +79,15 @@ export async function insertOrder(db: Db, fx: Fixture, status: OrderStatus): Pro
   return id;
 }
 
+// The photo a courier takes at the shop, without going through storage.
+export async function givePickupProof(db: Db, fx: Fixture, orderId: string): Promise<void> {
+  await db.query(
+    `INSERT INTO proof_of_pickup (order_id, branch_id, courier_id, photo_key, lat, lng)
+     VALUES ($1::uuid, $2, $3, 'pickups/' || $1::text || '/test.jpg', -6.2, 106.8)`,
+    [orderId, fx.branchId, fx.courierId],
+  );
+}
+
 // reconcilePayments() takes only the oldest batch of the whole table, and a database that has seen earlier test runs
 // holds unpaid orders whose fake invoices are gone, so they stay in that batch for good. This puts the given orders in
 // front of them for one run, then makes them recent again so they never pile up at the head themselves.

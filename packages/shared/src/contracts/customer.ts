@@ -300,6 +300,9 @@ export const customerOrderDetailSchema = z.object({
   failure: z.string().nullable(),
   // Money owed back to the customer for this order, newest first.
   refunds: z.array(customerRefundSchema),
+  // The goods as the courier took them from the shop; set once the courier has left.
+  pickup_proof: z.object({ photo_url: z.string(), taken_at: z.string() }).nullable(),
+  // At the address; set once the delivery ended.
   proof: z.object({ photo_url: z.string(), taken_at: z.string() }).nullable(),
   tracking_available: z.boolean(),
   review: customerReviewSchema.nullable(),

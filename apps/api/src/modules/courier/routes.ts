@@ -139,6 +139,24 @@ courierRoutes.post(
   }),
 );
 
+// The goods at the shop, before the courier may leave (PICKING → ON_DELIVERY).
+courierRoutes.post(
+  "/orders/:id/pickup-proof/upload-url",
+  validate(orderIdParamsSchema, "params"),
+  asyncHandler(async (req, res) => {
+    res.json(await service.pickupProofUploadUrl(req.auth!.sub, req.params.id as string));
+  }),
+);
+
+courierRoutes.post(
+  "/orders/:id/pickup-proof",
+  validate(orderIdParamsSchema, "params"),
+  validate(proofRegisterRequestSchema),
+  asyncHandler(async (req, res) => {
+    res.json(await service.registerPickupProof(req.auth!.sub, req.params.id as string, req.body as ProofRegisterRequest));
+  }),
+);
+
 courierRoutes.post(
   "/orders/:id/proof/upload-url",
   validate(orderIdParamsSchema, "params"),

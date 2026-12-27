@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CUSTOMER_STATUS_LABELS, CUSTOMER_TIMELINE, formatIDR, type OrderStatus } from "@2m/shared";
 import { useOrder, usePaymentCheck } from "../../lib/queries";
@@ -9,6 +9,7 @@ import { ErrorCard, PageSkeleton } from "../../components/States";
 import { StatusPill } from "../../components/StatusPill";
 import { CourierChatButton } from "./CourierChatButton";
 import { PendingPaymentCard } from "./PendingPaymentCard";
+import { ProofPhoto } from "./ProofPhoto";
 import { TrackingCard } from "./TrackingCard";
 import { RefundSection } from "./RefundSection";
 import { ReviewSection } from "./ReviewSection";
@@ -40,7 +41,6 @@ export function OrderStatusPage() {
   const { orderId = "" } = useParams();
   const { data, isLoading, isError, refetch } = useOrder(orderId);
   usePaymentCheck(orderId, data?.order.status === "PENDING_PAYMENT");
-  const [zoom, setZoom] = useState(false);
   const refetchedOnImageError = useRef(false);
 
   if (isLoading) return <PageSkeleton />;
@@ -52,7 +52,7 @@ export function OrderStatusPage() {
     );
   }
 
-  const { order, items, pricing, address, payment, timeline, courier, failure, proof } = data;
+  const { order, items, pricing, address, payment, timeline, courier, failure, pickup_proof, proof } = data;
   const reachedAt = new Map<OrderStatus, string>();
   for (const t of timeline) reachedAt.set(t.status, t.at);
   const exit = order.status === "FAILED" || order.status === "CANCELLED" ? order.status : null;
@@ -63,7 +63,7 @@ export function OrderStatusPage() {
     : [...CUSTOMER_TIMELINE];
   const isDone = (s: OrderStatus) => (exit ? reachedAt.has(s) || s === exit : CUSTOMER_TIMELINE.indexOf(s) <= stepIdx);
 
-  // Signed photo URLs (delivery proof, refund receipt) expire after 5 minutes: one refetch on a load error fetches a fresh one.
+  // Signed photo URLs (courier photos, refund receipt) expire, most after 5 minutes: one refetch on a load error fetches a fresh one.
   const onImageError = () => {
     if (refetchedOnImageError.current) return;
     refetchedOnImageError.current = true;
@@ -132,24 +132,17 @@ export function OrderStatusPage() {
 
           <RefundSection orderId={order.id} refunds={data.refunds} onImageError={onImageError} />
 
-          {proof && (
-            <section className="card animate-rise space-y-3 text-sm">
-              <h2 className="t-title">Bukti pengantaran</h2>
-              <button type="button" onClick={() => setZoom(true)} className="block w-full overflow-hidden rounded-md border border-border" aria-label="Perbesar foto">
-                <img
-                  src={proof.photo_url}
-                  alt="Bukti pengantaran"
-                  onError={onImageError}
-                  className="max-h-72 w-full object-cover transition-transform duration-300 ease-settle hover:scale-[1.02]"
-                />
-              </button>
-              <p className="t-label">Diambil {fmtTime(proof.taken_at)}</p>
-            </section>
+          {/* In the order they were taken. */}
+          {pickup_proof && (
+            <ProofPhoto
+              title="Barang diambil dari toko"
+              photoUrl={pickup_proof.photo_url}
+              caption={`Difoto kurir ${fmtTime(pickup_proof.taken_at)}`}
+              onImageError={onImageError}
+            />
           )}
-          {proof && zoom && (
-            <div role="dialog" aria-label="Bukti pengantaran" onClick={() => setZoom(false)} className="dialog-backdrop">
-              <img src={proof.photo_url} alt="Bukti pengantaran" onError={onImageError} className="max-h-full max-w-full animate-pop rounded-lg shadow-lg" />
-            </div>
+          {proof && (
+            <ProofPhoto title="Bukti pengantaran" photoUrl={proof.photo_url} caption={`Diambil ${fmtTime(proof.taken_at)}`} onImageError={onImageError} />
           )}
         </div>
 

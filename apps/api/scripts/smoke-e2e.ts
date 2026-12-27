@@ -193,6 +193,21 @@ await step("tick all items", async () => {
   return { value: o, detail: `${o.items.length} items picked` };
 });
 
+async function uploadPhoto(kind: "pickup-proof" | "proof"): Promise<string> {
+  const { upload_url, photo_key } = await call<ProofUploadUrlResponse>("POST", `/courier/orders/${order.id}/${kind}/upload-url`, {
+    token: courier.access_token,
+  });
+  const put = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: TINY_JPEG });
+  if (!put.ok) throw new Error(`object storage PUT → HTTP ${put.status}`);
+  await call("POST", `/courier/orders/${order.id}/${kind}`, { token: courier.access_token, body: { photo_key, lat: -6.2, lng: 106.8166 } });
+  return photo_key;
+}
+
+await step("upload and register the pickup photo", async () => {
+  const photo_key = await uploadPhoto("pickup-proof");
+  return { value: photo_key, detail: photo_key };
+});
+
 await step("courier goes ON_DELIVERY", async () => {
   const r = await call<OrderTransitionResponse>("POST", `/courier/orders/${order.id}/status`, {
     token: courier.access_token,
@@ -203,19 +218,15 @@ await step("courier goes ON_DELIVERY", async () => {
 });
 
 await step("upload and register proof", async () => {
-  const { upload_url, photo_key } = await call<ProofUploadUrlResponse>("POST", `/courier/orders/${order.id}/proof/upload-url`, {
-    token: courier.access_token,
-  });
-  const put = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": "image/jpeg" }, body: TINY_JPEG });
-  if (!put.ok) throw new Error(`object storage PUT → HTTP ${put.status}`);
-  await call("POST", `/courier/orders/${order.id}/proof`, { token: courier.access_token, body: { photo_key, lat: -6.2, lng: 106.8166 } });
+  const photo_key = await uploadPhoto("proof");
   return { value: photo_key, detail: photo_key };
 });
 
 await step("courier delivers", async () => {
   const r = await call<OrderTransitionResponse>("POST", `/courier/orders/${order.id}/status`, {
     token: courier.access_token,
-    body: { to: "DELIVERED", ...gps() },
+    // At the address: DELIVERED is refused when the courier is far from it.
+    body: { to: "DELIVERED", ...gps(), lat: address.lat, lng: address.lng },
   });
   expect(r.order.status, "DELIVERED", "status");
   return { value: r, detail: r.order.status };

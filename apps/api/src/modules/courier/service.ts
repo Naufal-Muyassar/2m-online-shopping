@@ -11,7 +11,7 @@ import type {
 import { env } from "../../config/env";
 import { pool, withTransaction } from "../../shared/db";
 import { AppError } from "../../shared/errors";
-import { isProofKeyFor, objectExists, presignPut, proofKeyFor } from "../../shared/storage";
+import { isPickupProofKeyFor, isProofKeyFor, objectExists, pickupProofKeyFor, presignPut, proofKeyFor } from "../../shared/storage";
 import { recordEtaPrediction } from "../orders/eta-prediction";
 import { lockOrder, transitionKeyExists } from "../orders/repo";
 import { transition } from "../orders/service";
@@ -167,6 +167,39 @@ export async function registerProof(courierId: string, orderId: string, body: Pr
   await withTransaction((tx) =>
     repo.upsertProof(tx, { orderId, branchId: order.branch_id, photoKey: body.photo_key, lat: body.lat, lng: body.lng }),
   );
+  return { photo_key: body.photo_key };
+}
+
+export async function pickupProofUploadUrl(courierId: string, orderId: string) {
+  const order = await repo.getAssignedOrder(pool, courierId, orderId);
+  if (!order) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+  if (order.status !== "PICKING") throw new AppError(409, "INVALID_STATE", "Order is not being picked");
+  const photoKey = pickupProofKeyFor(orderId);
+  return { upload_url: await presignPut(photoKey), photo_key: photoKey };
+}
+
+export async function registerPickupProof(courierId: string, orderId: string, body: ProofRegisterRequest) {
+  if (!isPickupProofKeyFor(orderId, body.photo_key)) {
+    throw new AppError(400, "VALIDATION_ERROR", "Invalid photo_key for this order", { missing: ["photo_key"] });
+  }
+  if (!(await objectExists(body.photo_key))) {
+    throw new AppError(400, "PROOF_NOT_UPLOADED", "Upload the photo first");
+  }
+  // Under the order lock: a release drops the photo, so one that arrives late must not bring it back for the next
+  // courier, and one that arrives after departure must not replace what the customer has already seen.
+  await withTransaction(async (tx) => {
+    const order = await lockOrder(tx, orderId);
+    if (!order || order.assigned_courier_id !== courierId) throw new AppError(404, "ORDER_NOT_FOUND", "Order not found");
+    if (order.status !== "PICKING") throw new AppError(409, "INVALID_STATE", "Order is not being picked");
+    await repo.upsertPickupProof(tx, {
+      orderId,
+      branchId: order.branch_id,
+      courierId,
+      photoKey: body.photo_key,
+      lat: body.lat,
+      lng: body.lng,
+    });
+  });
   return { photo_key: body.photo_key };
 }
 
