@@ -1,11 +1,11 @@
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { type AdminReviewsResponse, type ReviewCounts } from "@2m/shared";
+import { Segmented, useSwapX } from "@2m/ui";
 import { api, errorMessage } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { IconAlert, IconChat, IconCheck, IconStar } from "../../components/Icons";
 import { Metric } from "../../components/Metric";
-import { Segmented } from "../../components/Segmented";
 import { useBranch } from "../branch-config/BranchProvider";
 
 type Period = "7" | "30" | "90";
@@ -43,7 +43,7 @@ function Trend({ trend }: { trend: AdminReviewsResponse["trend"] }) {
       <p className="t-label tabular-nums">Terbanyak {Math.max(0, ...trend.map(sum))} ulasan per batang</p>
       <div aria-hidden="true" className="flex h-36 items-end gap-0.5 border-b border-border">
         {trend.map((b) => (
-          <div key={b.from} title={describe(b)} className="flex h-full min-w-0 flex-1 flex-col-reverse items-center gap-0.5 hover:bg-muted">
+          <div key={b.from} data-tip={describe(b)} className="flex h-full min-w-0 flex-1 flex-col-reverse items-center gap-0.5 hover:bg-muted">
             {KINDS.map(
               (k) =>
                 b[k.key] > 0 && (
@@ -77,6 +77,7 @@ export function ReviewsPage() {
     queryFn: async () =>
       (await api.get<AdminReviewsResponse>("/admin/reviews", { params: { branch_id: branchId, days: period } })).data,
   });
+  const swapX = useSwapX(Number(period));
 
   if (!branchId) return <p className="p-4 text-sm text-muted-foreground md:p-6">Pilih cabang…</p>;
   const data = summary.data;
@@ -100,81 +101,83 @@ export function ReviewsPage() {
         ]}
       />
 
-      {summary.isLoading && (
-        <div className="space-y-3" role="status" aria-busy="true" aria-label="Memuat">
-          <div className="skeleton h-24" />
-          <div className="skeleton h-48" />
-        </div>
-      )}
-      {summary.isError && (
-        <p className="alert-box" role="alert">
-          {data ? "Gagal memperbarui. Data di bawah mungkin sudah lama." : errorMessage(summary.error)}
-        </p>
-      )}
-      {data && data.totals.count === 0 && (
-        <div className="empty-state">
-          <p className="t-title">Belum ada ulasan pada periode ini.</p>
-          <p className="text-muted-foreground">Customer bisa memberi ulasan dari halaman pesanan setelah pesanan diterima.</p>
-        </div>
-      )}
-      {data && data.totals.count > 0 && (
-        <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Metric tone={1} icon={<IconStar />} label="Rata-rata" value={data.totals.average_rating?.toLocaleString("id-ID") ?? "-"} hint={`dari ${data.totals.count} ulasan`} />
-            {[...KINDS].reverse().map((k) => (
-              <Metric key={k.key} tone={k.tone} icon={<k.Icon />} label={k.label} value={data.totals[k.key]} hint={k.stars} />
-            ))}
+      <div key={period} className="swap-in flex flex-col gap-5" style={{ "--swap-x": swapX } as CSSProperties}>
+        {summary.isLoading && (
+          <div className="space-y-3" role="status" aria-busy="true" aria-label="Memuat">
+            <div className="skeleton h-24" />
+            <div className="skeleton h-48" />
           </div>
+        )}
+        {summary.isError && (
+          <p className="alert-box" role="alert">
+            {data ? "Gagal memperbarui. Data di bawah mungkin sudah lama." : errorMessage(summary.error)}
+          </p>
+        )}
+        {data && data.totals.count === 0 && (
+          <div className="empty-state">
+            <p className="t-title">Belum ada ulasan pada periode ini.</p>
+            <p className="text-muted-foreground">Customer bisa memberi ulasan dari halaman pesanan setelah pesanan diterima.</p>
+          </div>
+        )}
+        {data && data.totals.count > 0 && (
+          <>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Metric tone={1} icon={<IconStar />} label="Rata-rata" value={data.totals.average_rating?.toLocaleString("id-ID") ?? "-"} hint={`dari ${data.totals.count} ulasan`} />
+              {[...KINDS].reverse().map((k) => (
+                <Metric key={k.key} tone={k.tone} icon={<k.Icon />} label={k.label} value={data.totals[k.key]} hint={k.stars} />
+              ))}
+            </div>
 
-          <Trend trend={data.trend} />
+            <Trend trend={data.trend} />
 
-          <section className="flex flex-col gap-3">
-            <h2 className="t-title">Ulasan negatif terbaru</h2>
-            {data.latest_negative.length === 0 ? (
-              <p className="notice">Tidak ada ulasan negatif pada periode ini.</p>
-            ) : (
-              <div className="card animate-rise overflow-hidden p-0 md:p-0">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Pesanan</th>
-                      <th>Bintang</th>
-                      <th>Komentar</th>
-                      <th>Waktu</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {data.latest_negative.map((r) => (
-                      <tr key={r.order_id}>
-                        <td data-primary>
-                          <span className="whitespace-nowrap font-extrabold tracking-tight tabular-nums">{r.order_code}</span>
-                        </td>
-                        <td data-label="Bintang">
-                          <span className={cn("pill", r.rating <= 2 ? "pill-danger" : "pill-warning")}>{r.rating} dari 5</span>
-                        </td>
-                        <td data-label="Komentar">
-                          <span className="flex flex-col items-start gap-1">
-                            {r.comment ? (
-                              <span className="max-w-prose whitespace-pre-line break-words">{r.comment}</span>
-                            ) : (
-                              <span className="text-muted-foreground">Tanpa komentar</span>
-                            )}
-                            {/* Listed despite a good rating only because of this. */}
-                            {r.rating > 2 && <span className="t-label">Komentar terbaca negatif oleh model</span>}
-                          </span>
-                        </td>
-                        <td data-label="Waktu" className="whitespace-nowrap tabular-nums">
-                          {dateTime(r.created_at)}
-                        </td>
+            <section className="flex flex-col gap-3">
+              <h2 className="t-title">Ulasan negatif terbaru</h2>
+              {data.latest_negative.length === 0 ? (
+                <p className="notice">Tidak ada ulasan negatif pada periode ini.</p>
+              ) : (
+                <div className="card animate-rise overflow-hidden p-0 md:p-0">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Pesanan</th>
+                        <th>Bintang</th>
+                        <th>Komentar</th>
+                        <th>Waktu</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </>
-      )}
+                    </thead>
+                    <tbody>
+                      {data.latest_negative.map((r) => (
+                        <tr key={r.order_id}>
+                          <td data-primary>
+                            <span className="whitespace-nowrap font-extrabold tracking-tight tabular-nums">{r.order_code}</span>
+                          </td>
+                          <td data-label="Bintang">
+                            <span className={cn("pill", r.rating <= 2 ? "pill-danger" : "pill-warning")}>{r.rating} dari 5</span>
+                          </td>
+                          <td data-label="Komentar">
+                            <span className="flex flex-col items-start gap-1">
+                              {r.comment ? (
+                                <span className="max-w-prose whitespace-pre-line break-words">{r.comment}</span>
+                              ) : (
+                                <span className="text-muted-foreground">Tanpa komentar</span>
+                              )}
+                              {/* Listed despite a good rating only because of this. */}
+                              {r.rating > 2 && <span className="t-label">Komentar terbaca negatif oleh model</span>}
+                            </span>
+                          </td>
+                          <td data-label="Waktu" className="whitespace-nowrap tabular-nums">
+                            {dateTime(r.created_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </div>
     </div>
   );
 }

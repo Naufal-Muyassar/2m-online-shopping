@@ -7,9 +7,8 @@ import type {
   CreateCourierRequest,
   CreateCourierResponse,
 } from "@2m/shared";
-import { Dialog } from "../../components/Dialog";
+import { Dialog, Select } from "@2m/ui";
 import { IconTruck } from "../../components/Icons";
-import { Select } from "../../components/Select";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { useBranch } from "../branch-config/BranchProvider";
@@ -70,7 +69,7 @@ export function NewCourierDialog({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Dialog title="Tambah kurir" wide>
+    <Dialog title="Tambah kurir" wide onClose={busy ? undefined : onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -146,7 +145,7 @@ export function ReleasesDialog({ courier, onClose }: { courier: AdminCourier; on
   });
 
   return (
-    <Dialog title={`Order dilepas ${courier.name}`} wide>
+    <Dialog title={`Order dilepas ${courier.name}`} wide onClose={onClose}>
       {releases.isLoading && (
         <div className="flex flex-col gap-2" role="status" aria-busy="true" aria-label="Memuat">
           <div className="skeleton h-14" />

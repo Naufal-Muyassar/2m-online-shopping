@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CUSTOMER_STATUS_LABELS, CUSTOMER_TIMELINE, formatIDR, type OrderStatus } from "@2m/shared";
+import { PhotoZoom } from "@2m/ui";
 import { useOrder, usePaymentCheck } from "../../lib/queries";
 import { paymentMethodLabel } from "../../lib/payment";
 import { cn } from "../../lib/utils";
@@ -147,9 +148,7 @@ export function OrderStatusPage() {
             </section>
           )}
           {proof && zoom && (
-            <div role="dialog" aria-label="Bukti pengantaran" onClick={() => setZoom(false)} className="dialog-backdrop">
-              <img src={proof.photo_url} alt="Bukti pengantaran" onError={onImageError} className="max-h-full max-w-full animate-pop rounded-lg shadow-lg" />
-            </div>
+            <PhotoZoom src={proof.photo_url} alt="Bukti pengantaran" onError={onImageError} onClose={() => setZoom(false)} />
           )}
         </div>
 

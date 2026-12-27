@@ -1,13 +1,14 @@
 import { useState } from "react";
-import { Dialog } from "../../components/Dialog";
+import { Dialog } from "@2m/ui";
 
 const SEEN_KEY = "2m.admin_guide_seen";
 
 export const markGuideSeen = () => localStorage.setItem(SEEN_KEY, "1");
+export const guideSeen = () => localStorage.getItem(SEEN_KEY) !== null;
 
 /** Shown once per browser, right after the first sign-in. The guide stays in the header afterwards. */
 export function WelcomeDialog({ onOpenGuide }: { onOpenGuide: () => void }) {
-  const [open, setOpen] = useState(() => localStorage.getItem(SEEN_KEY) === null);
+  const [open, setOpen] = useState(() => !guideSeen());
   if (!open) return null;
 
   const close = () => {
@@ -16,7 +17,7 @@ export function WelcomeDialog({ onOpenGuide }: { onOpenGuide: () => void }) {
   };
 
   return (
-    <Dialog title="Selamat datang di admin 2M">
+    <Dialog title="Selamat datang di admin 2M" onClose={close}>
       <ol className="steps">
         <li>
           Pesanan yang sudah dibayar masuk ke <b>Tracking</b>. Tekan <b>Terima</b> agar kurir bisa mengambilnya.

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ThemePicker } from "@2m/ui";
 import { useAuth } from "../../lib/auth";
 import { IconChat, IconChevron, IconHelp, IconLogout, IconReceipt } from "../../components/Icons";
 
@@ -14,6 +15,13 @@ export function AccountPage() {
           <h1 className="t-headline truncate pb-[0.14em] capitalize">{user?.name}</h1>
           <p className="t-label mt-1 tabular-nums">{user?.phone}</p>
         </div>
+      </section>
+
+      <section aria-labelledby="theme-heading" className="card flex animate-rise flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 id="theme-heading" className="t-title">
+          Tampilan
+        </h2>
+        <ThemePicker className="sm:w-96" />
       </section>
 
       <nav aria-label="Menu akun" className="list animate-rise">

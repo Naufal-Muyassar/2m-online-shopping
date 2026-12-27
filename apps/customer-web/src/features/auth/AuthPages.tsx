@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Glyph2M, Logo, SignFoot, SignPanel } from "@2m/brand";
+import { FieldError, Form } from "@2m/ui";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
 import { WakingNotice } from "../../components/WakingNotice";
@@ -57,22 +58,25 @@ export function LoginPage() {
 
   return (
     <AuthShell title="Masuk" hint="Pakai nomor HP atau email yang Anda daftarkan.">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <Form onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className={fieldGroup}>
           <span className="field-label">No. HP / Email</span>
           <input
             className="field"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
+            name="identifier"
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
             required
           />
+          <FieldError name="identifier" missing="Isi nomor HP atau email Anda." />
         </label>
         <label className={fieldGroup}>
           <span className="field-label">Password</span>
-          <input type="password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <input type="password" className="field" value={password} onChange={(e) => setPassword(e.target.value)} name="password" autoComplete="current-password" required />
+          <FieldError name="password" missing="Isi password Anda." />
         </label>
         {error && (
           <p role="alert" className="alert-box">
@@ -89,7 +93,7 @@ export function LoginPage() {
             Daftar
           </Link>
         </div>
-      </form>
+      </Form>
     </AuthShell>
   );
 }
@@ -122,22 +126,26 @@ export function RegisterPage() {
 
   return (
     <AuthShell title="Daftar" hint="Satu akun untuk belanja di semua cabang 2M.">
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <Form onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className={fieldGroup}>
           <span className="field-label">Nama</span>
-          <input className="field" value={form.name} onChange={set("name")} autoComplete="name" required />
+          <input className="field" value={form.name} onChange={set("name")} name="name" autoComplete="name" required />
+          <FieldError name="name" missing="Isi nama Anda." />
         </label>
         <label className={fieldGroup}>
           <span className="field-label">No. HP</span>
-          <input className="field" value={form.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" required />
+          <input className="field" value={form.phone} onChange={set("phone")} inputMode="tel" name="phone" autoComplete="tel" required />
+          <FieldError name="phone" missing="Isi nomor HP Anda." />
         </label>
         <label className={fieldGroup}>
           <span className="field-label">Email (opsional)</span>
-          <input type="email" className="field" value={form.email} onChange={set("email")} autoComplete="email" />
+          <input type="email" className="field" value={form.email} onChange={set("email")} name="email" autoComplete="email" />
+          <FieldError name="email" format="Tulis email lengkap, misalnya nama@gmail.com." />
         </label>
         <label className={fieldGroup}>
           <span className="field-label">Password (min. 8 karakter)</span>
-          <input type="password" className="field" value={form.password} onChange={set("password")} minLength={8} autoComplete="new-password" required />
+          <input type="password" className="field" value={form.password} onChange={set("password")} minLength={8} name="password" autoComplete="new-password" required />
+          <FieldError name="password" missing="Buat password Anda." short="Password minimal 8 karakter." />
         </label>
         {error && (
           <p role="alert" className="alert-box">
@@ -154,7 +162,7 @@ export function RegisterPage() {
             Masuk
           </Link>
         </div>
-      </form>
+      </Form>
     </AuthShell>
   );
 }

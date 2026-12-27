@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { SignPanel } from "@2m/brand";
 import { formatIDR, type Product } from "@2m/shared";
+import { BottomSheet, reducedMotion, SearchField } from "@2m/ui";
 import { CATALOG_SEARCH_ID } from "../../app/Layout";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
@@ -10,7 +11,6 @@ import { capMessage, qtyCap, useCartSync, type CapReason } from "../../lib/cart"
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
 import { CategoryIcon, categoryTone } from "../../components/category";
-import { BottomSheet } from "../../components/BottomSheet";
 import { IconArrowRight, IconClose, IconFilter, IconGrid, IconPlus, IconSearch } from "../../components/Icons";
 import { QtyStepper } from "../../components/QtyStepper";
 import { EmptyState, ErrorCard, rise } from "../../components/States";
@@ -47,6 +47,8 @@ function Shelf({ products }: { products: Product[] }) {
             "tone-fill flex items-center justify-center overflow-hidden rounded-2xl text-5xl",
             i === 1 ? "h-44 w-32 lg:h-52 lg:w-40" : "h-32 w-28 lg:h-40 lg:w-32",
             i === 2 && "hidden lg:flex",
+            // On the dark pastels the pack would turn black.
+            p.image_url && "dark:bg-photo",
           )}
         >
           {/* Multiply lets the white paper around a pack take the pastel. */}
@@ -281,7 +283,7 @@ export function CatalogPage() {
               <p className="mt-3 text-rail-muted">Jangkauan {(branch.service_radius_m / 1000).toFixed(1)} km dari toko</p>
               <button
                 type="button"
-                onClick={() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                onClick={() => productsRef.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" })}
                 className="btn btn-invert group mt-5 sm:mt-7"
               >
                 Mulai belanja
@@ -294,20 +296,17 @@ export function CatalogPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7">
-        <aside className="sticky top-[calc(4.375rem+env(safe-area-inset-top))] z-10 -mx-4 flex min-w-0 flex-col gap-3 bg-background/95 px-4 py-3 backdrop-blur-md lg:top-[5.25rem] lg:mx-0 lg:max-h-[calc(100dvh-6.25rem)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-xl lg:bg-surface lg:p-3 lg:shadow lg:backdrop-blur-none">
+        <aside className="sticky top-[calc(4.375rem+env(safe-area-inset-top))] z-10 -mx-4 flex min-w-0 flex-col gap-3 bg-background px-4 py-3 lg:top-[5.25rem] lg:mx-0 lg:max-h-[calc(100dvh-6.25rem)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-xl lg:bg-surface lg:p-3 lg:shadow">
           <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
-              <input
-                id={CATALOG_SEARCH_ID}
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari produk…"
-                className="field rounded-full pl-10 lg:border-transparent lg:bg-background"
-                aria-label="Cari produk"
-              />
-            </div>
+            <SearchField
+              id={CATALOG_SEARCH_ID}
+              value={search}
+              onChange={setSearch}
+              label="Cari produk"
+              placeholder="Cari produk…"
+              className="min-w-0 flex-1"
+              inputClassName="lg:border-transparent lg:bg-background"
+            />
             <button
               type="button"
               onClick={() => setSheetOpen(true)}

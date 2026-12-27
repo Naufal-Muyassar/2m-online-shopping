@@ -63,13 +63,74 @@ const tokens = {
   "--nav-height": "4.25rem",
   "--header-height": "3.75rem",
   "--content-max-width": "34rem",
+  // How much a shadow counts, the fill of a layer, and the light edge of a translucent one. These only change in the dark.
+  "--shadow-k": "1",
+  // Menus and toasts: in the dark they are a step lighter than the card they open over; a shadow alone does not show there.
+  "--layer": "0 0% 100%",
+  // The paper behind a product photo. Packs are shot on white, so the frame stays light in the dark, and `multiply`
+  // lets the photo's own white take its colour.
+  "--photo": "0 0% 100%",
+  "--glass-edge": "0 0% 100% / 0.6",
+};
+
+// Mode gelap: the POS's dark "permen", as `.dark` on <html>. Actions turn light blue with dark text on them, so
+// `--primary-pressed` is a step lighter here, not darker. The logo blue and red stay as they are.
+const darkTokens = {
+  "--background": "230.4 35.2% 13.9%",
+  "--foreground": "231.4 70% 96.1%",
+  "--surface": "230.3 35.2% 20.6%",
+  "--card": "230.3 35.2% 20.6%",
+  "--muted": "230.4 35.2% 27.8%",
+  "--border": "231.9 32.1% 31.8%",
+  "--input": "231 28% 42%",
+  "--ring": "225.6 100% 75.5%",
+  "--primary": "225.6 100% 75.5%",
+  "--secondary": "230.4 35.2% 27.8%",
+  "--promo": "350.3 100% 74.5%",
+  "--destructive": "350.7 100% 77.3%",
+  "--success": "157.9 61% 60.8%",
+  "--warning": "42.1 86.3% 62.7%",
+  "--info": "255 89.4% 81.6%",
+  "--accent": "225.6 100% 75.5%",
+  "--muted-foreground": "230.7 35.4% 75.1%",
+  "--primary-foreground": "233.3 45% 15.7%",
+  "--primary-pressed": "226 100% 83.1%",
+  "--primary-surface": "229.4 42.5% 31.4%",
+  "--secondary-foreground": "231.4 70% 96.1%",
+  "--accent-foreground": "233.3 45% 15.7%",
+  "--accent-surface": "229.4 42.5% 31.4%",
+  "--promo-surface": "326 26.8% 22%",
+  "--destructive-foreground": "335.6 47.4% 11.2%",
+  "--destructive-surface": "326 26.8% 22%",
+  "--success-foreground": "166 53.6% 11%",
+  "--success-surface": "172.5 40.8% 19.2%",
+  "--warning-surface": "43.3 36.7% 19.2%",
+  "--info-surface": "250.2 40.9% 31.2%",
+  "--tone-1": "228.2 41.5% 28.8%",
+  "--tone-1-ink": "225.9 100% 80.8%",
+  "--tone-2": "308.9 22.3% 23.7%",
+  "--tone-2-ink": "349.9 100% 80.2%",
+  "--tone-3": "171.6 41% 20.6%",
+  "--tone-3-ink": "157.9 61% 60.8%",
+  "--tone-4": "250.2 40.9% 31.2%",
+  "--tone-4-ink": "254.6 90.2% 83.9%",
+  "--tone-5": "43.6 28.7% 22.5%",
+  "--tone-5-ink": "42.9 88% 67.3%",
+  "--skeleton-base": "229.3 34.4% 25.7%",
+  "--skeleton-shine": "230.7 33.3% 34.1%",
+  "--shadow-tint": "228 50% 3.9%",
+  "--scrim": "228 50% 3.9%",
+  "--shadow-k": "3.2",
+  "--layer": "230.3 34% 25%",
+  "--photo": "227 42% 91%",
+  "--glass-edge": "228 70% 84% / 0.16",
 };
 
 // Three depths, all tinted: resting cards, bars that float over content, layers that open on top.
 const lift = {
-  card: "0 6px 20px hsl(var(--shadow-tint) / 0.1)",
-  bar: "0 6px 24px hsl(var(--shadow-tint) / 0.16)",
-  layer: "0 20px 50px hsl(var(--shadow-tint) / 0.24)",
+  card: "0 6px 20px hsl(var(--shadow-tint) / calc(0.1 * var(--shadow-k)))",
+  bar: "0 6px 24px hsl(var(--shadow-tint) / calc(0.16 * var(--shadow-k)))",
+  layer: "0 20px 50px hsl(var(--shadow-tint) / calc(0.24 * var(--shadow-k)))",
   // Under a filled button on hover or a selected pill.
   glow: "0 4px 12px hsl(var(--primary) / 0.3)",
 };
@@ -83,14 +144,15 @@ const ease = {
   pop: "cubic-bezier(0.34, 1.56, 0.64, 1)",
 };
 
-const toastIcon = (d) =>
-  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
+const toastIcon = (d, stroke = "white") =>
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='${stroke}' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
 
 const control = `background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease-out`;
 
 function designSystem({ addBase, addComponents }) {
   addBase({
-    ":root": tokens,
+    ":root": { ...tokens, colorScheme: "light" },
+    ".dark": { ...darkTokens, colorScheme: "dark" },
     ...Object.fromEntries(
       [1, 2, 3, 4, 5].map((n) => [`[data-tone='${n}']`, { "--tone": `var(--tone-${n})`, "--tone-ink": `var(--tone-${n}-ink)` }]),
     ),
@@ -112,6 +174,13 @@ function designSystem({ addBase, addComponents }) {
       MozOsxFontSmoothing: "grayscale",
     },
     "::selection": { backgroundColor: a("primary", 0.18) },
+    // The bar keeps its place on short pages and behind a dialog, so a page change never nudges the layout sideways.
+    "@media (min-width: 768px)": {
+      html: { scrollbarGutter: "stable", transition: "background-color 200ms ease" },
+      "html:has(.map-fullscreen)": { scrollbarGutter: "auto" },
+      // A fixed scrim does not reach that strip, so the page colour behind it takes the same shade.
+      "html:has(> body > .dialog-backdrop:not(.is-leaving))": { backgroundColor: `color-mix(in srgb, ${c("scrim")} 42%, ${c("background")})` },
+    },
     // Phones scroll by touch, so the bar is only noise there.
     "@media (max-width: 767px)": {
       "*": { scrollbarWidth: "none" },
@@ -123,10 +192,27 @@ function designSystem({ addBase, addComponents }) {
     "@keyframes pop": { from: { opacity: "0", transform: "scale(0.96)" }, to: { opacity: "1", transform: "scale(1)" } },
     // Starts part-visible so a tab change never shows an empty frame.
     "@keyframes swap-in": { from: { opacity: "0.35", transform: "translate3d(var(--swap-x, 0), 0, 0)" }, to: { opacity: "1", transform: "none" } },
-    "@keyframes shimmer": { from: { backgroundPosition: "200% 0" }, to: { backgroundPosition: "-200% 0" } },
+    "@keyframes shimmer": { from: { transform: "translate3d(-100%, 0, 0)" }, to: { transform: "translate3d(100%, 0, 0)" } },
+    "@keyframes fade-out": { to: { opacity: "0" } },
+    "@keyframes pop-out": { to: { opacity: "0", transform: "scale(0.97)" } },
+    "@keyframes menu-out": { to: { opacity: "0", transform: "translateY(-0.25rem) scale(0.985)" } },
+    "@keyframes toast-out": { to: { opacity: "0", transform: "translateY(0.375rem)" } },
     "h1, h2, h3": { lineHeight: "1.2", letterSpacing: "-0.018em", margin: "0" },
     "button, input, select, textarea": { font: "inherit" },
     ":focus-visible": { outline: `2px solid ${c("ring")}`, outlineOffset: "2px" },
+    // SearchField brings its own clear button.
+    "input[type='search']::-webkit-search-cancel-button, input[type='search']::-webkit-search-decoration": { display: "none" },
+    // Changing the theme swaps two whole pictures of the page; single colours must not fade on their own meanwhile.
+    // The wave itself is `themeWave.ts` in @2m/ui.
+    ".theme-switching *, .theme-switching *::before, .theme-switching *::after": { transition: "none !important" },
+    ".theme-switching::view-transition": { pointerEvents: "none" },
+    ".theme-switching::view-transition-group(*), .theme-switching::view-transition-old(*), .theme-switching::view-transition-new(*)": {
+      animation: "none",
+      mixBlendMode: "normal",
+    },
+    ".theme-switching::view-transition-group(theme-wave)": { zIndex: "1" },
+    ".theme-switching-lite::view-transition-new(root)": { animation: "fade-in 250ms ease-out both" },
+    ".theme-wave": { position: "fixed", inset: "0", zIndex: "1200", width: "100%", height: "100%", pointerEvents: "none", viewTransitionName: "theme-wave" },
     "@media (prefers-reduced-motion: reduce)": {
       "*, *::before, *::after": {
         animationDuration: "0.01ms !important",
@@ -168,9 +254,7 @@ function designSystem({ addBase, addComponents }) {
       margin: "calc(0.625rem + env(safe-area-inset-top)) 0.75rem 0",
       padding: "0.5rem",
       borderRadius: "1.375rem",
-      backgroundColor: a("surface", 0.94),
-      backdropFilter: "blur(12px) saturate(1.4)",
-      WebkitBackdropFilter: "blur(12px) saturate(1.4)",
+      backgroundColor: c("surface"),
       boxShadow: `${lift.bar}, 0 calc(-0.625rem - env(safe-area-inset-top)) 0 0.625rem ${c("background")}`,
     },
     ".app-main": {
@@ -388,14 +472,14 @@ function designSystem({ addBase, addComponents }) {
       backgroundColor: a("surface", 0.9),
       backdropFilter: "blur(28px) saturate(1.7)",
       WebkitBackdropFilter: "blur(28px) saturate(1.7)",
-      border: "1px solid hsl(0 0% 100% / 0.6)",
+      border: "1px solid hsl(var(--glass-edge))",
       boxShadow: lift.layer,
     },
     ".material-chip": {
       backgroundColor: a("surface", 0.88),
       backdropFilter: "blur(16px) saturate(1.6)",
       WebkitBackdropFilter: "blur(16px) saturate(1.6)",
-      border: "1px solid hsl(0 0% 100% / 0.6)",
+      border: "1px solid hsl(var(--glass-edge))",
       boxShadow: lift.bar,
     },
     // A pill-shaped control floating on the map ("Layar penuh", "Kembali"). Pair with .material-chip.
@@ -421,7 +505,7 @@ function designSystem({ addBase, addComponents }) {
       zIndex: "800",
       isolation: "isolate",
       backgroundColor: c("background"),
-      animation: "fade-in 200ms ease both",
+      animation: "fade-in 200ms ease backwards",
     },
     ".map-fullscreen-bar": {
       position: "absolute",
@@ -444,7 +528,7 @@ function designSystem({ addBase, addComponents }) {
       overflowY: "auto",
       padding: "1rem",
       borderRadius: "1.625rem",
-      animation: `rise 420ms ${ease.slow} both`,
+      animation: `rise 420ms ${ease.slow} backwards`,
     },
     // Phones: the panel covers the bottom, so pinch replaces the zoom buttons and the attribution moves up.
     "@media (max-width: 767px)": {
@@ -576,10 +660,18 @@ function designSystem({ addBase, addComponents }) {
       ".inbox-row[aria-pressed='true']:hover": { backgroundColor: c("primary-surface") },
       "a:hover > .row-arrow, button:hover > .row-arrow, .card-link:hover .row-arrow": { transform: "translateX(3px)", color: c("primary") },
       ".field:hover:not(:disabled):not(:focus)": { borderColor: a("primary", 0.6) },
-      ".file-picker:enabled:hover::file-selector-button": { borderColor: c("primary"), color: c("primary-pressed") },
+      ".option-row:hover:not([data-selected='true'])": { borderColor: a("primary", 0.6), backgroundColor: a("primary-surface", 0.35) },
+      ".option-row:hover .check:not(:checked), .option-row:hover .radio:not(:checked), .check:hover:enabled, .radio:hover:enabled": { borderColor: c("primary") },
+      ".stepper-key:hover:not(:disabled)": { backgroundColor: c("primary"), color: c("primary-foreground") },
+      ".search-field-clear:hover": { backgroundColor: c("primary-surface"), color: c("primary-pressed") },
+      ".bubble-photo:hover img": { scale: "1.03" },
       ".data-table tbody tr:hover td": { backgroundColor: a("primary-surface", 0.4) },
       ".segmented-item:hover": { color: c("primary-pressed") },
       ".tab-bar-item:hover, .dock-tab:hover": { color: c("primary-pressed") },
+      ".dock-tab[aria-current='page']:hover": { color: c("primary-foreground") },
+      ".nav-link:hover:not([aria-current='page'])": { color: c("primary-pressed"), backgroundColor: c("primary-surface") },
+      ".side-link:hover:not(:disabled):not([aria-current='page'])": { color: c("primary-pressed"), backgroundColor: a("primary-surface", 0.6) },
+      ".map-chip-btn:hover": { color: c("primary-pressed"), borderColor: c("primary") },
     },
   });
 
@@ -607,7 +699,84 @@ function designSystem({ addBase, addComponents }) {
     ".field:disabled": { backgroundColor: c("muted"), cursor: "not-allowed" },
     ".field[aria-invalid='true']": { borderColor: c("destructive") },
     ".field-label": { fontSize: "0.8125rem", fontWeight: "600", color: c("muted-foreground") },
-    ".field-error": { fontSize: "0.875rem", color: c("destructive") },
+    ".field-error": { fontSize: "0.8125rem", fontWeight: "600", color: c("destructive"), animation: `rise 200ms ${ease.slow} backwards` },
+    // Grows with its text; the browser's corner grip is not used.
+    // `:where` keeps the weight of one class, so a `min-h-*` on the element still wins.
+    ":where(textarea).field": { minHeight: "4.75rem", maxHeight: "18rem", resize: "none", fieldSizing: "content" },
+    // A one-line message field starts at the height of its send button.
+    ":where(textarea[rows='1']).field": { minHeight: "var(--tap-target)" },
+    // A field the browser filled in keeps the app's colours instead of the browser's pale blue.
+    ".field:-webkit-autofill": {
+      WebkitTextFillColor: c("foreground"),
+      caretColor: c("foreground"),
+      boxShadow: `inset 0 0 0 6rem ${c("surface")}`,
+    },
+    ".field:-webkit-autofill:focus": { boxShadow: `inset 0 0 0 6rem ${c("surface")}, 0 0 0 3px ${a("primary", 0.18)}` },
+    // Search pill: glass on the left, a clear button that grows in once there is something to clear.
+    ".search-field": { position: "relative" },
+    ".search-field > .field": { borderRadius: "999px", paddingLeft: "2.75rem", paddingRight: "2.75rem" },
+    ".search-field-icon": {
+      position: "absolute",
+      zIndex: "1",
+      left: "0.9375rem",
+      top: "50%",
+      translate: "0 -50%",
+      fontSize: "1.125rem",
+      color: c("muted-foreground"),
+      pointerEvents: "none",
+      transition: "color 160ms ease",
+    },
+    ".search-field:focus-within .search-field-icon": { color: c("primary") },
+    ".search-field-clear": {
+      position: "absolute",
+      right: "0.5rem",
+      top: "50%",
+      translate: "0 -50%",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: "1.75rem",
+      height: "1.75rem",
+      borderRadius: "999px",
+      fontSize: "0.875rem",
+      backgroundColor: c("muted"),
+      color: c("muted-foreground"),
+      transition: `opacity 160ms ease, scale 220ms ${ease.settle}, background-color 160ms ease, color 160ms ease`,
+    },
+    // The button looks 28px but takes a 44px tap.
+    ".search-field-clear::after": { content: '""', position: "absolute", inset: "-0.5rem" },
+    ".search-field-clear[data-shown='false']": { opacity: "0", scale: "0.6", pointerEvents: "none" },
+    ".search-field-clear:active": { scale: "0.9" },
+    // Checkbox and radio: still the native input for keyboards and screen readers, drawn by us.
+    ".check, .radio": {
+      appearance: "none",
+      display: "inline-grid",
+      placeContent: "center",
+      flexShrink: "0",
+      width: "1.375rem",
+      height: "1.375rem",
+      margin: "0",
+      border: `1.5px solid ${c("input")}`,
+      backgroundColor: c("surface"),
+      color: c("primary-foreground"),
+      cursor: "pointer",
+      transition: control,
+    },
+    ".check": { borderRadius: "0.4375rem" },
+    ".radio": { borderRadius: "999px" },
+    ".check::before, .radio::before": { content: '""', scale: "0", transition: `scale 220ms ${ease.settle}` },
+    ".check::before": {
+      width: "0.8125rem",
+      height: "0.8125rem",
+      backgroundColor: "currentColor",
+      clipPath: "polygon(14% 47%, 3% 59%, 39% 94%, 98% 20%, 86% 9%, 38% 70%)",
+    },
+    ".radio::before": { width: "0.5625rem", height: "0.5625rem", borderRadius: "999px", backgroundColor: "currentColor" },
+    ".check:checked, .radio:checked": { borderColor: c("primary"), backgroundColor: c("primary") },
+    ".check:checked::before, .radio:checked::before": { scale: "1" },
+    ".check:active:not(:disabled), .radio:active:not(:disabled)": { transform: "scale(0.9)" },
+    ".check:disabled, .radio:disabled": { cursor: "not-allowed", opacity: "0.5" },
+    "@media (forced-colors: active)": { ".check, .radio": { appearance: "auto" } },
     // A whole row is the radio's hit area; the selected row gets a primary frame on its tint.
     ".option-row": {
       display: "flex",
@@ -621,29 +790,13 @@ function designSystem({ addBase, addComponents }) {
       cursor: "pointer",
       transition: control,
     },
+    ".option-row:active": { transform: "scale(0.99)" },
     ".option-row[data-selected='true']": {
       borderColor: c("primary"),
       backgroundColor: a("primary-surface", 0.6),
       boxShadow: `inset 0 0 0 1px ${c("primary")}`,
       fontWeight: "700",
     },
-    // Native file input. States sit on the input because ::file-selector-button rejects :enabled and :disabled after it.
-    ".file-picker": { cursor: "pointer", fontSize: "1rem", color: c("foreground") },
-    ".file-picker::file-selector-button": {
-      minHeight: "var(--tap-target)",
-      marginRight: "0.75rem",
-      padding: "0 1rem",
-      border: `1px solid ${c("input")}`,
-      borderRadius: "999px",
-      fontWeight: "700",
-      cursor: "pointer",
-      color: c("foreground"),
-      backgroundColor: c("surface"),
-      transition: control,
-    },
-    ".file-picker:enabled:active::file-selector-button": { transform: "scale(0.97)", backgroundColor: c("muted") },
-    ".file-picker:disabled": { cursor: "not-allowed", opacity: "0.6" },
-    ".file-picker:disabled::file-selector-button": { cursor: "not-allowed" },
     // Quantity stepper: a tinted pill, two round keys, a tabular count.
     ".stepper": {
       display: "flex",
@@ -740,7 +893,7 @@ function designSystem({ addBase, addComponents }) {
     },
     ".segmented-item:active": { transform: "scale(0.96)" },
     ".segmented-item[aria-selected='true'], .segmented-item[aria-selected='true']:hover": { color: c("primary-foreground"), fontWeight: "700" },
-    ".swap-in": { animation: `swap-in 280ms ${ease.settle} both` },
+    ".swap-in": { animation: `swap-in 280ms ${ease.settle} backwards` },
   });
 
   // Navigation
@@ -756,12 +909,11 @@ function designSystem({ addBase, addComponents }) {
       maxWidth: "30rem",
       padding: "0 0.375rem",
       borderRadius: "1.625rem",
-      backgroundColor: a("surface", 0.95),
-      backdropFilter: "blur(16px) saturate(1.4)",
-      WebkitBackdropFilter: "blur(16px) saturate(1.4)",
+      backgroundColor: c("surface"),
       boxShadow: `0 8px 28px ${a("shadow-tint", 0.24)}`,
     },
     ".tab-bar-inner": {
+      position: "relative",
       display: "grid",
       gridAutoFlow: "column",
       gridAutoColumns: "minmax(0, 1fr)",
@@ -790,9 +942,9 @@ function designSystem({ addBase, addComponents }) {
       height: "1.875rem",
       borderRadius: "999px",
       fontSize: "1.375rem",
-      transition: `background-color 220ms ${ease.settle}, color 160ms ease`,
+      transition: "color 160ms ease",
     },
-    ".tab-bar-item[aria-current='page'] .tab-bar-icon": { backgroundColor: c("primary"), color: c("primary-foreground") },
+    ".tab-bar-item[aria-current='page'] .tab-bar-icon": { color: c("primary-foreground") },
     // Wide screens: the same destinations as pills in the floating header; the current one is solid.
     ".nav-link": {
       position: "relative",
@@ -807,9 +959,13 @@ function designSystem({ addBase, addComponents }) {
       color: c("foreground"),
       transition: control,
     },
-    ".nav-link:hover": { color: c("primary-pressed"), backgroundColor: c("primary-surface") },
     ".nav-link:active": { transform: "scale(0.97)" },
-    ".nav-link[aria-current='page'], .nav-link[aria-current='page']:hover": { color: c("primary-foreground"), backgroundColor: c("primary"), fontWeight: "700" },
+    // The solid pill behind the current item is `.nav-thumb`, placed by `useThumb`; it slides to the next one.
+    ".nav-link[aria-current='page']": { color: c("primary-foreground"), fontWeight: "700" },
+    ".nav-thumb": { position: "absolute", left: "0", top: "0", borderRadius: "999px", backgroundColor: c("primary"), willChange: "transform" },
+    ".nav-thumb[data-ready='true']": {
+      transition: `transform 340ms ${ease.settle}, width 340ms ${ease.settle}, height 340ms ${ease.settle}, opacity 160ms ease`,
+    },
 
     // Phones (courier, admin): a floating white dock. The active tab is a primary pill that widens to show its label.
     ".dock": {
@@ -825,9 +981,7 @@ function designSystem({ addBase, addComponents }) {
       height: "var(--nav-height)",
       padding: "0.375rem",
       borderRadius: "1.625rem",
-      backgroundColor: a("surface", 0.95),
-      backdropFilter: "blur(16px) saturate(1.4)",
-      WebkitBackdropFilter: "blur(16px) saturate(1.4)",
+      backgroundColor: c("surface"),
       boxShadow: `0 8px 28px ${a("shadow-tint", 0.24)}`,
     },
     ".dock-tab": {
@@ -837,7 +991,6 @@ function designSystem({ addBase, addComponents }) {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      gap: "0.5rem",
       borderRadius: "1.25rem",
       fontSize: "1.125rem",
       color: c("muted-foreground"),
@@ -845,10 +998,20 @@ function designSystem({ addBase, addComponents }) {
     },
     ".dock-tab:active": { transform: "scale(0.96)" },
     ".dock-tab[aria-current='page']": { flexGrow: "2.4", backgroundColor: c("primary"), color: c("primary-foreground") },
-    ".dock-tab-label": { display: "none", fontSize: "0.875rem", fontWeight: "800" },
-    ".dock-tab[aria-current='page'] .dock-tab-label": { display: "inline" },
+    // The label opens with its tab; `display` would make it jump in at full size.
+    ".dock-tab-label": {
+      overflow: "hidden",
+      maxWidth: "0",
+      opacity: "0",
+      whiteSpace: "nowrap",
+      fontSize: "0.875rem",
+      fontWeight: "800",
+      transition: `max-width 360ms ${ease.settle}, margin-left 360ms ${ease.settle}, opacity 140ms ease`,
+    },
+    ".dock-tab[aria-current='page'] .dock-tab-label": { maxWidth: "6rem", marginLeft: "0.5rem", opacity: "1", transitionDelay: "0ms, 0ms, 90ms" },
     // Unread or item count on a navigation icon.
     ".count-badge": {
+      animation: `pop 260ms ${ease.pop} backwards`,
       position: "absolute",
       display: "flex",
       alignItems: "center",
@@ -904,7 +1067,6 @@ function designSystem({ addBase, addComponents }) {
     },
     ".side-link > svg": { flexShrink: "0", fontSize: "1.25rem" },
     ".side-link:active:not(:disabled)": { transform: "scale(0.98)" },
-    ".side-link:hover:not(:disabled):not([aria-current='page'])": { color: c("primary-pressed"), backgroundColor: a("primary-surface", 0.6) },
     ".side-link[aria-current='page']": { color: c("primary-foreground"), fontWeight: "700" },
     ".side-link:disabled": { cursor: "not-allowed", color: a("muted-foreground", 0.75) },
     ".sidebar[data-collapsed='true'] .side-link": { justifyContent: "center", padding: "0" },
@@ -966,10 +1128,10 @@ function designSystem({ addBase, addComponents }) {
       padding: "0.75rem 1.125rem 0.75rem 0.75rem",
       fontSize: "0.875rem",
       fontWeight: "600",
-      backgroundColor: c("surface"),
+      backgroundColor: c("layer"),
       color: c("foreground"),
       boxShadow: `${lift.layer}, 0 0 0 1px ${c("border")}`,
-      animation: `rise 240ms ${ease.slow} both`,
+      animation: `rise 240ms ${ease.slow} backwards, toast-out 220ms ease 3780ms both`,
     },
     ".toast::before": {
       content: '""',
@@ -984,11 +1146,20 @@ function designSystem({ addBase, addComponents }) {
     },
     ".toast-success::before": { backgroundColor: c("success"), backgroundImage: toastIcon("M5 12.5l4.5 4.5L19 7.5") },
     ".toast-error::before": { backgroundColor: c("destructive"), backgroundImage: toastIcon("M12 6v7M12 17.5v.1") },
+    ".dark .toast-success::before": { backgroundImage: toastIcon("M5 12.5l4.5 4.5L19 7.5", "%230d2b24") },
+    ".dark .toast-error::before": { backgroundImage: toastIcon("M12 6v7M12 17.5v.1", "%232a0f1a") },
     ".skeleton": {
+      position: "relative",
+      overflow: "hidden",
       borderRadius: "var(--radius)",
       backgroundColor: c("skeleton-base"),
-      backgroundImage: `linear-gradient(90deg, ${c("skeleton-base")} 25%, ${c("skeleton-shine")} 50%, ${c("skeleton-base")} 75%)`,
-      backgroundSize: "200% 100%",
+    },
+    // Moved by `transform`, so it runs on the compositor while the page is busy loading.
+    ".skeleton::after": {
+      content: '""',
+      position: "absolute",
+      inset: "0",
+      backgroundImage: `linear-gradient(90deg, transparent, ${c("skeleton-shine")}, transparent)`,
       animation: "shimmer 1.4s linear infinite",
     },
   });
@@ -1027,6 +1198,7 @@ function designSystem({ addBase, addComponents }) {
     ".bubble-has-photo > p": { padding: "0.25rem 0.625rem 0.3125rem" },
     ".bubble-photo": { display: "block", overflow: "hidden", borderRadius: "1rem" },
     ".bubble-photo img": {
+      transition: `scale 360ms ${ease.settle}`,
       display: "block",
       width: "100%",
       maxHeight: "20rem",
@@ -1090,7 +1262,7 @@ function designSystem({ addBase, addComponents }) {
       backgroundColor: c("rail"),
       color: c("rail-foreground"),
       boxShadow: `0 0 0 3px ${c("surface")}, 0 8px 24px ${a("shadow-tint", 0.34)}`,
-      // `scale`/`translate` (not `transform`): `animate-rise` holds `transform` after it ends.
+      // `scale`/`translate` (not `transform`), so a hover during `animate-rise` does not fight it.
       transition: `${control}, scale 260ms ${ease.settle}, translate 260ms ${ease.settle}`,
     },
     ".assistant-fab:active": { scale: "0.96", transitionDuration: "100ms" },
@@ -1264,6 +1436,7 @@ function designSystem({ addBase, addComponents }) {
       padding: "0.625rem 0",
       border: "0",
       resize: "none",
+      fieldSizing: "content",
       fontSize: "1rem",
       lineHeight: "1.5",
       backgroundColor: "transparent",
@@ -1330,9 +1503,7 @@ function designSystem({ addBase, addComponents }) {
       alignItems: "flex-end",
       justifyContent: "center",
       backgroundColor: a("scrim", 0.42),
-      backdropFilter: "blur(4px)",
-      WebkitBackdropFilter: "blur(4px)",
-      animation: "fade-in 240ms ease both",
+      animation: "fade-in 240ms ease backwards",
     },
     ".sheet-panel": {
       width: "100%",
@@ -1347,7 +1518,7 @@ function designSystem({ addBase, addComponents }) {
       borderRadius: "1.75rem 1.75rem 0 0",
       backgroundColor: c("surface"),
       boxShadow: `0 -10px 40px ${a("scrim", 0.24)}`,
-      animation: `sheet-up 360ms ${ease.slow} both`,
+      animation: `sheet-up 360ms ${ease.slow} backwards`,
     },
     ".sheet-grabber": {
       alignSelf: "center",
@@ -1368,7 +1539,7 @@ function designSystem({ addBase, addComponents }) {
       backgroundColor: a("scrim", 0.42),
       backdropFilter: "blur(4px)",
       WebkitBackdropFilter: "blur(4px)",
-      animation: "fade-in 200ms ease both",
+      animation: "fade-in 200ms ease backwards",
     },
     ".dialog-panel": {
       width: "100%",
@@ -1382,8 +1553,48 @@ function designSystem({ addBase, addComponents }) {
       borderRadius: "1.75rem",
       backgroundColor: c("surface"),
       boxShadow: `0 30px 80px ${a("scrim", 0.3)}`,
-      animation: `pop 220ms ${ease.settle} both`,
+      animation: `pop 220ms ${ease.settle} backwards`,
     },
+    ".dialog-panel:focus, .photo-zoom:focus, .sheet-panel:focus": { outline: "none" },
+    // A layer React has removed, back for a moment to close (`useLeave` in @2m/ui).
+    ".is-leaving": { pointerEvents: "none" },
+    ".is-leaving *": { animation: "none !important" },
+    ".dialog-backdrop.is-leaving": { animation: "fade-out 160ms ease both" },
+    ".dialog-backdrop.is-leaving > *": { animation: "pop-out 160ms ease both !important" },
+    ".select-menu.is-leaving": { animation: "menu-out 130ms ease both" },
+    // One photo over the dimmed page.
+    ".photo-zoom": { position: "relative", display: "flex", maxWidth: "100%", maxHeight: "100%", animation: `pop 240ms ${ease.settle} backwards` },
+    ".photo-zoom > img": { maxWidth: "100%", maxHeight: "calc(100dvh - 2rem)", borderRadius: "1.25rem", objectFit: "contain", boxShadow: lift.layer },
+    ".photo-zoom > .icon-btn": { position: "absolute", right: "0.75rem", top: "0.75rem", backgroundColor: c("surface"), boxShadow: lift.bar },
+    // `data-tip` on an element shows this instead of the browser's `title` bubble (`Tooltips` in @2m/ui).
+    ".tooltip": {
+      position: "fixed",
+      zIndex: "1100",
+      left: "0",
+      top: "0",
+      width: "max-content",
+      maxWidth: "min(18rem, calc(100vw - 1rem))",
+      padding: "0.375rem 0.75rem",
+      borderRadius: "0.875rem",
+      backgroundColor: c("foreground"),
+      color: c("background"),
+      fontSize: "0.8125rem",
+      fontWeight: "600",
+      lineHeight: "1.4",
+      boxShadow: lift.bar,
+      pointerEvents: "none",
+      opacity: "0",
+      translate: "0 0.25rem",
+      transition: `opacity 120ms ease, translate 200ms ${ease.settle}`,
+    },
+    ".tooltip[data-side='bottom']": { translate: "0 -0.25rem" },
+    ".tooltip[data-side='right']": { translate: "-0.25rem 0" },
+    ".tooltip[data-shown='true']": { opacity: "1", translate: "0 0" },
+    // Theme controls.
+    "@keyframes theme-icon": { from: { opacity: "0", transform: "rotate(-70deg) scale(0.5)" }, to: { opacity: "1", transform: "none" } },
+    ".theme-btn-icon": { display: "flex", animation: `theme-icon 320ms ${ease.settle} backwards` },
+    ".theme-option": { display: "inline-flex", alignItems: "center", gap: "0.375rem" },
+    ".theme-option > svg": { fontSize: "1.0625rem" },
     // For a dialog that holds a map or a two-column form.
     ".dialog-panel-wide": { maxWidth: "40rem" },
     // Keeps Batal and Simpan in reach while a long form scrolls under them.
@@ -1435,6 +1646,7 @@ function designSystem({ addBase, addComponents }) {
     // Inside a form the trigger matches the fields around it.
     ".dialog-panel .select-trigger, form .select-trigger": { borderRadius: "var(--radius)" },
     ".select-value": { flex: "1 1 auto", minWidth: "0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
+    ".select-value[data-empty]": { fontWeight: "500", color: c("muted-foreground") },
     ".select-icon": { flexShrink: "0", fontSize: "1.0625rem", color: c("muted-foreground"), transition: `color 160ms ease` },
     ".select-chevron": {
       flexShrink: "0",
@@ -1450,11 +1662,11 @@ function designSystem({ addBase, addComponents }) {
       flexDirection: "column",
       padding: "0.375rem",
       borderRadius: "1.25rem",
-      backgroundColor: c("surface"),
+      backgroundColor: c("layer"),
       boxShadow: `${lift.layer}, 0 0 0 1px ${c("border")}`,
       overflowY: "auto",
       overscrollBehavior: "contain",
-      animation: `menu-in 200ms ${ease.settle} both`,
+      animation: `menu-in 200ms ${ease.settle} backwards`,
     },
     ".select-menu:focus-visible": { outline: "none" },
     // Slides between options under the pointer or the keyboard, so the highlight travels instead of blinking.
@@ -1485,6 +1697,7 @@ function designSystem({ addBase, addComponents }) {
       transition: `transform 160ms ${ease.settle}`,
     },
     ".select-option:active": { transform: "scale(0.985)" },
+    "@media (pointer: coarse)": { ".select-option": { minHeight: "3rem" } },
     ".select-option[aria-selected='true']": { fontWeight: "700", color: c("primary-pressed") },
     ".select-option[aria-disabled='true']": { cursor: "not-allowed", opacity: "0.45" },
     ".select-option-check": {
@@ -1593,7 +1806,7 @@ function designSystem({ addBase, addComponents }) {
       // A plain space beside an inline-block number looked glued ("Stok200") at 12px bold; real spaces stay for
       // copy and screen readers, this only widens them.
       marginInline: "0.12em",
-      animation: `stock-tick 260ms ${ease.settle} both`,
+      animation: `stock-tick 260ms ${ease.settle} backwards`,
     },
     // Courier work status on the blue panel: mint and breathing when ready, white when delivering, a hollow ring when offline.
     ".status-dot": {
@@ -1699,6 +1912,9 @@ function designSystem({ addBase, addComponents }) {
       transition: control,
     },
     ".photo-add:active": { transform: "scale(0.97)" },
+    // Full width: one photo to take (courier proof), then a button-high strip to replace it.
+    ".photo-add-wide": { aspectRatio: "auto", minHeight: "8.5rem", fontSize: "1rem" },
+    ".photo-add-row": { aspectRatio: "auto", flexDirection: "row", gap: "0.5rem", minHeight: "3.5rem", fontSize: "1rem" },
     ".photo-add:focus-within": { outline: `2px solid ${c("ring")}`, outlineOffset: "2px" },
     ".photo-add[aria-disabled='true']": { cursor: "not-allowed", opacity: "0.5" },
     // Customer product page: one swipeable track (native scroll snap gives 1:1 tracking and momentum),
@@ -1711,13 +1927,14 @@ function designSystem({ addBase, addComponents }) {
       scrollSnapType: "x mandatory",
       overscrollBehaviorX: "contain",
       borderRadius: "1.625rem",
-      backgroundColor: c("surface"),
+      isolation: "isolate",
+      backgroundColor: c("photo"),
       boxShadow: lift.card,
       scrollbarWidth: "none",
     },
     ".gallery-track::-webkit-scrollbar": { display: "none" },
     ".gallery-slide": { flex: "0 0 100%", scrollSnapAlign: "center", scrollSnapStop: "always" },
-    ".gallery-slide > img": { width: "100%", height: "100%", objectFit: "cover" },
+    ".gallery-slide > img, .gallery-thumb > img": { width: "100%", height: "100%", objectFit: "cover", mixBlendMode: "multiply" },
     ".gallery-thumb": {
       flexShrink: "0",
       width: "4.25rem",
@@ -1725,11 +1942,11 @@ function designSystem({ addBase, addComponents }) {
       overflow: "hidden",
       borderRadius: "var(--radius)",
       border: `1px solid ${c("border")}`,
-      backgroundColor: c("muted"),
+      isolation: "isolate",
+      backgroundColor: c("photo"),
       opacity: "0.7",
       transition: control + ", opacity 160ms ease",
     },
-    ".gallery-thumb > img": { width: "100%", height: "100%", objectFit: "cover" },
     ".gallery-thumb:active": { transform: "scale(0.96)" },
     ".gallery-thumb[aria-current='true']": { opacity: "1", borderColor: c("primary"), boxShadow: `0 0 0 1px ${c("primary")}` },
     ".gallery-dot": {
@@ -1741,7 +1958,7 @@ function designSystem({ addBase, addComponents }) {
     },
     ".gallery-dot[aria-current='true']": { width: "1.125rem", backgroundColor: c("primary") },
     // Catalogue card: a white tile. The whole card lifts on hover.
-    // The lift uses `translate`/`scale`, not `transform`, because `animate-rise` holds `transform` after it ends.
+    // The lift uses `translate`/`scale`, not `transform`, so a hover during `animate-rise` does not fight it.
     ".product-card": {
       display: "flex",
       flexDirection: "column",
@@ -1766,7 +1983,8 @@ function designSystem({ addBase, addComponents }) {
     },
     ".product-card-photo > img, .product-card-photo > svg": { transition: `scale 360ms ${ease.settle}` },
     // Packs are shot on white: show the whole pack instead of cropping it.
-    ".product-card-photo > img": { width: "100%", height: "100%", objectFit: "contain" },
+    ".product-card-photo:has(> img)": { isolation: "isolate", backgroundColor: c("photo") },
+    ".product-card-photo > img": { width: "100%", height: "100%", objectFit: "contain", mixBlendMode: "multiply" },
     // A category (or any filter) in a side list: colour chip and name; the current one is a solid pill.
     ".cat-item": {
       display: "flex",
@@ -1849,6 +2067,8 @@ function designSystem({ addBase, addComponents }) {
 
 export default {
   darkMode: ["class"],
+  // `hover:` utilities follow the same rule as the components: only where there is a pointer, so nothing sticks on touch.
+  future: { hoverOnlyWhenSupported: true },
   plugins: [designSystem],
   theme: {
     extend: {
@@ -1874,6 +2094,7 @@ export default {
         success: { DEFAULT: hsl("success"), foreground: hsl("success-foreground"), surface: hsl("success-surface") },
         warning: { DEFAULT: hsl("warning"), surface: hsl("warning-surface") },
         info: { DEFAULT: hsl("info"), surface: hsl("info-surface") },
+        photo: hsl("photo"),
         rail: { DEFAULT: hsl("rail"), foreground: hsl("rail-foreground"), muted: hsl("rail-muted") },
       },
       fontFamily: {
@@ -1899,9 +2120,9 @@ export default {
         nav: ease.nav,
       },
       animation: {
-        rise: `rise 360ms ${ease.slow} both`,
-        "fade-in": "fade-in 240ms ease both",
-        pop: `pop 220ms ${ease.settle} both`,
+        rise: `rise 360ms ${ease.slow} backwards`,
+        "fade-in": "fade-in 240ms ease backwards",
+        pop: `pop 220ms ${ease.settle} backwards`,
       },
     },
   },

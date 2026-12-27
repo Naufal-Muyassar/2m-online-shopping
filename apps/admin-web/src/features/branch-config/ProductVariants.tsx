@@ -8,8 +8,7 @@ import {
   type ProductGroup,
   type ProductGroupsResponse,
 } from "@2m/shared";
-import { Dialog } from "../../components/Dialog";
-import { Select } from "../../components/Select";
+import { Dialog, Select } from "@2m/ui";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 
@@ -116,7 +115,7 @@ export function VariantFields({
       <label className="flex min-h-11 items-center gap-2.5 text-sm font-semibold">
         <input
           type="checkbox"
-          className="size-5 accent-primary"
+          className="check"
           checked={value.isEcer}
           disabled={disabled}
           onChange={(e) => onChange({ ...value, isEcer: e.target.checked })}
@@ -174,7 +173,7 @@ function GroupRow({ group }: { group: ProductGroup }) {
         type="button"
         className="btn btn-danger-quiet btn-sm"
         disabled={group.product_count > 0 || busy}
-        title={group.product_count > 0 ? "Keluarkan produknya dulu" : undefined}
+        data-tip={group.product_count > 0 ? "Keluarkan produknya dulu" : undefined}
         aria-label={`Hapus grup ${group.name}`}
         onClick={() => remove.mutate()}
       >
@@ -199,7 +198,7 @@ export function ProductGroupsDialog({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Dialog title="Grup varian" wide>
+    <Dialog title="Grup varian" wide onClose={onClose}>
       <div className="flex flex-col gap-4">
         <form
           className="flex gap-2"

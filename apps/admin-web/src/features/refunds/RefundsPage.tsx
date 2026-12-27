@@ -1,27 +1,23 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import axios from "axios";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   REFUND_REASON_LABELS,
   formatIDR,
   type AdminCompleteRefundRequest,
   type AdminCreateRefundRequest,
   type AdminRefund,
-  type AdminRefundsResponse,
   type RefundProofUploadResponse,
   type RefundStatus,
 } from "@2m/shared";
+import { Dialog, Segmented, useSwapX } from "@2m/ui";
 import { api, errorMessage } from "../../lib/api";
 import { compressImage } from "../../lib/image";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
-import { Dialog } from "../../components/Dialog";
-import { Segmented } from "../../components/Segmented";
 import { IconImage, IconPlus } from "../../components/Icons";
 import { useBranch } from "../branch-config/BranchProvider";
-
-type State = "open" | "completed";
-const KEY = "admin-refunds";
+import { REFUNDS_KEY, useRefunds, type RefundsState } from "./hooks";
 
 const STATUS: Record<RefundStatus, { label: string; pill: string }> = {
   NEEDS_DESTINATION: { label: "Menunggu rekening", pill: "pill-warning" },
@@ -32,21 +28,10 @@ const STATUS: Record<RefundStatus, { label: string; pill: string }> = {
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export function useRefunds(state: State, pollMs = 15_000) {
-  const { branchId } = useBranch();
-  return useQuery({
-    queryKey: [KEY, branchId, state],
-    enabled: !!branchId,
-    refetchInterval: pollMs,
-    queryFn: async () =>
-      (await api.get<AdminRefundsResponse>("/admin/refunds", { params: { branch_id: branchId, state } })).data.refunds,
-  });
-}
-
 function useInvalidate() {
   const qc = useQueryClient();
   const { branchId } = useBranch();
-  return () => qc.invalidateQueries({ queryKey: [KEY, branchId] });
+  return () => qc.invalidateQueries({ queryKey: [REFUNDS_KEY, branchId] });
 }
 
 function Destination({ r }: { r: AdminRefund }) {
@@ -107,7 +92,7 @@ function CompleteDialog({ refund, onClose }: { refund: AdminRefund; onClose: () 
 
   const busy = upload.isPending || complete.isPending;
   return (
-    <Dialog title={`Bayar refund ${refund.order_code}`}>
+    <Dialog title={`Bayar refund ${refund.order_code}`} onClose={complete.isPending ? undefined : onClose}>
       <div className="flex flex-col gap-1 border-y border-border py-3">
         <p className="t-label">Transfer ke {refund.customer_name}</p>
         <p className="t-figure">{formatIDR(refund.amount)}</p>
@@ -181,7 +166,7 @@ function CompleteDialog({ refund, onClose }: { refund: AdminRefund; onClose: () 
 
 function ProofDialog({ refund, onClose }: { refund: AdminRefund; onClose: () => void }) {
   return (
-    <Dialog title={`Bukti refund ${refund.order_code}`}>
+    <Dialog title={`Bukti refund ${refund.order_code}`} onClose={onClose}>
       <div className="flex flex-col gap-1 border-y border-border py-3">
         <p className="t-figure">{formatIDR(refund.amount)}</p>
         <p className="text-sm">
@@ -237,7 +222,7 @@ function ManualDialog({ onClose }: { onClose: () => void }) {
     : undefined) as number | undefined;
 
   return (
-    <Dialog title="Refund manual">
+    <Dialog title="Refund manual" onClose={create.isPending ? undefined : onClose}>
       <p className="text-sm text-muted-foreground">
         Untuk pesanan yang sudah dibayar, misalnya barang rusak atau gagal kirim. Customer akan diminta mengisi rekening tujuan.
       </p>
@@ -285,10 +270,11 @@ function ManualDialog({ onClose }: { onClose: () => void }) {
 
 export function RefundsPage() {
   const { branchId } = useBranch();
-  const [state, setState] = useState<State>("open");
+  const [state, setState] = useState<RefundsState>("open");
   const [open, setOpen] = useState<{ dialog: "complete" | "proof"; id: string } | "manual" | null>(null);
   const list = useRefunds(state);
   const openCount = useRefunds("open").data?.length;
+  const swapX = useSwapX(state === "open" ? 0 : 1);
 
   if (!branchId) return <p className="p-4 text-sm text-muted-foreground md:p-6">Pilih cabang…</p>;
 
@@ -320,83 +306,85 @@ export function RefundsPage() {
         ]}
       />
 
-      {list.isLoading && (
-        <div className="space-y-3" role="status" aria-busy="true" aria-label="Memuat">
-          <div className="skeleton h-14" />
-          <div className="skeleton h-14" />
-        </div>
-      )}
-      {list.isError && (
-        <p className="alert-box" role="alert">
-          {list.data ? "Gagal memperbarui daftar. Data di bawah mungkin sudah lama." : errorMessage(list.error)}
-        </p>
-      )}
-      {list.isSuccess && refunds.length === 0 && (
-        <div className="empty-state">
-          <p className="t-title">{state === "open" ? "Tidak ada refund yang menunggu." : "Belum ada refund yang selesai."}</p>
-          <p className="text-muted-foreground">
-            {state === "open"
-              ? "Refund dibuat otomatis saat pesanan yang sudah dibayar dibatalkan, gagal diantar, atau barangnya kurang."
-              : "Refund yang sudah ditransfer dan diberi bukti muncul di sini."}
+      <div key={state} className="swap-in flex flex-col gap-5" style={{ "--swap-x": swapX } as CSSProperties}>
+        {list.isLoading && (
+          <div className="space-y-3" role="status" aria-busy="true" aria-label="Memuat">
+            <div className="skeleton h-14" />
+            <div className="skeleton h-14" />
+          </div>
+        )}
+        {list.isError && (
+          <p className="alert-box" role="alert">
+            {list.data ? "Gagal memperbarui daftar. Data di bawah mungkin sudah lama." : errorMessage(list.error)}
           </p>
-        </div>
-      )}
-      {refunds.length > 0 && (
-        <div className="card animate-rise overflow-hidden p-0 md:p-0">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Pesanan</th>
-                <th>Alasan</th>
-                <th className="text-right">Jumlah</th>
-                <th>Rekening tujuan</th>
-                <th>Status</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {refunds.map((r) => (
-                <tr key={r.id}>
-                  <td data-primary>
-                    <span className="flex flex-col">
-                      <span className="whitespace-nowrap font-extrabold tracking-tight tabular-nums">{r.order_code}</span>
-                      <span className="text-muted-foreground">{r.customer_name}</span>
-                    </span>
-                  </td>
-                  <td data-label="Alasan">
-                    <span className="flex flex-col">
-                      <span>{REFUND_REASON_LABELS[r.reason]}</span>
-                      {r.note && <span className="text-muted-foreground">{r.note}</span>}
-                      <span className="t-label tabular-nums">{dateTime(r.created_at)}</span>
-                    </span>
-                  </td>
-                  <td data-label="Jumlah" className="text-base font-extrabold tabular-nums tracking-tight md:text-right">
-                    {formatIDR(r.amount)}
-                  </td>
-                  <td data-label="Rekening">
-                    <Destination r={r} />
-                  </td>
-                  <td data-label="Status">
-                    <span className={cn("pill pill-dot", STATUS[r.status].pill)}>{STATUS[r.status].label}</span>
-                  </td>
-                  <td data-actions className="md:whitespace-nowrap md:text-right">
-                    {r.status === "READY" && (
-                      <button className="btn btn-primary btn-sm" onClick={() => setOpen({ dialog: "complete", id: r.id })}>
-                        Bayar &amp; unggah bukti
-                      </button>
-                    )}
-                    {r.status === "COMPLETED" && (
-                      <button className="btn btn-secondary btn-sm" onClick={() => setOpen({ dialog: "proof", id: r.id })}>
-                        <IconImage aria-hidden="true" /> Lihat bukti
-                      </button>
-                    )}
-                  </td>
+        )}
+        {list.isSuccess && refunds.length === 0 && (
+          <div className="empty-state">
+            <p className="t-title">{state === "open" ? "Tidak ada refund yang menunggu." : "Belum ada refund yang selesai."}</p>
+            <p className="text-muted-foreground">
+              {state === "open"
+                ? "Refund dibuat otomatis saat pesanan yang sudah dibayar dibatalkan, gagal diantar, atau barangnya kurang."
+                : "Refund yang sudah ditransfer dan diberi bukti muncul di sini."}
+            </p>
+          </div>
+        )}
+        {refunds.length > 0 && (
+          <div className="card overflow-hidden p-0 md:p-0">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Pesanan</th>
+                  <th>Alasan</th>
+                  <th className="text-right">Jumlah</th>
+                  <th>Rekening tujuan</th>
+                  <th>Status</th>
+                  <th />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {refunds.map((r) => (
+                  <tr key={r.id}>
+                    <td data-primary>
+                      <span className="flex flex-col">
+                        <span className="whitespace-nowrap font-extrabold tracking-tight tabular-nums">{r.order_code}</span>
+                        <span className="text-muted-foreground">{r.customer_name}</span>
+                      </span>
+                    </td>
+                    <td data-label="Alasan">
+                      <span className="flex flex-col">
+                        <span>{REFUND_REASON_LABELS[r.reason]}</span>
+                        {r.note && <span className="text-muted-foreground">{r.note}</span>}
+                        <span className="t-label tabular-nums">{dateTime(r.created_at)}</span>
+                      </span>
+                    </td>
+                    <td data-label="Jumlah" className="text-base font-extrabold tabular-nums tracking-tight md:text-right">
+                      {formatIDR(r.amount)}
+                    </td>
+                    <td data-label="Rekening">
+                      <Destination r={r} />
+                    </td>
+                    <td data-label="Status">
+                      <span className={cn("pill pill-dot", STATUS[r.status].pill)}>{STATUS[r.status].label}</span>
+                    </td>
+                    <td data-actions className="md:whitespace-nowrap md:text-right">
+                      {r.status === "READY" && (
+                        <button className="btn btn-primary btn-sm" onClick={() => setOpen({ dialog: "complete", id: r.id })}>
+                          Bayar &amp; unggah bukti
+                        </button>
+                      )}
+                      {r.status === "COMPLETED" && (
+                        <button className="btn btn-secondary btn-sm" onClick={() => setOpen({ dialog: "proof", id: r.id })}>
+                          <IconImage aria-hidden="true" /> Lihat bukti
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       {open === "manual" && <ManualDialog onClose={close} />}
       {selected && typeof open === "object" && open?.dialog === "complete" && <CompleteDialog refund={selected} onClose={close} />}

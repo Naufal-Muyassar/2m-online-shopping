@@ -11,9 +11,8 @@ import type {
   UpdateBranchAdmin,
   UpdateBranchAdminResponse,
 } from "@2m/shared";
-import { Dialog } from "../../components/Dialog";
+import { Dialog, Select } from "@2m/ui";
 import { IconStore } from "../../components/Icons";
-import { Select } from "../../components/Select";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { BRANCH_CONTEXT_KEY, useAllBranches, useBranch } from "./BranchProvider";
@@ -119,7 +118,7 @@ function NewBranchDialog({ branches, onClose }: { branches: SuperBranch[]; onClo
   const busy = create.isPending;
 
   return (
-    <Dialog title="Cabang baru" wide>
+    <Dialog title="Cabang baru" wide onClose={busy ? undefined : onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -162,7 +161,7 @@ function NewBranchDialog({ branches, onClose }: { branches: SuperBranch[]; onClo
         <label className="option-row" data-selected={active}>
           <input
             type="checkbox"
-            className="size-5 shrink-0 accent-primary"
+            className="check"
             checked={active}
             onChange={(e) => setActive(e.target.checked)}
             disabled={busy}
@@ -206,7 +205,7 @@ function NewAdminDialog({ branch, onClose }: { branch: SuperBranch; onClose: () 
   const busy = create.isPending;
 
   return (
-    <Dialog title={`Tambah admin ${branch.name}`} wide>
+    <Dialog title={`Tambah admin ${branch.name}`} wide onClose={busy ? undefined : onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -248,7 +247,7 @@ function ToggleDialog({ branch, onClose }: { branch: SuperBranch; onClose: () =>
   });
 
   return (
-    <Dialog title={opening ? `Aktifkan ${branch.name}?` : `Nonaktifkan ${branch.name}?`}>
+    <Dialog title={opening ? `Aktifkan ${branch.name}?` : `Nonaktifkan ${branch.name}?`} onClose={toggle.isPending ? undefined : onClose}>
       <p className="text-muted-foreground">
         {opening
           ? "Pelanggan bisa memilih cabang ini dan memesan produk yang stoknya sudah diisi."
@@ -325,7 +324,7 @@ function EditAdminDialog({
   const busy = save.isPending;
 
   return (
-    <Dialog title={`Ubah akun ${admin.name}`} wide>
+    <Dialog title={`Ubah akun ${admin.name}`} wide onClose={busy ? undefined : onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -393,7 +392,7 @@ function EditAdminDialog({
         <label className="option-row" data-selected={active}>
           <input
             type="checkbox"
-            className="size-5 shrink-0 accent-primary"
+            className="check"
             checked={active}
             onChange={(e) => setActive(e.target.checked)}
             disabled={busy}

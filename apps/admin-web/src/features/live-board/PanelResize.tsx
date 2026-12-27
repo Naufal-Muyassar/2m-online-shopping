@@ -109,7 +109,7 @@ export function ResizeHandle({ width, onDrag, onCommit }: HandleProps) {
       aria-valuemax={Math.round(maxWidth(container()))}
       aria-valuenow={width}
       tabIndex={0}
-      title="Seret untuk mengubah lebar, klik dua kali untuk mengembalikan"
+      data-tip="Seret untuk mengubah lebar, klik dua kali untuk mengembalikan"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={end}

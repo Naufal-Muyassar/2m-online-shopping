@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from "react";
-import { Link, Navigate, Outlet, useLocation, useMatch } from "react-router-dom";
+import { Suspense, useEffect, useRef, type MutableRefObject, type ReactNode } from "react";
+import { Link, Navigate, Outlet, useLocation, useMatch, useNavigationType } from "react-router-dom";
 import { LogoMark } from "@2m/brand";
+import { ErrorBoundary, ThemeButton, usePageMotion, useThumb } from "@2m/ui";
 import { useAuth } from "../lib/auth";
 import { useBranches, useCart, useChatThreads } from "../lib/queries";
 import { cn } from "../lib/utils";
@@ -13,14 +14,24 @@ function CartCount({ branchId, className }: { branchId: string; className?: stri
   const { data } = useCart(branchId);
   const count = data?.items.reduce((n, i) => n + i.qty, 0) ?? 0;
   if (count <= 0) return null;
-  return <span className={cn("count-badge", className)}>{count}</span>;
+  // Keyed by the number, so a change gives one small pop.
+  return (
+    <span key={count} className={cn("count-badge", className)}>
+      {count}
+    </span>
+  );
 }
 
 function ChatCount({ className }: { className?: string }) {
   const { data } = useChatThreads("customer_admin");
   const count = data?.reduce((n, t) => n + t.unread_count, 0) ?? 0;
   if (count <= 0) return null;
-  return <span className={cn("count-badge", className)}>{count}</span>;
+  // Keyed by the number, so a change gives one small pop.
+  return (
+    <span key={count} className={cn("count-badge", className)}>
+      {count}
+    </span>
+  );
 }
 
 interface Tab {
@@ -39,6 +50,37 @@ const BADGE_INLINE = "static";
 
 export const CATALOG_SEARCH_ID = "catalog-search";
 
+// The tab a path belongs to, in tab bar order; -1 for a page that is opened from one of them.
+function tabIndex(path: string) {
+  if (/^\/b\/[^/]+$/.test(path)) return 0;
+  if (/^\/b\/[^/]+\/cart$/.test(path)) return 1;
+  return ["", "", "/orders", "/chat", "/account", "/bantuan"].indexOf(path);
+}
+
+// Any page, whatever its frame. Tabs slide the way the bar reads; other pages come in from the right and leave to it.
+function Page({ lastPath }: { lastPath: MutableRefObject<string> }) {
+  const { pathname, state } = useLocation();
+  const action = useNavigationType();
+  const page = useRef<HTMLDivElement>(null);
+  usePageMotion(page, pathname, (from) => {
+    // Another size of the same product: the reader stays where the size buttons are.
+    if ((state as { variantSwitch?: boolean } | null)?.variantSwitch) return null;
+    const back = action === "POP";
+    const [a, b] = [tabIndex(from), tabIndex(pathname)];
+    const step = a >= 0 && b >= 0 ? Math.sign(b - a) : back ? -1 : 1;
+    return { x: 16 * step, toTop: !back };
+  }, lastPath);
+  return (
+    <div ref={page} className="flex min-w-0 flex-1 flex-col">
+      <ErrorBoundary resetKey={pathname} detail="Coba lagi. Kalau masih gagal, tutup lalu buka lagi aplikasinya.">
+        <Suspense fallback={<PageSkeleton />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}
+
 export function Layout() {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -56,7 +98,17 @@ export function Layout() {
   const branchId = urlBranchId ?? localStorage.getItem(LAST_BRANCH_KEY) ?? undefined;
   const branch = useBranches().data?.find((b) => b.id === branchId);
 
-  if (inChatRoom || inAssistant) return <Outlet />;
+  // These fill the screen by themselves, without the header and the tab bar.
+  const bare = inChatRoom || inAssistant || pathname === "/login" || pathname === "/register";
+  const nav = useRef<HTMLElement>(null);
+  const tabBar = useRef<HTMLDivElement>(null);
+  const navKey = `${pathname}:${!!user}:${bare}`;
+  const navThumb = useThumb(nav, "[aria-current='page']", navKey);
+  const tabThumb = useThumb(tabBar, "[aria-current='page'] .tab-bar-icon", navKey);
+
+  const lastPath = useRef(pathname);
+
+  if (bare) return <Page lastPath={lastPath} />;
 
   const catalogTo = branchId ? `/b/${branchId}` : "/";
   const tabs: Tab[] = [{ key: "catalog", to: catalogTo, label: "Katalog", icon: <IconStore />, active: pathname === catalogTo || pathname.startsWith(`${catalogTo}/p/`) }];
@@ -105,7 +157,8 @@ export function Layout() {
           </span>
         </Link>
 
-        <nav aria-label="Navigasi utama" className="ml-auto hidden items-center gap-0.5 md:flex">
+        <nav ref={nav} aria-label="Navigasi utama" className="relative ml-auto hidden items-center gap-0.5 md:flex">
+          <span aria-hidden="true" className="nav-thumb" data-ready={navThumb.ready} style={navThumb.style} />
           {tabs.map((t) => (
             <Link key={t.key} to={t.to} aria-current={t.active ? "page" : undefined} className="nav-link px-2.5 lg:px-3">
               <span className="hidden text-lg lg:block">{t.icon}</span>
@@ -120,6 +173,8 @@ export function Layout() {
             Bantuan
           </Link>
         </nav>
+        {/* Below lg the header is full; the same choice sits in Akun. */}
+        <ThemeButton className="hidden lg:inline-flex" />
 
         {/* The phone tab bar is full at five, so help sits in the header there. */}
         <div className="ml-auto flex shrink-0 gap-2 md:hidden">
@@ -148,14 +203,15 @@ export function Layout() {
             : "pb-[calc(var(--nav-height)+1.5rem+env(safe-area-inset-bottom))] md:pb-10",
         )}
       >
-        <Outlet />
+        <Page lastPath={lastPath} />
       </div>
 
       {onCatalog && user && branchId && <CartBar branchId={branchId} />}
       {showFab && <AssistantFab />}
 
       <nav className="tab-bar md:hidden" aria-label="Navigasi utama">
-        <div className="tab-bar-inner">
+        <div ref={tabBar} className="tab-bar-inner">
+          <span aria-hidden="true" className="nav-thumb" data-ready={tabThumb.ready} style={tabThumb.style} />
           {tabs.map((t) => (
             <Link key={t.key} to={t.to} aria-current={t.active ? "page" : undefined} className="tab-bar-item">
               <span className="tab-bar-icon">{t.icon}</span>

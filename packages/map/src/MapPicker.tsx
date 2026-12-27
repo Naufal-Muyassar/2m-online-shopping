@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import { addZoom, removeMap } from "./leaflet";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 
@@ -37,8 +38,9 @@ export function MapPicker({ area, value, onChange, className, ariaLabel = "Peta 
 
   useEffect(() => {
     if (!el.current) return;
-    const m = L.map(el.current).setView(value ?? area ?? FALLBACK, 14);
+    const m = L.map(el.current, { zoomControl: false }).setView(value ?? area ?? FALLBACK, 14);
     L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(m);
+    addZoom(m, "topleft");
     m.attributionControl.setPrefix(false);
     m.on("click", (e: L.LeafletMouseEvent) => onChangeRef.current({ lat: e.latlng.lat, lng: e.latlng.lng }));
     map.current = m;
@@ -46,7 +48,7 @@ export function MapPicker({ area, value, onChange, className, ariaLabel = "Peta 
     resize.observe(el.current);
     return () => {
       resize.disconnect();
-      m.remove();
+      removeMap(m);
       map.current = null;
       pin.current = null;
       circle.current = null;

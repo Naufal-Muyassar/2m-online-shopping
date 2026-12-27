@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useModal } from "./Layer";
+import { reducedMotion } from "./motion";
 
 // Apple-style spring parameters: damping ratio (1 = no overshoot) and response in seconds.
 interface Spring {
@@ -18,7 +20,6 @@ const DECELERATION = 0.99;
 
 const project = (velocity: number) => ((velocity / 1000) * DECELERATION) / (1 - DECELERATION);
 const rubberband = (overshoot: number, dimension: number, c = 0.55) => (overshoot * dimension * c) / (dimension + c * overshoot);
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 interface Drag {
   id: number;
@@ -31,6 +32,8 @@ interface Drag {
 interface Props {
   labelledBy: string;
   onClose: () => void;
+  /** While a request is pending the sheet stays: a pull springs back and Escape does nothing. */
+  locked?: boolean;
   /** Gets `close`, which slides the sheet away before calling `onClose`. */
   children: (close: () => void) => ReactNode;
 }
@@ -40,7 +43,7 @@ interface Props {
  * and a spring on release that takes the finger's velocity and projects it to pick open or closed.
  * Anywhere on the sheet drags when its content does not scroll; otherwise only `[data-sheet-drag]`.
  */
-export function BottomSheet({ labelledBy, onClose, children }: Props) {
+export function BottomSheet({ labelledBy, onClose, locked = false, children }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const y = useRef(0);
@@ -48,8 +51,9 @@ export function BottomSheet({ labelledBy, onClose, children }: Props) {
   const frame = useRef(0);
   const animating = useRef(false);
   const closing = useRef(false);
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
   const drag = useRef<Drag | null>(null);
-  const [opener] = useState(() => document.activeElement as HTMLElement | null);
   const [scrollable, setScrollable] = useState(false);
 
   const height = () => panelRef.current?.offsetHeight ?? window.innerHeight;
@@ -109,7 +113,7 @@ export function BottomSheet({ labelledBy, onClose, children }: Props) {
   );
 
   const close = useCallback(() => {
-    if (closing.current) return;
+    if (closing.current || lockedRef.current) return;
     setDismissing(true);
     springTo(height(), DISMISS, onClose);
   }, [springTo, onClose]);
@@ -124,19 +128,7 @@ export function BottomSheet({ labelledBy, onClose, children }: Props) {
     return () => cancelAnimationFrame(frame.current);
   }, [paint, springTo]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = overflow;
-      document.removeEventListener("keydown", onKey);
-      opener?.focus();
-    };
-  }, [close, opener]);
+  const onKeyDown = useModal(panelRef, close);
 
   function begin(e: PointerEvent<HTMLDivElement>, d: Drag) {
     cancelAnimationFrame(frame.current);
@@ -150,7 +142,10 @@ export function BottomSheet({ labelledBy, onClose, children }: Props) {
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    if (scrollable && !(e.target as Element).closest("[data-sheet-drag]")) return;
+    const target = e.target as Element;
+    if (scrollable && !target.closest("[data-sheet-drag]")) return;
+    // Selecting text in a field is not a pull.
+    if (target.closest("input, textarea")) return;
     const d: Drag = { id: e.pointerId, startY: e.clientY, startSheet: y.current, active: false, history: [] };
     drag.current = d;
     // A sheet already in motion is caught straight away, mid-flight.
@@ -184,7 +179,7 @@ export function BottomSheet({ labelledBy, onClose, children }: Props) {
     const last = d.history[d.history.length - 1];
     const v = !cancelled && first && last && last.t > first.t ? ((last.y - first.y) / (last.t - first.t)) * 1000 : 0;
     velocity.current = v;
-    if (y.current + project(v) > height() / 2) {
+    if (!locked && y.current + project(v) > height() / 2) {
       setDismissing(true);
       springTo(height(), { ...DISMISS, response: 0.25 }, onClose);
     } else {
@@ -200,6 +195,8 @@ export function BottomSheet({ labelledBy, onClose, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
+        tabIndex={-1}
+        onKeyDown={onKeyDown}
         className="sheet-panel relative z-[1] will-change-transform"
         style={{ animation: "none", touchAction: scrollable ? "pan-y" : "none" }}
         onPointerDown={onPointerDown}

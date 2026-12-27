@@ -134,7 +134,7 @@ function FullscreenTracking({
           <IconBack className="text-lg" />
           Kembali
         </button>
-        <button type="button" onClick={() => setFit((n) => n + 1)} aria-label="Pusatkan peta" title="Pusatkan peta" className="material-chip map-chip-btn map-chip-icon">
+        <button type="button" onClick={() => setFit((n) => n + 1)} aria-label="Pusatkan peta" data-tip="Pusatkan peta" className="material-chip map-chip-btn map-chip-icon">
           <IconLocate className="text-lg" />
         </button>
       </div>
@@ -248,7 +248,7 @@ export function TrackingCard(props: Props) {
         <Freshness t={active} age={age} />
       </div>
 
-      {/* Portalled: the card's entry animation leaves a transform, which would trap a fixed child inside the card. */}
+      {/* Portalled: a transform on the way in (the card, the page) would trap a fixed child. */}
       {full && createPortal(<FullscreenTracking {...props} t={active} age={age} markers={markers} onClose={closeFull} />, document.body)}
     </section>
   );

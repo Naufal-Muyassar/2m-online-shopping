@@ -9,10 +9,7 @@ import {
   type ChatOpenRequest,
   type MetaConfigResponse,
 } from "@2m/shared";
-import { DatePicker, toIsoDate } from "../../components/DatePicker";
-import { Dialog } from "../../components/Dialog";
-import { Select } from "../../components/Select";
-import { Segmented, useSwapX } from "../../components/Segmented";
+import { DatePicker, Dialog, Segmented, Select, toIsoDate, useSwapX } from "@2m/ui";
 import { api, errorMessage } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useToast } from "../../lib/toast";
@@ -81,7 +78,7 @@ function AssignDialog({ order, onClose }: { order: AdminOrder; onClose: () => vo
   });
 
   return (
-    <Dialog title={`Tugaskan ${order.code}`}>
+    <Dialog title={`Tugaskan ${order.code}`} onClose={assign.isPending ? undefined : onClose}>
       <div className="field-label flex flex-col gap-1.5">
         <span>Kurir (IDLE)</span>
         <Select
@@ -136,7 +133,7 @@ function ReleaseDialog({ order, onClose }: { order: AdminOrder; onClose: () => v
   });
 
   return (
-    <Dialog title={`Lepas kurir dari ${order.code}?`}>
+    <Dialog title={`Lepas kurir dari ${order.code}?`} onClose={release.isPending ? undefined : onClose}>
       <p className="text-sm text-muted-foreground">
         Order kembali ke "Menunggu kurir"{order.assigned_courier ? ` dan ${order.assigned_courier.name} menjadi IDLE` : ""}.
       </p>
@@ -199,7 +196,7 @@ function CancelDialog({ order, onClose }: { order: AdminOrder; onClose: () => vo
   });
 
   return (
-    <Dialog title={`Batalkan ${order.code}?`}>
+    <Dialog title={`Batalkan ${order.code}?`} onClose={cancel.isPending ? undefined : onClose}>
       <p className="text-sm text-muted-foreground">
         Pelanggan melihat order ini sebagai Dibatalkan beserta alasannya, dan barangnya kembali bisa dijual
         {order.assigned_courier ? `. ${order.assigned_courier.name} kembali siap menerima order` : ""}.

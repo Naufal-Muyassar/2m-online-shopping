@@ -9,6 +9,7 @@ import {
   type RefundMethod,
   type RefundStatus,
 } from "@2m/shared";
+import { PhotoZoom, Select } from "@2m/ui";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
@@ -62,22 +63,23 @@ function DestinationForm({ orderId, refund, onDone }: { orderId: string; refund:
                 setMethod(m);
                 setProvider(REFUND_PROVIDERS[m][0]!);
               }}
-              className="size-5 shrink-0 accent-primary"
+              className="radio"
             />
             {m === "BANK" ? "Rekening bank" : "E-wallet"}
           </label>
         ))}
       </div>
-      <label className="field-label flex flex-col gap-1.5">
-        {method === "BANK" ? "Bank" : "E-wallet"}
-        <select className="field" value={provider} onChange={(e) => setProvider(e.target.value)} disabled={save.isPending}>
-          {REFUND_PROVIDERS[method].map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="field-label flex flex-col gap-1.5">
+        <span>{method === "BANK" ? "Bank" : "E-wallet"}</span>
+        <Select
+          label={method === "BANK" ? "Bank" : "E-wallet"}
+          className="w-full"
+          value={provider}
+          onChange={setProvider}
+          disabled={save.isPending}
+          options={REFUND_PROVIDERS[method].map((p) => ({ value: p, label: p }))}
+        />
+      </div>
       <label className="field-label flex flex-col gap-1.5">
         {method === "BANK" ? "Nomor rekening" : "Nomor HP e-wallet"}
         <input
@@ -184,9 +186,7 @@ function RefundCard({ orderId, refund, onImageError }: { orderId: string; refund
             />
           </button>
           {zoom && (
-            <div role="dialog" aria-label="Bukti transfer refund" onClick={() => setZoom(false)} className="dialog-backdrop">
-              <img src={refund.proof_url} alt="Bukti transfer refund" onError={onImageError} className="max-h-full max-w-full animate-pop rounded-lg shadow-lg" />
-            </div>
+            <PhotoZoom src={refund.proof_url} alt="Bukti transfer refund" onError={onImageError} onClose={() => setZoom(false)} />
           )}
         </>
       )}

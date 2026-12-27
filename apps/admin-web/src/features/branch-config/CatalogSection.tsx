@@ -1,9 +1,8 @@
 import { useDeferredValue, useState } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { CatalogProduct, CatalogResponse, CreateCatalogProduct, UpdateCatalogProduct } from "@2m/shared";
-import { Dialog } from "../../components/Dialog";
-import { IconSearch, IconStore } from "../../components/Icons";
-import { Select } from "../../components/Select";
+import { Dialog, SearchField, Select, SuggestField } from "@2m/ui";
+import { IconStore } from "../../components/Icons";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { useAllBranches } from "./BranchProvider";
@@ -103,7 +102,7 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
   const busy = save.isPending;
 
   return (
-    <Dialog title={product ? `Ubah ${product.name}` : "SKU baru"} wide>
+    <Dialog title={product ? `Ubah ${product.name}` : "SKU baru"} wide onClose={busy ? undefined : onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -146,14 +145,7 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
           </label>
           <label className="field-label flex flex-col gap-1.5">
             Kategori
-            <input
-              className="field"
-              list="catalog-categories"
-              value={category}
-              maxLength={40}
-              onChange={(e) => setCategory(e.target.value)}
-              disabled={busy}
-            />
+            <SuggestField value={category} onChange={setCategory} suggestions={categories} maxLength={40} disabled={busy} />
           </label>
           <label className="field-label flex flex-col gap-1.5">
             Berat (kg)
@@ -169,11 +161,6 @@ function CatalogDialog({ product, categories, onClose }: { product?: CatalogProd
           </label>
         </div>
         <p className="-mt-2 text-sm text-muted-foreground">Berat dipakai untuk menghitung ongkir dan batas berat pesanan.</p>
-        <datalist id="catalog-categories">
-          {categories.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
         <VariantFields value={variant} onChange={setVariant} disabled={busy} />
         <section className="flex flex-col gap-5 border-t border-border pt-4" aria-labelledby="product-page-heading">
           <div>
@@ -242,17 +229,7 @@ export function CatalogSection() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative w-full lg:max-w-sm">
-          <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau SKU…"
-            aria-label="Cari katalog"
-            className="field rounded-full pl-11"
-          />
-        </div>
+        <SearchField value={search} onChange={setSearch} label="Cari katalog" placeholder="Cari nama atau SKU…" className="w-full lg:max-w-sm" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex">
           <Select
             label="Filter cabang"
@@ -353,7 +330,7 @@ export function CatalogSection() {
                     {p.branches.length === 0 ? (
                       <span className="text-muted-foreground">Belum ada cabang</span>
                     ) : (
-                      <span title={p.branches.map((b) => b.name).join(", ")}>
+                      <span data-tip={p.branches.map((b) => b.name).join(", ")}>
                         {p.branches.length <= 2
                           ? p.branches.map((b) => b.name).join(", ")
                           : `${p.branches[0]!.name} +${p.branches.length - 1} cabang`}
