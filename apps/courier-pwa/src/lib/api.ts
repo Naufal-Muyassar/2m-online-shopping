@@ -26,6 +26,7 @@ export const api = createApiClient({
 const CODE_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS: "Nomor HP atau kata sandi salah.",
   COURIER_BUSY: "Status tidak bisa diubah saat sedang mengantar.",
+  PICKUP_PROOF_REQUIRED: "Foto barang dulu sebelum berangkat.",
   PROOF_REQUIRED: "Foto bukti pengiriman wajib diunggah.",
   PROOF_NOT_UPLOADED: "Foto bukti belum terunggah. Coba kirim lagi.",
   TOO_FAR_FROM_ADDRESS: "Lokasi Anda terlalu jauh dari alamat tujuan. Tandai terkirim saat sudah di lokasi.",

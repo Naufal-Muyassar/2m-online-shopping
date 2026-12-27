@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { FAILED_REASONS, type FailedReason } from "@2m/shared";
 import { Button } from "@/components/ui/button";
-import { FaCheck, FaExclamationTriangle, FaRedoAlt, FaTimes } from "react-icons/fa";
+import { FaCheck, FaExclamationTriangle, FaRedoAlt, FaTimes, FaTruck } from "react-icons/fa";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
-import { STEPS, useProofSubmit } from "./useProofSubmit";
+import { STEPS, useProofSubmit, type ProofTarget } from "./useProofSubmit";
 
 const REASON_LABELS: Record<FailedReason, string> = {
   CUSTOMER_UNREACHABLE: "Pelanggan tidak bisa dihubungi",
@@ -13,9 +13,21 @@ const REASON_LABELS: Record<FailedReason, string> = {
   OTHER: "Lainnya",
 };
 
+const COPY = {
+  ON_DELIVERY: {
+    title: "Foto barang",
+    hint: "Foto semua barang dalam satu bingkai. Pelanggan melihat foto ini, jadi pastikan data pesanan lain tidak ikut terfoto.",
+    submit: "Kirim foto & berangkat",
+    done: "Pengantaran dimulai.",
+    Icon: FaTruck,
+  },
+  DELIVERED: { title: "Selesai antar", hint: null, submit: "Kirim bukti & selesai", done: "Pesanan selesai diantar.", Icon: FaCheck },
+  FAILED: { title: "Gagal kirim", hint: null, submit: "Kirim laporan gagal", done: "Pengiriman dicatat gagal.", Icon: FaExclamationTriangle },
+} as const;
+
 interface Props {
   orderId: string;
-  mode: "DELIVERED" | "FAILED";
+  mode: ProofTarget;
   onDone: () => void;
   onCancel: () => void;
 }
@@ -31,6 +43,7 @@ export function ProofFlow({ orderId, mode, onDone, onCancel }: Props) {
 
   useEffect(() => () => (preview ? URL.revokeObjectURL(preview) : undefined), [preview]);
 
+  const copy = COPY[mode];
   const failed = mode === "FAILED";
   const canSubmit = !!file && (!failed || (reason !== "" && (note.trim() !== "" || reason !== "OTHER")));
 
@@ -39,7 +52,7 @@ export function ProofFlow({ orderId, mode, onDone, onCancel }: Props) {
     setError(null);
     try {
       await run({ file, to: mode, reason: failed ? (reason as FailedReason) : undefined, note: failed ? note.trim() : undefined });
-      notify("success", failed ? "Pengiriman dicatat gagal." : "Pesanan selesai diantar.");
+      notify("success", copy.done);
       onDone();
     } catch (err) {
       const msg = errorMessage(err);
@@ -50,7 +63,8 @@ export function ProofFlow({ orderId, mode, onDone, onCancel }: Props) {
 
   return (
     <section className="card flex animate-rise flex-col gap-4">
-      <h2 className="t-title">{failed ? "Gagal kirim" : "Selesai antar"}</h2>
+      <h2 className="t-title">{copy.title}</h2>
+      {copy.hint && <p className="text-muted-foreground">{copy.hint}</p>}
 
       {failed && (
         <>
@@ -117,8 +131,8 @@ export function ProofFlow({ orderId, mode, onDone, onCancel }: Props) {
       )}
 
       <Button variant={failed ? "destructive" : "primary"} loading={running} disabled={!canSubmit} onClick={submit}>
-        {error ? <FaRedoAlt aria-hidden="true" /> : failed ? <FaExclamationTriangle aria-hidden="true" /> : <FaCheck aria-hidden="true" />}
-        {error ? "Coba lagi" : failed ? "Kirim laporan gagal" : "Kirim bukti & selesai"}
+        {error ? <FaRedoAlt aria-hidden="true" /> : <copy.Icon aria-hidden="true" />}
+        {error ? "Coba lagi" : copy.submit}
       </Button>
       <Button variant="secondary" disabled={running} onClick={onCancel}>
         <FaTimes aria-hidden="true" />

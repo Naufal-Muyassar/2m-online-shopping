@@ -117,14 +117,14 @@ export const courierOrderStatusRequestSchema = z.object({
 });
 export type CourierOrderStatusRequest = z.infer<typeof courierOrderStatusRequestSchema>;
 
-// POST /courier/orders/:id/proof/upload-url (no body)
+// POST /courier/orders/:id/proof/upload-url (no body, ON_DELIVERY) and /pickup-proof/upload-url (no body, PICKING)
 export const proofUploadUrlResponseSchema = z.object({
   upload_url: z.string().url(),
   photo_key: z.string(),
 });
 export type ProofUploadUrlResponse = z.infer<typeof proofUploadUrlResponseSchema>;
 
-// POST /courier/orders/:id/proof
+// POST /courier/orders/:id/proof and /pickup-proof
 export const proofRegisterRequestSchema = z.object({
   photo_key: z.string().min(1).max(200),
   lat,

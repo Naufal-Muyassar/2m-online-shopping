@@ -24,7 +24,7 @@ const TOPICS: Topic[] = [
     title: "Siapkan barang (picking)",
     steps: [
       <>Kurir yang mengambil pesanan menyiapkan barang di toko dan menandainya satu per satu di aplikasi kurir.</>,
-      <>Kurir baru bisa berangkat setelah semua barang lengkap.</>,
+      <>Kurir baru bisa berangkat setelah semua barang lengkap dan difoto. Fotonya tampil di panel pesanan di <b>Tracking</b>, bersama foto bukti di alamat.</>,
       <>Ada barang yang kosong? Tekan <b>Lepas kurir</b>, lalu <b>Batalkan order</b> dengan alasan stok habis. Refund penuh dibuat otomatis.</>,
       <>Perbarui stok di <b>Config</b>, tab <b>Produk</b>, supaya barang itu tidak terjual lagi.</>,
     ],

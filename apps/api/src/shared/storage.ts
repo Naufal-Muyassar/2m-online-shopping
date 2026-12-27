@@ -18,6 +18,11 @@ export const proofKeyFor = (orderId: string): string => `proofs/${orderId}/${ran
 export const isProofKeyFor = (orderId: string, key: string): boolean =>
   new RegExp(`^proofs/${orderId}/[0-9a-f-]{36}\\.jpg$`).test(key);
 
+// Photos of the goods at the shop. A prefix of their own, so one can never be registered as proof of delivery.
+export const pickupProofKeyFor = (orderId: string): string => `pickups/${orderId}/${randomUUID()}.jpg`;
+export const isPickupProofKeyFor = (orderId: string, key: string): boolean =>
+  new RegExp(`^pickups/${orderId}/[0-9a-f-]{36}\\.jpg$`).test(key);
+
 // Refund transfer receipts: one fresh key per upload under the refund, checked again when the refund is completed.
 export const refundProofKeyFor = (refundId: string): string => `refunds/${refundId}/${randomUUID()}.jpg`;
 export const isRefundProofKeyFor = (refundId: string, key: string): boolean =>

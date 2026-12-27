@@ -42,6 +42,15 @@ export async function hasProof(tx: Tx, orderId: string): Promise<boolean> {
   return res.rowCount === 1;
 }
 
+export async function hasPickupProof(tx: Tx, orderId: string): Promise<boolean> {
+  const res = await tx.query(`SELECT 1 FROM proof_of_pickup WHERE order_id = $1`, [orderId]);
+  return res.rowCount === 1;
+}
+
+export async function deletePickupProof(tx: Tx, orderId: string): Promise<void> {
+  await tx.query(`DELETE FROM proof_of_pickup WHERE order_id = $1`, [orderId]);
+}
+
 export async function deliveryPoint(tx: Tx, orderId: string): Promise<{ lat: number; lng: number } | null> {
   const res = await tx.query<{ lat: number; lng: number }>(
     `SELECT a.lat::float8 AS lat, a.lng::float8 AS lng FROM orders o JOIN addresses a ON a.id = o.address_id WHERE o.id = $1`,

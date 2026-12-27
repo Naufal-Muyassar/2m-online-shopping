@@ -187,6 +187,20 @@ export async function upsertProof(
   );
 }
 
+// A new photo replaces the last one while the order is still being picked.
+export async function upsertPickupProof(
+  tx: Tx,
+  p: { orderId: string; branchId: string; courierId: string; photoKey: string; lat: number; lng: number },
+): Promise<void> {
+  await tx.query(
+    `INSERT INTO proof_of_pickup (order_id, branch_id, courier_id, photo_key, lat, lng)
+     VALUES ($1,$2,$3,$4,$5,$6)
+     ON CONFLICT (order_id) DO UPDATE SET courier_id = EXCLUDED.courier_id, photo_key = EXCLUDED.photo_key,
+       lat = EXCLUDED.lat, lng = EXCLUDED.lng, created_at = now()`,
+    [p.orderId, p.branchId, p.courierId, p.photoKey, p.lat, p.lng],
+  );
+}
+
 // Stores the pings and moves the courier to `latest` in one statement. As separate statements in a transaction, two
 // overlapping calls of one courier waited on each other's row lock for several network round trips.
 // order_id is kept only when the order is assigned to this courier. False when there is no such courier.

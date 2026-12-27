@@ -165,6 +165,18 @@ adminRoutes.get(
   }),
 );
 
+// The courier's photos of the goods at the shop and at the address.
+adminRoutes.get(
+  "/orders/:id/proofs",
+  authenticate,
+  requireRole("branch_admin", "super_admin"),
+  validate(orderIdParamsSchema, "params"),
+  validate(adminBranchQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    res.json(await service.orderProofs(req.params.id as string, branchScope(req)));
+  }),
+);
+
 adminRoutes.post(
   "/orders/:id/confirm-return",
   authenticate,

@@ -58,6 +58,22 @@ export type AdminOrder = z.infer<typeof adminOrderSchema>;
 export const adminOrdersResponseSchema = z.object({ orders: z.array(adminOrderSchema) });
 export type AdminOrdersResponse = z.infer<typeof adminOrdersResponseSchema>;
 
+// GET /admin/orders/:id/proofs: the courier's photos of one order, null while not taken. The URLs expire after a few
+// minutes, so they are asked for when the order is opened and not sent with the polled list.
+export const orderProofSchema = z.object({
+  photo_url: z.string(),
+  taken_at: z.string(),
+  courier_name: z.string().nullable(),
+  // From the shop for a pickup, from the customer's address for a delivery.
+  distance_m: z.number().int(),
+});
+export type OrderProof = z.infer<typeof orderProofSchema>;
+export const orderProofsResponseSchema = z.object({
+  pickup: orderProofSchema.nullable(),
+  delivery: orderProofSchema.nullable(),
+});
+export type OrderProofsResponse = z.infer<typeof orderProofsResponseSchema>;
+
 // GET /admin/couriers
 export const adminCourierSchema = z.object({
   user_id: z.string().uuid(),

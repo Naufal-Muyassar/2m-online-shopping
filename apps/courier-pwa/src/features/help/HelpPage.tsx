@@ -16,6 +16,7 @@ const TOPICS: { title: string; steps: ReactNode[] }[] = [
     title: "Siapkan dan antar",
     steps: [
       <>Ketuk setiap barang yang sudah Anda ambil di toko. Semua harus lengkap sebelum <b>Mulai antar</b>.</>,
+      <>Tekan <b>Mulai antar</b>, foto semua barang dalam satu bingkai, lalu kirim. Pelanggan dan admin melihat foto ini.</>,
       <>Ada barang yang kosong? Hubungi admin lewat <b>Chat</b>.</>,
       <>Tekan <b>Buka di Google Maps</b> untuk rute. Kembali ke aplikasi ini sesekali dan jaga layar menyala agar lokasi terkirim.</>,
     ],

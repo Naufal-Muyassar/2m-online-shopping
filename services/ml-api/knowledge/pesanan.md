@@ -18,7 +18,7 @@ Urutan status pesanan: Menunggu pembayaran, Pembayaran diterima, Pesanan diterim
 - Pembayaran diterima: pembayaran masuk dan pesanan menunggu diterima toko.
 - Pesanan diterima toko, mencari kurir: toko menerima pesanan dan kurir akan segera mengambilnya.
 - Sedang disiapkan: kurir sedang mengambil barang pesanan kamu di toko.
-- Dalam perjalanan: kurir sedang menuju alamat kamu.
+- Dalam perjalanan: kurir sedang menuju alamat kamu. Foto barang yang diambil kurir di toko tampil di halaman pesanan.
 - Selesai: pesanan sudah sampai dan kurir mengirim foto bukti pengantaran.
 
 ## Lacak posisi kurir

@@ -16,7 +16,7 @@ import {
 } from "@2m/shared";
 import { pool, withTransaction, type Tx } from "../../shared/db";
 import { AppError } from "../../shared/errors";
-import { presignGet } from "../../shared/storage";
+import { presignGet, presignGetStable } from "../../shared/storage";
 import { clearCart } from "../cart/repo";
 import { cancelReservation, reserveForOrder, type Reservation } from "../inventory/service";
 import { INVOICE_DURATION_SEC, initiatePayment } from "../payments/service";
@@ -256,12 +256,14 @@ export async function getCustomerOrder(userId: string, orderId: string): Promise
             o.invoice_url, o.invoice_expires_at, b.name AS branch_name,
             split_part(cu.name, ' ', 1) AS courier_first_name,
             a.label, a.street, a.rt_rw, a.unit, a.receiver_name, a.receiver_phone, a.courier_note, a.lat, a.lng,
+            pup.photo_key AS pickup_photo_key, pup.created_at AS pickup_taken_at,
             pod.photo_key, COALESCE(pod.taken_at, pod.created_at) AS proof_taken_at,
             rv.rating AS review_rating, rv.comment AS review_comment, rv.created_at AS review_created_at
      FROM orders o
      JOIN branches b ON b.id = o.branch_id
      JOIN addresses a ON a.id = o.address_id
      LEFT JOIN users cu ON cu.id = o.assigned_courier_id
+     LEFT JOIN proof_of_pickup pup ON pup.order_id = o.id AND o.status IN ('ON_DELIVERY', 'DELIVERED', 'FAILED')
      LEFT JOIN proof_of_delivery pod ON pod.order_id = o.id AND o.status IN ('DELIVERED', 'FAILED')
      LEFT JOIN order_reviews rv ON rv.order_id = o.id
      WHERE o.id = $1 AND o.customer_id = $2`,
@@ -334,6 +336,9 @@ export async function getCustomerOrder(userId: string, orderId: string): Promise
       o.status === "FAILED" || o.status === "CANCELLED"
         ? (FAILURE_LABELS[exitTransition?.reason ?? ""] ?? FAILURE_LABEL_DEFAULT)
         : null,
+    pickup_proof: o.pickup_photo_key
+      ? { photo_url: await presignGetStable(o.pickup_photo_key), taken_at: iso(o.pickup_taken_at) }
+      : null,
     proof: o.photo_key ? { photo_url: await presignGet(o.photo_key), taken_at: iso(o.proof_taken_at) } : null,
     tracking_available: o.status === "ON_DELIVERY",
     refunds,
