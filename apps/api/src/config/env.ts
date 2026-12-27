@@ -18,6 +18,12 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   // Supabase poolers present a certificate chain Node does not trust; "true" encrypts without verifying it.
   DATABASE_SSL: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+  // Schema that holds this application's tables. On the shared Supabase project it is "online": public belongs to
+  // another application there, with tables of the same names.
+  DATABASE_SCHEMA: optionalString.pipe(z.string().max(63).regex(/^[a-z_][a-z0-9_]*$/).default("public")),
+  // Connections per process. A worker running as its own process opens this many again.
+  // At least 2: the outbox worker holds one connection while its handlers open another.
+  DATABASE_POOL_MAX: optionalString.pipe(z.coerce.number().int().min(2).default(5)),
   // Stock counters live here (fast path of reservations). Falls back to a local Redis outside production.
   REDIS_URL: optionalString.pipe(z.string().url().optional()),
   JWT_ACCESS_SECRET: z.string().min(16),

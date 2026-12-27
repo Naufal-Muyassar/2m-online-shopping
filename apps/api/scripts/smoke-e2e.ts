@@ -1,7 +1,6 @@
 // End-to-end smoke test against a running API (PAYMENT_PROVIDER=mock) seeded with `pnpm db:reset:demo`.
 // Prints PASS/FAIL per step and exits non-zero on the first failure.
 import { randomUUID } from "node:crypto";
-import { Client } from "pg";
 import type {
   Address,
   BranchesResponse,
@@ -234,11 +233,9 @@ await step("courier delivers", async () => {
 
 await step("transition rows carry actor ids", async () => {
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
-  const db = new Client({
-    connectionString: process.env.DATABASE_URL,
-    ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
-  });
-  await db.connect();
+  // Loaded here because it needs the whole API environment; the steps above only need the API's URL.
+  const { connectClient } = await import("../src/shared/db");
+  const db = await connectClient();
   try {
     const { rows } = await db.query<{ to_status: string; actor_id: string | null; actor_role: string }>(
       `SELECT to_status, actor_id, actor_role FROM order_state_transitions WHERE order_id = $1 ORDER BY id`,

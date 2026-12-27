@@ -1,5 +1,5 @@
-import { Client } from "pg";
 import { env } from "../src/config/env";
+import { connectClient } from "../src/shared/db";
 import { USERS } from "../../../db/seeds/demo/constants";
 import { demoAddressPoint } from "../../../db/seeds/demo";
 
@@ -47,11 +47,7 @@ async function main(): Promise<void> {
     throw new Error("Refusing to change the branch in production without --force");
   }
 
-  const db = new Client({
-    connectionString: env.DATABASE_URL,
-    ssl: env.DATABASE_SSL ? { rejectUnauthorized: false } : undefined,
-  });
-  await db.connect();
+  const db = await connectClient();
   try {
     await db.query("BEGIN");
     const target = (

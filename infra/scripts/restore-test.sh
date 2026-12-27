@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Restore the latest backup into a throwaway Postgres container and sanity-check it.
-# Env: BACKUP_S3_BUCKET, BACKUP_PASSPHRASE, optional BACKUP_S3_ENDPOINT.
+# Env: BACKUP_S3_BUCKET, BACKUP_PASSPHRASE, optional BACKUP_S3_ENDPOINT and DATABASE_SCHEMA (default public).
 set -euo pipefail
 
 : "${BACKUP_S3_BUCKET:?}" "${BACKUP_PASSPHRASE:?}"
@@ -23,6 +23,6 @@ openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE -in "$WORK/b.enc
   | gunzip \
   | docker exec -i "$NAME" psql -U postgres -v ON_ERROR_STOP=1 >/dev/null
 
-TABLES="$(docker exec "$NAME" psql -U postgres -tAc "select count(*) from information_schema.tables where table_schema='public'")"
+TABLES="$(docker exec "$NAME" psql -U postgres -tAc "select count(*) from information_schema.tables where table_schema='${DATABASE_SCHEMA:-public}'")"
 [ "$TABLES" -gt 0 ] || { echo "restore produced no tables" >&2; exit 1; }
 echo "restore test ok: ${LATEST} (${TABLES} tables)"

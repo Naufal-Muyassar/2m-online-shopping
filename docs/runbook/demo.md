@@ -8,7 +8,7 @@
 5. `pnpm demo:smoke` harus mencetak semua langkah PASS sebelum demo.
 
 ## Testing lokal terisolasi (sebelum deploy)
-`.env` bisa menunjuk ke database hosted, dan `db:reset` menghapus seluruh schema. Stack ini memakai project Docker `2m-local` dan `infra/docker/local.env`, jadi tidak membaca `.env` dan tidak bentrok dengan Postgres lain di port 5432.
+`.env` bisa menunjuk ke database hosted. `db:reset*` menolak host selain `localhost` dan `127.0.0.1`. Stack ini memakai project Docker `2m-local` dan `infra/docker/local.env`, jadi tidak membaca `.env` dan tidak bentrok dengan Postgres lain di port 5432.
 1. `pnpm local:up` (Postgres 15432, Redis 56379, MinIO 59000).
 2. `pnpm local:reset` (seed demo; tambah `-- --with-orders` untuk 3 order PAID).
 3. `pnpm local:api` dan `pnpm local:web` di dua terminal.
@@ -48,7 +48,9 @@ API http://localhost:3000 · Customer http://localhost:5171 · Kurir (PWA) http:
 - Chip "Dekat/Sedang/Jauh" di halaman alamat aktif jika `VITE_DEMO_MODE=true`; chip di luar radius dinonaktifkan.
 
 ## Reset
-`pnpm db:reset:demo` (menghapus semua data lalu seed ulang; ditolak jika `NODE_ENV=production`).
+`pnpm db:reset:demo` (menghapus isi schema `DATABASE_SCHEMA`, lalu seed ulang). Hanya untuk database di `localhost` atau `127.0.0.1`; ditolak juga jika `NODE_ENV=production`.
+
+Database hosted yang masih kosong diisi dengan `pnpm db:seed:demo` sesudah tabelnya ada. Perintah ini tidak menghapus apa pun dan menolak kalau sudah ada pengguna atau cabang.
 
 ## Fallback
 Jika alur customer bermasalah: `pnpm db:reset:demo -- --with-orders` membuat 3 order PAID, langsung mulai dari langkah 6.
