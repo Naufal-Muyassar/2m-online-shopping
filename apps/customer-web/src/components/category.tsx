@@ -42,9 +42,9 @@ export function ProductThumb({ src, category, className }: { src: string | null 
   return (
     <span
       data-tone={categoryTone(category)}
-      className={cn("flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md text-2xl", src ? "bg-surface ring-1 ring-inset ring-border" : "tone-fill", className)}
+      className={cn("flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md text-2xl", src ? "isolate bg-photo ring-1 ring-inset ring-border" : "tone-fill", className)}
     >
-      {src ? <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-contain p-1" /> : <CategoryIcon category={category} />}
+      {src ? <img src={src} alt="" loading="lazy" decoding="async" className="size-full object-contain p-1 mix-blend-multiply" /> : <CategoryIcon category={category} />}
     </span>
   );
 }

@@ -8,6 +8,7 @@ import {
   type CourierWithdrawalRequest,
   type CourierWithdrawalResponse,
 } from "@2m/shared";
+import { Dialog } from "@2m/ui";
 import { api, errorMessage } from "../../lib/api";
 import { downloadPdf } from "../../lib/download";
 import { IconFile, IconTruck, IconWallet } from "../../components/Icons";
@@ -16,7 +17,6 @@ import { useAuth } from "../../lib/auth";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
 import { useBranch } from "../branch-config/BranchProvider";
-import { Dialog } from "../../components/Dialog";
 import { useBranchCouriers } from "./hooks";
 
 const LEDGER_KEY = "admin-courier-ledger";
@@ -85,7 +85,7 @@ function WithdrawDialog({ courier, onClose }: { courier: AdminCourier; onClose: 
 
   if (done)
     return (
-      <Dialog title="Penarikan tercatat">
+      <Dialog title="Penarikan tercatat" onClose={onClose}>
         <div className="flex flex-col gap-1 border-y border-border py-3">
           <p className="t-label">Diserahkan ke {courier.name}</p>
           <p className="t-figure">{formatIDR(done.amount)}</p>
@@ -105,7 +105,7 @@ function WithdrawDialog({ courier, onClose }: { courier: AdminCourier; onClose: 
     );
 
   return (
-    <Dialog title={`Catat penarikan ${courier.name}`}>
+    <Dialog title={`Catat penarikan ${courier.name}`} onClose={withdraw.isPending ? undefined : onClose}>
       <div className="border-y border-border py-3">
         <p className="t-label">Saldo saat ini</p>
         <p className="t-figure mt-1">{formatIDR(courier.balance)}</p>
@@ -175,7 +175,7 @@ function LedgerDialog({ courier, onClose }: { courier: AdminCourier; onClose: ()
   const slip = useSlipDownload(courier.user_id);
 
   return (
-    <Dialog title={`Riwayat saldo ${courier.name}`}>
+    <Dialog title={`Riwayat saldo ${courier.name}`} onClose={onClose}>
       {ledger.isLoading && <div className="skeleton h-24" role="status" aria-busy="true" aria-label="Memuat" />}
       {ledger.isError && (
         <p className="alert-box" role="alert">

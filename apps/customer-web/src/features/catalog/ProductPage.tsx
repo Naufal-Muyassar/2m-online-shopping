@@ -44,7 +44,7 @@ function StockLine({ p, live }: { p: ProductDetail; live: LiveState }) {
           </span>
         )}
       </span>
-      <span className="stock-live-meta" title={live === "live" ? "Jumlah stok diperbarui live" : undefined}>
+      <span className="stock-live-meta" data-tip={live === "live" ? "Jumlah stok diperbarui live" : undefined}>
         <span aria-hidden="true" className="live-dot" data-state={live === "live" ? "live" : "offline"} />
         {live === "live" ? "Live" : live === "connecting" ? "Menyambungkan…" : "Diperbarui berkala"}
       </span>
@@ -129,13 +129,6 @@ export function ProductPage() {
   const sync = useCartSync(branchId, (e) => toast("error", errorMessage(e)));
   const productIds = useMemo(() => [productId], [productId]);
   const live = useLiveStock(branchId, productIds);
-
-  const switched = (location.state as { variantSwitch?: boolean } | null)?.variantSwitch === true;
-  // Block body: newer browsers return a Promise from scrollTo, which React would take for a cleanup.
-  useEffect(() => {
-    // Picking another size keeps the reader where the buttons are.
-    if (!switched) window.scrollTo({ top: 0 });
-  }, [productId]);
 
   const p = product.data;
   useEffect(() => {

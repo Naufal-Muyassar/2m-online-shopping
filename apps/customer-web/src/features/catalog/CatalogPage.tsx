@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { Product } from "@2m/shared";
+import { BottomSheet, reducedMotion, SearchField } from "@2m/ui";
 import { CATALOG_SEARCH_ID } from "../../app/Layout";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
@@ -9,7 +10,6 @@ import { capMessage, qtyCap, useCartSync, type CapReason } from "../../lib/cart"
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
 import { CategoryIcon, categoryTone } from "../../components/category";
-import { BottomSheet } from "../../components/BottomSheet";
 import { IconClose, IconFilter, IconGrid, IconPlus, IconSearch } from "../../components/Icons";
 import { Price } from "../../components/Price";
 import { QtyStepper } from "../../components/QtyStepper";
@@ -256,7 +256,7 @@ export function CatalogPage() {
         <HomePromo
           key={branch.id}
           branch={branch}
-          onProducts={() => productsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          onProducts={() => productsRef.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" })}
           onCategory={(c) => setFilters({ kategori: c, hal: 1 }, { push: true })}
           onDiscounts={() => setFilters({ diskon: true, hal: 1 }, { push: true })}
           qtyOf={(p) => qtyInCart.get(p.id) ?? 0}
@@ -266,20 +266,17 @@ export function CatalogPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-7">
-        <aside className="sticky top-[calc(4.375rem+env(safe-area-inset-top))] z-10 -mx-4 flex min-w-0 flex-col gap-3 bg-background/95 px-4 py-3 backdrop-blur-md lg:top-[5.25rem] lg:mx-0 lg:max-h-[calc(100dvh-6.25rem)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-xl lg:bg-surface lg:p-3 lg:shadow lg:backdrop-blur-none">
+        <aside className="sticky top-[calc(4.375rem+env(safe-area-inset-top))] z-10 -mx-4 flex min-w-0 flex-col gap-3 bg-background px-4 py-3 lg:top-[5.25rem] lg:mx-0 lg:max-h-[calc(100dvh-6.25rem)] lg:gap-4 lg:self-start lg:overflow-y-auto lg:rounded-xl lg:bg-surface lg:p-3 lg:shadow">
           <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
-              <input
-                id={CATALOG_SEARCH_ID}
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari produk…"
-                className="field rounded-full pl-10 lg:border-transparent lg:bg-background"
-                aria-label="Cari produk"
-              />
-            </div>
+            <SearchField
+              id={CATALOG_SEARCH_ID}
+              value={search}
+              onChange={setSearch}
+              label="Cari produk"
+              placeholder="Cari produk…"
+              className="min-w-0 flex-1"
+              inputClassName="lg:border-transparent lg:bg-background"
+            />
             <button
               type="button"
               onClick={() => setSheetOpen(true)}

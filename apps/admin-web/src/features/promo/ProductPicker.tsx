@@ -1,8 +1,8 @@
 import { useDeferredValue, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { formatIDR, type AdminProduct, type AdminProductsResponse } from "@2m/shared";
-import { Dialog } from "../../components/Dialog";
-import { IconChevronRight, IconSearch } from "../../components/Icons";
+import { Dialog, SearchField } from "@2m/ui";
+import { IconChevronRight } from "../../components/Icons";
 import { api, errorMessage } from "../../lib/api";
 import { ProductThumb } from "../branch-config/ProductsSection";
 
@@ -30,19 +30,8 @@ export function ProductPicker({
   const rows = products.data?.filter((p) => p.is_active && !exclude.includes(p.id)) ?? [];
 
   return (
-    <Dialog title={title} wide>
-      <div className="relative">
-        <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama atau SKU…"
-          aria-label="Cari produk"
-          className="field rounded-full pl-11"
-          autoFocus
-        />
-      </div>
+    <Dialog title={title} wide onClose={onClose}>
+      <SearchField value={search} onChange={setSearch} label="Cari produk" placeholder="Cari nama atau SKU…" autoFocus />
       {products.isLoading && <div className="skeleton h-40" role="status" aria-busy="true" aria-label="Memuat" />}
       {products.isError && (
         <p className="alert-box" role="alert">

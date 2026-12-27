@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PhotoZoom } from "@2m/ui";
 
 interface Props {
   title: string;
@@ -22,11 +23,7 @@ export function ProofPhoto({ title, photoUrl, caption, onImageError }: Props) {
         />
       </button>
       <p className="t-label">{caption}</p>
-      {zoom && (
-        <div role="dialog" aria-label={title} onClick={() => setZoom(false)} className="dialog-backdrop">
-          <img src={photoUrl} alt={title} onError={onImageError} className="max-h-full max-w-full animate-pop rounded-lg shadow-lg" />
-        </div>
-      )}
+      {zoom && <PhotoZoom src={photoUrl} alt={title} onError={onImageError} onClose={() => setZoom(false)} />}
     </section>
   );
 }

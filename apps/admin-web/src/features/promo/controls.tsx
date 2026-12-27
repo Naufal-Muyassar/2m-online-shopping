@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { PROMO_BACKGROUNDS, PROMO_ZOOM_MAX, PROMO_ZOOM_MIN, type PromoBackground, type PromoBackgroundName, type PromoFrame } from "@2m/shared";
 import { DEFAULT_FRAME, dragFocal, fillOf } from "@2m/promo";
+import { Segmented, Slider } from "@2m/ui";
 import { IconCheck, IconImage } from "../../components/Icons";
-import { Segmented } from "../../components/Segmented";
 import { errorMessage } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { prepareFile, removeWhite } from "./image";
@@ -111,15 +111,13 @@ export function FrameControls({ frame, onFrame, label }: { frame: PromoFrame; on
       />
       <label htmlFor={id} className="field-label flex min-w-44 flex-1 items-center gap-3">
         Zoom
-        <input
+        <Slider
           id={id}
-          type="range"
-          className="h-11 min-w-0 flex-1 accent-primary"
           min={(frame.fit === "cover" ? 1 : PROMO_ZOOM_MIN) * 100}
           max={PROMO_ZOOM_MAX * 100}
           step={5}
           value={zoom}
-          onChange={(e) => onFrame({ ...frame, zoom: Number(e.target.value) / 100 })}
+          onChange={(next) => onFrame({ ...frame, zoom: next / 100 })}
         />
         <span className="w-11 text-right tabular-nums text-foreground">{zoom}%</span>
       </label>
@@ -143,7 +141,7 @@ const BACKGROUND_NAMES: Record<PromoBackgroundName, string> = {
 
 function Swatch({ value, name, selected, onPick, photo }: { value: PromoBackground; name: string; selected: boolean; onPick: () => void; photo?: string | null }) {
   return (
-    <button type="button" className="promo-swatch" aria-pressed={selected} aria-label={name} title={name} onClick={onPick} style={{ backgroundColor: fillOf(value) }}>
+    <button type="button" className="promo-swatch theme-light" aria-pressed={selected} aria-label={name} data-tip={name} onClick={onPick} style={{ backgroundColor: fillOf(value) }}>
       {value === "blur" && photo && <img src={photo} alt="" />}
       {selected && (
         <span>

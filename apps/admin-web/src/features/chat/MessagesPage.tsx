@@ -1,5 +1,5 @@
 import type { AdminCourier, ChatThread } from "@2m/shared";
-import { Segmented, useSwapX } from "../../components/Segmented";
+import { Segmented, useSwapX } from "@2m/ui";
 import { cn } from "../../lib/utils";
 import { useBranch } from "../branch-config/BranchProvider";
 import { isOnline, useBranchCouriers } from "../couriers/hooks";

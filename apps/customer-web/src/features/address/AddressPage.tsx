@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { destinationPoint, formatIDR, haversineKm, type Address, type AddressInput, type CalculatePriceRequest } from "@2m/shared";
+import { FieldError, Form } from "@2m/ui";
 import { errorMessage, OUTSIDE_COVERAGE_MESSAGE } from "../../lib/api";
 import { useCheckout } from "../../lib/checkout";
 import { useAddressMutations, useAddresses, useBranches, useCart, useQuote } from "../../lib/queries";
@@ -127,7 +128,7 @@ function AddressForm({
 
   const b = quote.data;
   return (
-    <form onSubmit={onSubmit} className="card flex animate-rise flex-col gap-5 md:p-6">
+    <Form onSubmit={onSubmit} className="card flex animate-rise flex-col gap-5 md:p-6">
       <div className="section-head">
         <h2 className="t-title">{editing ? "Ubah alamat" : "Alamat baru"}</h2>
       </div>
@@ -176,11 +177,13 @@ function AddressForm({
         <div className="flex min-w-0 flex-col gap-4">
           <label className={fieldGroup}>
             <span className="field-label">Label</span>
-            <input className="field" value={form.label} onChange={set("label")} required maxLength={40} />
+            <input className="field" value={form.label} onChange={set("label")} name="label" required maxLength={40} />
+            <FieldError name="label" missing="Beri label, misalnya Rumah." />
           </label>
           <label className={fieldGroup}>
             <span className="field-label">Alamat lengkap</span>
-            <textarea className="field" value={form.street} onChange={set("street")} required maxLength={300} rows={2} />
+            <textarea className="field" value={form.street} onChange={set("street")} name="street" required maxLength={300} rows={2} />
+            <FieldError name="street" missing="Isi alamat lengkapnya." />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className={fieldGroup}>
@@ -193,11 +196,13 @@ function AddressForm({
             </label>
             <label className={fieldGroup}>
               <span className="field-label">Nama penerima</span>
-              <input className="field" value={form.receiver_name} onChange={set("receiver_name")} required maxLength={100} />
+              <input className="field" value={form.receiver_name} onChange={set("receiver_name")} name="receiver_name" required maxLength={100} />
+              <FieldError name="receiver_name" missing="Isi nama penerima." />
             </label>
             <label className={fieldGroup}>
               <span className="field-label">No. HP penerima</span>
-              <input className="field" value={form.receiver_phone} onChange={set("receiver_phone")} inputMode="tel" required />
+              <input className="field" value={form.receiver_phone} onChange={set("receiver_phone")} name="receiver_phone" inputMode="tel" required />
+              <FieldError name="receiver_phone" missing="Isi nomor HP penerima." />
             </label>
           </div>
           <label className={fieldGroup}>
@@ -219,7 +224,7 @@ function AddressForm({
           </div>
         </div>
       </div>
-    </form>
+    </Form>
   );
 }
 
@@ -301,7 +306,7 @@ export function AddressPage() {
                         name="address"
                         checked={selected?.id === a.id}
                         onChange={() => setAddressId(a.id)}
-                        className="size-5 accent-primary"
+                        className="radio"
                         aria-label={`Pilih ${a.label}`}
                       />
                     </label>

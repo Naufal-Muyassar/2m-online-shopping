@@ -193,6 +193,9 @@ importers:
       '@2m/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@2m/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@fontsource-variable/plus-jakarta-sans':
         specifier: ^5.3.0
         version: 5.3.0
@@ -342,6 +345,9 @@ importers:
       '@2m/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@2m/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@fontsource-variable/plus-jakarta-sans':
         specifier: ^5.3.0
         version: 5.3.0
@@ -433,6 +439,9 @@ importers:
       '@2m/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@2m/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@fontsource-variable/plus-jakarta-sans':
         specifier: ^5.3.0
         version: 5.3.0
@@ -578,6 +587,30 @@ importers:
       '@2m/config':
         specifier: workspace:*
         version: link:../config
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@20.19.43)(supports-color@7.2.0)(terser@5.51.2)
+
+  packages/ui:
+    devDependencies:
+      '@2m/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/react':
+        specifier: ^18.3.12
+        version: 18.3.31
+      '@types/react-dom':
+        specifier: ^18.3.1
+        version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.3.1
+        version: 18.3.1(react@18.3.1)
       typescript:
         specifier: ^5.6.3
         version: 5.9.3

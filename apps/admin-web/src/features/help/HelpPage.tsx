@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from "react";
+import { ThemePicker } from "@2m/ui";
 import { markGuideSeen } from "./WelcomeDialog";
 
 type Target = "board" | "couriers" | "balance" | "refunds" | "messages" | "config";
@@ -91,6 +92,13 @@ export function HelpPage({ onOpen }: { onOpen: (tab: Target) => void }) {
           Pekerjaan harian di cabang. Menerima pesanan, menugaskan kurir, dan mencatat penarikan hanya bisa dilakukan admin cabang.
         </p>
       </div>
+      {/* From sm up the header has the switch; on a phone it has no room left. */}
+      <section aria-labelledby="theme-heading" className="card flex flex-col gap-3 sm:hidden">
+        <h2 id="theme-heading" className="t-title">
+          Tampilan
+        </h2>
+        <ThemePicker />
+      </section>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {TOPICS.map((t) => (
           <section key={t.title} aria-label={t.title} className="card md:p-6">

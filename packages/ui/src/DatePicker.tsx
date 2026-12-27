@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
-import { cn } from "../lib/utils";
-import { IconCalendar, IconChevronDown, IconChevronLeft, IconChevronRight } from "./Icons";
-import { usePopover } from "./Popover";
+import { cn } from "./cn";
+import { IconCalendar, IconChevronDown, IconChevronLeft, IconChevronRight } from "./icons";
+import { Layer } from "./Layer";
+import { usePopover } from "./popover";
 
 const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
@@ -106,6 +106,7 @@ export function DatePicker({ value, onChange, label, max, placeholder = "Semua t
     const run = keys[e.key];
     if (!run) return;
     e.preventDefault();
+    e.stopPropagation();
     run();
   };
 
@@ -132,83 +133,81 @@ export function DatePicker({ value, onChange, label, max, placeholder = "Semua t
         <span className="select-value tabular-nums">{value ? formatDateLabel(value) : placeholder}</span>
         <IconChevronDown className="select-chevron" />
       </button>
-      {open &&
-        createPortal(
-          <div ref={menuRef} id={`${id}-cal`} role="dialog" aria-label={label} className="select-menu" style={style} onKeyDown={onKey}>
-            <div className="calendar">
-              <div className="calendar-head">
-                <button type="button" className="calendar-nav" aria-label="Bulan sebelumnya" onClick={() => showMonth(addMonths(month, -1))}>
-                  <IconChevronLeft />
-                </button>
-                <p className="text-sm font-extrabold tracking-tight" aria-live="polite">
-                  {MONTHS[month.getMonth()]} {month.getFullYear()}
-                </p>
-                <button
-                  type="button"
-                  className="calendar-nav"
-                  aria-label="Bulan berikutnya"
-                  disabled={nextDisabled}
-                  onClick={() => showMonth(nextMonth)}
-                >
-                  <IconChevronRight />
-                </button>
-              </div>
-              <div className="calendar-grid" aria-hidden="true">
-                {WEEKDAYS.map((w) => (
-                  <span key={w} className="calendar-weekday">
-                    {w}
-                  </span>
-                ))}
-              </div>
-              <div
-                key={monthKey}
-                ref={gridRef}
-                role="grid"
-                className="calendar-grid swap-in"
-                style={{ "--swap-x": direction.current } as CSSProperties}
+      {open && (
+        <Layer ref={menuRef} id={`${id}-cal`} role="dialog" aria-label={label} className="select-menu" style={style} onKeyDown={onKey}>
+          <div className="calendar">
+            <div className="calendar-head">
+              <button type="button" className="calendar-nav" aria-label="Bulan sebelumnya" onClick={() => showMonth(addMonths(month, -1))}>
+                <IconChevronLeft />
+              </button>
+              <p className="text-sm font-extrabold tracking-tight" aria-live="polite">
+                {MONTHS[month.getMonth()]} {month.getFullYear()}
+              </p>
+              <button
+                type="button"
+                className="calendar-nav"
+                aria-label="Bulan berikutnya"
+                disabled={nextDisabled}
+                onClick={() => showMonth(nextMonth)}
               >
-                {monthGrid(month).map((d) => {
-                  const iso = toIsoDate(d);
-                  const isFocus = iso === toIsoDate(focus);
-                  return (
-                    <button
-                      key={iso}
-                      type="button"
-                      data-date={iso}
-                      className="calendar-day"
-                      aria-pressed={iso === value}
-                      aria-label={formatDateLabel(iso)}
-                      data-today={iso === today || undefined}
-                      data-outside={d.getMonth() !== month.getMonth() || undefined}
-                      disabled={tooLate(d)}
-                      tabIndex={isFocus ? 0 : -1}
-                      onClick={() => pick(d)}
-                    >
-                      {d.getDate()}
-                    </button>
-                  );
-                })}
-              </div>
-              <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => {
-                    onChange(null);
-                    close();
-                  }}
-                  disabled={!value}
-                >
-                  {clearLabel}
-                </button>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => pick(fromIso(today))}>
-                  Hari ini
-                </button>
-              </div>
+                <IconChevronRight />
+              </button>
             </div>
-          </div>,
-          document.body,
-        )}
+            <div className="calendar-grid" aria-hidden="true">
+              {WEEKDAYS.map((w) => (
+                <span key={w} className="calendar-weekday">
+                  {w}
+                </span>
+              ))}
+            </div>
+            <div
+              key={monthKey}
+              ref={gridRef}
+              role="grid"
+              className="calendar-grid swap-in"
+              style={{ "--swap-x": direction.current } as CSSProperties}
+            >
+              {monthGrid(month).map((d) => {
+                const iso = toIsoDate(d);
+                const isFocus = iso === toIsoDate(focus);
+                return (
+                  <button
+                    key={iso}
+                    type="button"
+                    data-date={iso}
+                    className="calendar-day"
+                    aria-pressed={iso === value}
+                    aria-label={formatDateLabel(iso)}
+                    data-today={iso === today || undefined}
+                    data-outside={d.getMonth() !== month.getMonth() || undefined}
+                    disabled={tooLate(d)}
+                    tabIndex={isFocus ? 0 : -1}
+                    onClick={() => pick(d)}
+                  >
+                    {d.getDate()}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-2">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  onChange(null);
+                  close();
+                }}
+                disabled={!value}
+              >
+                {clearLabel}
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => pick(fromIso(today))}>
+                Hari ini
+              </button>
+            </div>
+          </div>
+        </Layer>
+      )}
     </>
   );
 }

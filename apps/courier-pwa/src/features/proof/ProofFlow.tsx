@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { FAILED_REASONS, type FailedReason } from "@2m/shared";
+import { Select } from "@2m/ui";
 import { Button } from "@/components/ui/button";
-import { FaCheck, FaExclamationTriangle, FaRedoAlt, FaTimes, FaTruck } from "react-icons/fa";
+import { FaCamera, FaCheck, FaExclamationTriangle, FaRedoAlt, FaTimes, FaTruck } from "react-icons/fa";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import { STEPS, useProofSubmit, type ProofTarget } from "./useProofSubmit";
 
 const REASON_LABELS: Record<FailedReason, string> = {
@@ -68,22 +70,18 @@ export function ProofFlow({ orderId, mode, onDone, onCancel }: Props) {
 
       {failed && (
         <>
-          <label className="field-label flex flex-col gap-1.5">
-            Alasan
-            <select
-              className="field h-14 text-lg"
+          <div className="field-label flex flex-col gap-1.5">
+            <span>Alasan</span>
+            <Select<FailedReason | "">
+              label="Alasan"
+              placeholder="Pilih alasan…"
+              className="h-14 w-full rounded-[var(--radius)] text-lg"
               value={reason}
-              onChange={(e) => setReason(e.target.value as FailedReason)}
+              onChange={setReason}
               disabled={running}
-            >
-              <option value="">Pilih alasan…</option>
-              {FAILED_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {REASON_LABELS[r]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={FAILED_REASONS.map((r) => ({ value: r, label: REASON_LABELS[r] }))}
+            />
+          </div>
           <label className="field-label flex flex-col gap-1.5">
             Catatan
             <textarea
@@ -97,21 +95,28 @@ export function ProofFlow({ orderId, mode, onDone, onCancel }: Props) {
         </>
       )}
 
-      <label className="field-label flex flex-col gap-2">
-        Foto bukti
-        <input
-          type="file"
-          accept="image/*"
-          capture="environment"
-          disabled={running}
-          className="file-picker"
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            reset();
-          }}
-        />
-      </label>
-      {preview && <img src={preview} alt="Pratinjau foto bukti" className="max-h-64 w-full rounded-md border border-border object-contain" />}
+      <div className="flex flex-col gap-2">
+        <span className="field-label">Foto bukti</span>
+        {preview && <img src={preview} alt="Pratinjau foto bukti" className="max-h-64 w-full animate-fade-in rounded-md border border-border object-contain" />}
+        <label className={cn("photo-add", preview ? "photo-add-row" : "photo-add-wide")} aria-disabled={running}>
+          <FaCamera aria-hidden="true" className="text-xl" />
+          {preview ? "Ganti foto" : "Ambil foto bukti"}
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={running}
+            className="sr-only"
+            onChange={(e) => {
+              const picked = e.target.files?.[0];
+              // Closing the camera without a photo keeps the one already taken.
+              if (!picked) return;
+              setFile(picked);
+              reset();
+            }}
+          />
+        </label>
+      </div>
 
       {step >= 0 && (
         <ol className="flex flex-col gap-1.5 rounded-lg bg-background p-3.5 tabular-nums" aria-label="Progres">

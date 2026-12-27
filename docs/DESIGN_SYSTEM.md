@@ -1,6 +1,6 @@
 # 2M Design System
 
-The house rules for the three 2M apps (admin-web, courier-pwa, customer-web). The source of truth for values is the shared preset `packages/config/tailwind-preset.js`; this file explains what they are for. Motion, materials and type follow the Apple design skill in `.claude/skills/apple-design/SKILL.md`. Where this file and the skill differ, this file records the deliberate choice for 2M.
+The house rules for the three 2M apps (admin-web, courier-pwa, customer-web). The source of truth for values is the shared preset `packages/config/tailwind-preset.js`; behaviour that all three apps share lives in `packages/ui` (`@2m/ui`). This file explains what they are for. Motion, materials and type follow the Apple design skill in `.claude/skills/apple-design/SKILL.md`. Where this file and the skill differ, this file records the deliberate choice for 2M.
 
 Direction since 26 Dec 2026: **Permen 2M**, the look of the 2M POS (`2m_project/pos/apps/web`, skin "permen"), so a branch that runs both sees one brand. A pale periwinkle page, white rounded cards without borders, one candy blue for actions, pastel tiles for groups, and bars that float a little above the page. Before that (14 Nov): warm Swiss grid in sand and ink.
 
@@ -52,6 +52,16 @@ Order status colours are the same in every app:
 
 PICKING differs between admin and customer; pick one before adding a new screen that shows it.
 
+### Mode gelap
+
+`.dark` on `<html>` swaps the tokens (`darkTokens` in the preset, from the POS's dark "permen"). A screen built from tokens needs nothing extra.
+
+- **Choosing it.** `ThemePicker` (Terang, Gelap, Otomatis) sits in Akun (customer), Profil (courier) and, on phones, Bantuan (admin). `ThemeButton` in the header switches with one press (admin from `sm`, customer from `lg`). "Otomatis" follows the device and is the default. The choice is saved per browser under `2m.theme`.
+- **No flash.** A small script that `appHead()` (`packages/config/vite-app.js`) puts in each `index.html` sets the class before the first paint. It repeats the rule in `packages/ui/src/theme.ts`; change both together.
+- **The change** is the POS's wave (`themeWave.ts`, 2.2s): the new colours spread from the middle of the control that was pressed, with ripples along the edge, and each card lifts a little as the wave passes it. The page stays usable meanwhile, and a second press starts a new wave. A device that stutters gets a short fade for the rest of the session. Reduced motion, or a browser without view transitions, switches at once. It is the one long motion in the apps; do not reuse it elsewhere.
+- **What is different in the dark.** Actions are light blue with dark text, so `--primary-pressed` is lighter, not darker. Always pair a fill with its own `-foreground`, never with `white`. `--layer` lifts menus and toasts a step above the card under them. `--photo` keeps the frame of a product photo light, because packs are shot on white; the photo goes on it with `mix-blend-multiply`. Map tiles are inverted and let the navy through (`map.css`). The logo, the sign and `.panel-ink` do not change. Neither do event banners and framed product photos: the admin picked their colours on the light palette, so they carry `.theme-light`, which puts the light tokens back inside them.
+- **Contrast.** `packages/ui/src/theme.test.ts` checks every text pair in both themes at 4.5:1. Add a new pair there.
+
 ### Type
 
 - **Face:** Plus Jakarta Sans Variable, self-hosted through `@fontsource-variable/plus-jakarta-sans` and imported in each app's `main.tsx`; the system stack is the fallback. The skill says to prefer the system font. We override it because Segoe UI on Windows desktops made the admin look generic, and Jakarta, designed in Indonesia, fits the product.
@@ -81,7 +91,7 @@ PICKING differs between admin and customer; pick one before adding a new screen 
 | `rounded-2xl` 1.625rem | Floating bars, the sidebar, `SignPanel`, the map frame |
 | Dialogs and sheets | 1.75rem |
 
-Three depths, all tinted with the brand blue, never grey (`lift` in the preset): `card` for resting cards, `bar` for bars that float over content, `layer` for menus, panels and toasts. A selected pill adds `glow`. Cards have no border. No gradients.
+Three depths, all tinted with the brand blue, never grey (`lift` in the preset; stronger and near black in the dark through `--shadow-k`): `card` for resting cards, `bar` for bars that float over content, `layer` for menus, panels and toasts. A selected pill adds `glow`. Cards have no border. No gradients.
 
 ### Easing
 
@@ -165,16 +175,24 @@ Check every screen at 375, 768, 1100 and 1440. The page never scrolls sideways. 
 | `.btn` + `.btn-primary` / `-soft` / `-secondary` / `-danger` / `-danger-quiet` / `-invert` / `-invert-outline`; sizes `.btn-lg`, `.btn-sm`, `.btn-block` | preset | The only buttons, all pills. One primary per view. `-soft` (primary tint) is for an action that repeats in a grid or list, or a quiet step beside a primary. `-invert*` only on the logo blue. A disabled primary or danger button turns neutral, not faded. `.btn-sm` is for table rows and inline actions and grows to the tap target on touch. A `<Link>` that does an action ("Ubah", "Kembali ke katalog", "Daftar") gets the same `.btn` classes |
 | `Button` (courier) | `apps/courier-pwa/src/components/ui/button.tsx` | `btn btn-lg btn-block`; variants `primary`, `secondary`, `destructive`; `loading` shows "Memproses…" |
 | `.icon-btn`, `.send-btn` | preset | Round icon buttons on `--muted`; `aria-current` or `aria-pressed` turns one solid primary. Icon-only buttons carry an `aria-label` |
-| `.field`, `.field-label`, `.option-row`, `.file-picker`, `.stepper`, `.meter` | preset | Form controls. Focus is a primary border plus a 3px ring. `.option-row` makes the whole row the radio's hit area |
+| `.field`, `.field-label`, `.option-row`, `.stepper`, `.meter` | preset | Form controls. Focus is a primary border plus a 3px ring. `.option-row` makes the whole row the radio's hit area |
 | `QtyStepper` + `.stepper-input` | `apps/customer-web/src/components/QtyStepper.tsx`, preset | Minus, a typed number (numeric keypad, 16px so iOS does not zoom, commits on Enter or blur, clamps to `max` with a toast that names the limit) and plus. Never disable it while a request is in flight: taps update the cart at once through `useCartSync` |
 | `.chip` | preset | Filter chips with `aria-pressed` (or `data-active` on a button that opens the filter); selected is solid primary with a glow |
-| `Select` + `.select-trigger` / `.select-menu` / `.select-option` / `.select-highlight` | `apps/admin-web/src/components/Select.tsx`, preset | The only dropdown in admin; never a native `<select>`. The trigger looks like a field; on hover the border turns primary and the chevron dips 2px, and it rotates while open. The menu is portalled and fixed (so dialogs and the order panel cannot clip it), opens with `menu-in`, and one highlight slides between options under the pointer or keyboard. `active` marks a filter that is narrowing a list. Options can carry a `hint` (a count, "Nonaktif") |
-| `DatePicker` + `.calendar*` | `apps/admin-web/src/components/DatePicker.tsx`, preset | Date filter on the same trigger. Monday-first month grid, six rows, today ringed, picked day solid primary, days after `max` disabled; months slide with `.swap-in`. Arrows move by day and week, PageUp/PageDown by month. Footer: "Semua tanggal" (clear) and "Hari ini" |
+| `Select` + `.select-trigger` / `.select-menu` / `.select-option` / `.select-highlight` | `@2m/ui`, preset | The only dropdown in the three apps; never a native `<select>`. `placeholder` shows while nothing is chosen; typing a name jumps to it; rows are 3rem on touch. The trigger looks like a field; on hover the border turns primary and the chevron dips 2px, and it rotates while open. The menu is portalled and fixed (so dialogs and the order panel cannot clip it), opens with `menu-in`, and one highlight slides between options under the pointer or keyboard. `active` marks a filter that is narrowing a list. Options can carry a `hint` (a count, "Nonaktif") |
+| `DatePicker` + `.calendar*` | `@2m/ui`, preset | Date filter on the same trigger. Monday-first month grid, six rows, today ringed, picked day solid primary, days after `max` disabled; months slide with `.swap-in`. Arrows move by day and week, PageUp/PageDown by month. Footer: "Semua tanggal" (clear) and "Hari ini" |
+| `SuggestField` | `@2m/ui` | A text field that offers known values and still takes a new one (category, spec labels). Replaces `<datalist>` |
+| `SearchField` + `.search-field` | `@2m/ui`, preset | The only search pill: glass on the left, a clear button that grows in when there is text. The browser's own cross is hidden |
+| `.check`, `.radio` | preset | Checkbox and radio: the native input drawn by us, so keyboards and screen readers keep working. Usually inside an `.option-row` |
+| `Slider` + `.slider` | `@2m/ui`, preset | A range with a filled track (photo zoom, shade over a banner) |
+| `Form` + `FieldError` | `@2m/ui` | A form with `required`, `minLength` or `type` checks. Messages appear under the field in Indonesian, never as the browser's bubble. Each checked field needs a `name` and a `FieldError` that says what to fill in |
+| `Tooltips` + `data-tip` | `@2m/ui`, preset | `data-tip="…"` instead of `title`. Shows on hover and keyboard focus, never on touch; `data-tip-side="right"` puts it beside. An icon-only button still needs its `aria-label` |
+| `PhotoZoom` | `@2m/ui` | One photo over the dimmed page; a tap, Escape or the round button closes it |
+| `ThemePicker`, `ThemeButton` | `@2m/ui` | See "Mode gelap" |
 | `.date-divider` | preset, `groupByDay` in `@2m/shared` | Day heading between groups of a list ("Hari ini", "Kemarin", "Kamis, 12 November"): label, hairline, count on the right. Used by Pesanan saya (customer), Riwayat and Saldo keuntungan (courier); rows inside then show only the time |
 | `.stock-warning` | preset | A standing warning above a list with its own actions; warning surface, not a toast |
-| `Segmented` | `apps/admin-web/src/components/Segmented.tsx` | The only tab control in admin. Click, or arrow keys; no swipe. All items are visible with no horizontal scroll. Shorten labels to fit and put the full name in `title` (also used as the accessible name). Counts sit above the label when the tab is a list filter |
-| `useThumb` | same file | Slides an indicator to the active element on either axis. Used by `Segmented` and the admin sidebar |
-| `useSwapX` + `.swap-in` | same file, preset | New tab content slides in from the side of the clicked tab, starting at 35% opacity, so there is never an empty frame. Key the container by the tab id |
+| `Segmented` | `@2m/ui` | The only tab control. Click, or arrow keys; no swipe. All items are visible with no horizontal scroll. Shorten labels to fit and put the full name in `title` (the accessible name, and shown as a tooltip). Counts sit above the label when the tab is a list filter |
+| `useThumb` + `.nav-thumb` | `@2m/ui`, preset | Slides an indicator to the active element on either axis. Used by `Segmented`, the admin sidebar, the customer header and the phone tab bars |
+| `useSwapX` + `.swap-in` | `@2m/ui`, preset | New tab content slides in from the side of the clicked tab, starting at 35% opacity, so there is never an empty frame. Key the container by the tab id |
 | `.card`, `.card-link`, `.card-footer` | preset | A white rounded surface with a soft blue shadow for a region of the page. An area inside it uses the page colour (`bg-background`), not another card. A card whose only child is a `.data-table` insets it by itself |
 | `.ichip` | preset | Round icon chip; colour from `data-tone`, primary tint without one. Rows, section leads, category marks |
 | `.metric`, `Metric` | preset, `apps/admin-web/src/components/Metric.tsx` | A pastel tile: label, figure, hint, icon in the corner. Plain in admin; as a link or button (courier `Layanan`) it lifts on hover and its icon turns solid |
@@ -191,14 +209,14 @@ Check every screen at 375, 768, 1100 and 1440. The page never scrolls sideways. 
 | `.section-head` | preset | The title row above a section |
 | `.steps` | preset, `features/help` (all three apps) | Numbered instructions: each number in a round primary chip on the left. One sentence or two per step; the name of a button or menu is bold and matches the screen exactly. When a label on a screen changes, change it in the help page too |
 | `.data-table` | preset | Admin tables: a tinted header strip with rounded ends, hairline rows; stacks under 768px |
-| `Dialog` | `apps/admin-web/src/components/Dialog.tsx` | Admin modal. Rendered through a portal on `<body>`, because `backdrop-filter` on the order panel would otherwise trap a fixed child inside it. `wide` (`.dialog-panel-wide`, 40rem) is for a dialog that holds a map or a two-column form |
+| `Dialog` | `@2m/ui` | Admin modal. Rendered through a portal on `<body>`, because `backdrop-filter` on the order panel would otherwise trap a fixed child inside it. `wide` (`.dialog-panel-wide`, 40rem) is for a dialog that holds a map or a two-column form Pass `onClose` for Escape (leave it out while a request is pending). Focus goes in, stays in and returns to the opener; a click on the scrim does nothing, so a half-filled form is safe |
 | `.material` / `.material-chip` | preset | Translucent floating layers: the panel over the map, the status chip on the map. Never put one translucent layer on another. Solid fallbacks exist for reduced transparency and increased contrast |
 | `.map-chip-btn` (+ `.map-chip-icon`) | preset | A pill button floating on a map, always with `.material-chip`: "Layar penuh", "Kembali", "Pusatkan peta" |
 | `.map-fullscreen`, `-bar`, `-panel` | preset | A map that fills the screen with a top-left control bar and a floating `.material` info panel (right from 768px, bottom on phones). Portal it to `<body>`: an ancestor's entry-animation transform would trap it. Customer tracking uses it |
 | `.pill`, `.pill-dot` | preset | Status. Use the colour table above. One pill per row at most |
 | `.avatar` | preset | First letter on a flat primary tint. Add `grayscale` when the person is offline |
 | `.empty-state` | preset | Dashed box with a sentence that says what will appear here and when. Centre it in the empty area (`my-auto`) |
-| `ErrorBoundary` | `apps/admin-web/src/components/ErrorBoundary.tsx` | Wraps each admin page, keyed by the tab. A render error shows a message and "Coba lagi"; the sidebar stays |
+| `ErrorBoundary` | `@2m/ui` | Wraps the page in every shell (admin keys it by the tab, the other two reset it by address). A render error shows a message and "Coba lagi"; the sidebar stays A page file that did not arrive says so and "Coba lagi" reloads |
 | `MapView` | `packages/map` (`@2m/map`) | The live map. `className` is required because Tailwind does not scan the package. Pins: `courier` (primary circle with a truck, `live` adds a pulse), `destination` (red drop), `branch` (the 2M sign). Pin labels go through `textContent`. Pass `fitKey` to refit when the subject changes and `fitPadding` to keep pins clear of floating UI. Markers must be memoised |
 | `MapPicker` | `packages/map` (`@2m/map`) | Tap to place a pin. `area` draws the service circle: fixed on the customer address form, following the pin in admin Config (`fitArea` refits to it). Uses the `map-2m` frame and the `.map-area`, `.map-area-center`, `.map-pick` classes for colour. `className` is required |
 | `.bubble-mine` / `.bubble-other`, `.chat-day` | preset | Chat. Mine is primary, right aligned; others are surface with a border, left aligned |
@@ -207,10 +225,12 @@ Check every screen at 375, 768, 1100 and 1440. The page never scrolls sideways. 
 | `.bot-avatar` (+ `-lg`, `.is-thinking`), `.ai-msg`, `.ai-prose`, `.thinking-label`, `.source-chip`, `.composer`, `.icon-btn-sm` | preset, `AssistantMessage.tsx` (customer) | The AI assistant. `.bot-avatar` is an ink circle with `IconBot`; its eyes blink now and then on the large size and the floating button, and `.is-thinking` adds the look-around, antenna pulse and a 1px bob. `.ai-msg` is avatar plus an unboxed answer (max 40rem); `.ai-prose` styles the parsed Markdown subset and shows a caret while `.is-writing`. `.composer` frames a borderless `.composer-field` and the `.send-btn`. On hover (pointer devices only) the floating button lifts 2px and the robot tilts, looks around once and blinks its antenna; an answer's avatar blinks once; the send arrow nudges toward its direction; the composer frame darkens. Reduced motion stops every loop at its rest pose |
 | Assistant answer cards | `features/assistant/AssistantCard.tsx` (customer) | Figures and buttons under a data answer, inside `.ai-msg-body`, shown once the text has appeared. Rows use `.list` / `.list-row` with `flex-wrap`, so the button drops under the text on phones. Actions are `btn btn-secondary btn-sm`. Cards are not kept in history |
 | `.sheet-backdrop` / `.sheet-panel` / `.dialog-backdrop` / `.dialog-panel` | preset | Bottom sheets (courier) and centred dialogs. They dim the page, so use them for modal tasks only |
-| `BottomSheet` | `apps/customer-web/src/components/BottomSheet.tsx` | The draggable sheet: springs up on open, follows the finger 1:1 after a 10px slop, rubber-bands when pulled up, and on release projects the finger's velocity to close or spring back. Closes on the round X (`icon-btn rounded-full`, never a "Tutup" text link), the scrim, Escape, or a pick. The whole sheet drags when its content fits; otherwise only `[data-sheet-drag]` |
-| `.photo-tile`, `.photo-add`, `.photo-tile-badge`, `.photo-tile-state` | preset, `ProductContentFields.tsx`, `OrderProofs.tsx` (admin: the courier's two photos in the order panel; a tile opens the full photo in a `Dialog`) | Square photo frames on `--muted`. In the catalogue dialog a tile is a toggle (`aria-pressed`, primary ring); the actions for the picked photo (move left/right, "Jadikan sampul", "Hapus") sit in one row under the grid, so every control keeps the tap target. The first photo is the cover and carries a `pill-primary` "Sampul". `.photo-add` is the dashed "Tambah foto" tile around a hidden file input. Also used at 2.75rem as the row thumbnail in Produk and Katalog |
+| `BottomSheet` | `@2m/ui` | The draggable sheet: springs up on open, follows the finger 1:1 after a 10px slop, rubber-bands when pulled up, and on release projects the finger's velocity to close or spring back. Closes on the round X (`icon-btn rounded-full`, never a "Tutup" text link), the scrim, Escape, or a pick. The whole sheet drags when its content fits; otherwise only `[data-sheet-drag]`. `locked` holds it open while a request is pending. Used by the category sheet (customer) and "Lepas order" (courier) |
+| `.photo-tile`, `.photo-add`, `.photo-tile-badge`, `.photo-tile-state` | preset, `ProductContentFields.tsx`, `OrderProofs.tsx` (admin: the courier's two photos in the order panel; a tile opens the full photo in a `Dialog`) | Square photo frames on `--muted`. In the catalogue dialog a tile is a toggle (`aria-pressed`, primary ring); the actions for the picked photo (move left/right, "Jadikan sampul", "Hapus") sit in one row under the grid, so every control keeps the tap target. The first photo is the cover and carries a `pill-primary` "Sampul". `.photo-add` is the dashed "Tambah foto" tile around a hidden file input; `-wide` and `-row` are its full-width forms for the courier's proof photo. Never show the browser's own file input. Also used at 2.75rem as the row thumbnail in Produk and Katalog |
 | `.gallery-track`, `.gallery-slide`, `.gallery-thumb`, `.gallery-dot` | preset, `ProductGallery.tsx` (customer) | Product photos as one native scroll-snap track (1:1 finger tracking and momentum without a library). Thumbnails from `sm`, dots and an "n/m" pill on phones, round arrow buttons from `md`, arrow keys on the focused track. Jumps scroll smoothly unless reduced motion is on |
 | `.spec-list` | preset | Two-column `dl` of label (muted) and value, ruled by hairlines |
+| `usePageMotion` | `@2m/ui` | Moves a page in when the address or tab changes (see Motion). In the shell only, once |
+| `lazyPage`, `preloadPages` | `@2m/ui` | A page in its own file (see Performance) |
 | `.dialog-footer` | preset | Sticky footer inside a long `Dialog` form so Batal and the primary button stay in reach while the form scrolls |
 | `.toast` | preset | White toast with a round status mark: a check on green, an exclamation mark on red |
 | `.skeleton` | preset | Loading placeholder with `role="status"` and `aria-busy` |
@@ -226,16 +246,24 @@ Follow the skill. These are the rules as 2M applies them:
 2. **Hover is quiet and physical.** A border or fill turns to the primary tint, an arrow moves 3px with `settle`, a product icon scales a little. Hover styles sit under `@media (hover: hover)` so a tapped control on a phone does not keep its hover colour.
 3. **Interruptible.** CSS transitions retarget from the current on-screen value, so clicking another tab mid-move redirects the thumb with no jump. The map pin tween reads the marker's live position before every move.
 4. **No bounce by default.** Use `settle` everywhere. Overshoot only belongs to a gesture that carried momentum: the dock, and a `BottomSheet` released after a drag (damping 0.8, response 0.3).
-5. **No scroll-driven motion.** Nothing animates because the page scrolled. Entry animations (`animate-rise`, a 0.5rem lift) only on first render of a page section.
+5. **No scroll-driven motion.** Nothing animates because the page scrolled. Entry animations (`animate-rise`, a 0.5rem lift) only on first render of a page section, with fill mode `backwards`: once they end they hold no transform, so nothing stays on its own layer.
 6. **The live map moves gently.** A new courier position tweens over 900ms with an ease-out curve. The view refits only when the subject changes or a pin leaves the frame, so the admin's own panning is never undone by a poll.
 7. **Reduced motion.** The preset reduces every animation and transition to near zero; the map pin jumps instead of tweening and the pulse stops. Never hide content behind an animation that may not run.
-8. **If a gesture is added** (drag-to-dismiss sheets, swipe actions), follow skill sections 2–6: 1:1 tracking with pointer capture, a spring that takes the release velocity, momentum projection to pick the snap point, and rubber-banding at the edges. CSS transitions are not enough. `BottomSheet` carries a small spring integrator (damping ratio + response, seeded with the live position and velocity) instead of a library; reuse it before adding one.
+8. **Changing page.** `usePageMotion` in each shell slides the new page 16px: tabs in the direction the bar reads, a page opened from another from the right, back from the left; in the admin sidebar it is 12px up or down. It starts at 35% opacity, so there is never an empty frame. Going forward starts at the top; back keeps the browser's position. Another size of the same product does not move.
+9. **Closing has motion too.** Dialogs, menus and photos fade out in 130–160ms (`useLeave`, the `.is-leaving` rules); toasts leave by themselves. The caller keeps the plain `{open && <Dialog />}`.
+10. **If a gesture is added** (drag-to-dismiss sheets, swipe actions), follow skill sections 2–6: 1:1 tracking with pointer capture, a spring that takes the release velocity, momentum projection to pick the snap point, and rubber-banding at the edges. CSS transitions are not enough. `BottomSheet` carries a small spring integrator (damping ratio + response, seeded with the live position and velocity) instead of a library; reuse it before adding one.
 
 ## 6. Materials and depth
 
 - **Weight shows hierarchy.** The sign and `.panel-ink` are the heaviest (solid logo blue). Bars, the sidebar and the dock are white and float on the `bar` shadow. The order panel is a thick translucent material (28px blur, `layer` shadow). Chips over the map are lighter (16px blur). Cards and lists rest on the `card` shadow.
-- **Translucency only over moving or busy content**, which today means the map, plus the sticky headers and the customer tab bar that content scrolls under. Everywhere else use solid surfaces.
+- **Translucency only over the map.** The bars, the dock and the bottom sheet's scrim are solid or plain: a blur there was invisible or redrawn on every frame of a scroll or drag.
 - **Dim to focus, float to keep flow.** A modal task (assign courier, record withdrawal) uses a dimming dialog. A parallel view (order details next to the map) floats without dimming.
+
+### Performance
+
+- **One file per page.** Only the first screen of each app is in the main file (branch picker and catalogue, courier home, admin sign-in). Every other page is a `lazyPage`; `preloadPages` fetches the rest while the browser is idle, so a click renders in the same frame. A new page follows this.
+- **Libraries keep their own files** (`react`, `data`, `map` in `packages/config/vite-app.js`), so a deploy does not make people download them again. Leaflet loads only with a page that has a map: import `@2m/map` from a page, never from a shell.
+- **Animate `transform`, `translate`, `scale` and `opacity`.** `.skeleton` moves its shine that way too.
 
 ## 7. States
 
@@ -261,12 +289,12 @@ Every data view handles four states:
 
 These do not yet meet the standard. Fix them when touching the area:
 
-- **No drag on courier sheets.** The courier PWA's bottom sheets still cannot be dragged down to close; move them onto a shared `BottomSheet` when touching them.
-- **No dark mode.** The POS has one; the preset here declares `darkMode: ["class"]` but holds only light tokens. Every colour is a token, so a dark set can be added on `.dark` without touching components.
+- **Photos in the admin catalogue** (`.photo-tile`) keep their own white in the dark.
+- **PDF slips** (courier withdrawals) are always light.
 
 ## 10. Before shipping UI
 
 1. Run the change on the isolated local stack (`pnpm local:up`, `pnpm local:reset`, `pnpm local:api`, `pnpm local:web`; see `docs/runbook/demo.md`) against the real API, not only a mock.
-2. Check widths 1440, 1100, 768 and 375: no horizontal scroll, no truncated tab labels, the thumb on the right item.
+2. Check both themes, and widths 1440, 1100, 768 and 375: no horizontal scroll, no truncated tab labels, the thumb on the right item.
 3. Check loading, empty and error states, and one interrupted animation (click two tabs quickly).
 4. Run `pnpm typecheck`, `pnpm exec eslint .` and `pnpm build`.

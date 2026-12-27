@@ -117,7 +117,7 @@ export function ShelfSection({
       <div className="grid grid-cols-1 gap-2 md:grid-cols-3" role="radiogroup" aria-label="Isi kolom">
         {SOURCES.map((s) => (
           <label key={s.id} className="option-row items-start" data-selected={source === s.id}>
-            <input type="radio" name="shelf-source" className="mt-0.5 size-5 shrink-0 accent-primary" checked={source === s.id} onChange={() => chooseSource(s.id)} />
+            <input type="radio" name="shelf-source" className="radio mt-0.5" checked={source === s.id} onChange={() => chooseSource(s.id)} />
             <span className="min-w-0">
               <span className="block font-bold">{s.label}</span>
               <span className="mt-0.5 block text-sm font-medium text-muted-foreground">{s.hint}</span>
@@ -131,7 +131,7 @@ export function ShelfSection({
           <input className="field" value={title} maxLength={PROMO_SHELF_TITLE_MAX} aria-invalid={!title.trim()} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label className="option-row min-h-11 py-2" data-selected={active}>
-          <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={active} onChange={(e) => setActive(e.target.checked)} />
+          <input type="checkbox" className="check" checked={active} onChange={(e) => setActive(e.target.checked)} />
           Tampilkan di toko
         </label>
       </div>

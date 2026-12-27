@@ -8,6 +8,17 @@
   filter: saturate(0.42) contrast(0.88) brightness(1.07) hue-rotate(8deg);
 }
 
+/* Mode gelap: the same tiles turned over. Lightness flips, the hue turn brings water and parks back to their colour,
+   and the navy behind shows through so roads and labels stay softer than the pins. */
+.dark .map-2m {
+  background: hsl(var(--surface));
+}
+
+.dark .map-2m .leaflet-tile-pane {
+  opacity: 0.62;
+  filter: invert(1) hue-rotate(188deg) saturate(0.35) brightness(1.15) contrast(0.86);
+}
+
 .map-pin-host {
   background: none;
   border: 0;
@@ -34,10 +45,10 @@
 }
 
 .map-pin-courier .map-pin-glyph {
-  border: 3px solid #fff;
+  border: 3px solid hsl(var(--surface));
   border-radius: 999px;
   background: hsl(var(--primary));
-  color: #fff;
+  color: hsl(var(--primary-foreground));
   box-shadow: 0 6px 16px hsl(var(--scrim) / 0.34);
 }
 
@@ -157,11 +168,19 @@
   background: hsl(var(--surface));
   color: hsl(var(--foreground));
   line-height: 2.25rem;
-  transition: background-color 160ms ease;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.map-2m .leaflet-bar a:hover {
-  background: hsl(var(--primary-surface));
+.map-2m .leaflet-bar a.leaflet-disabled {
+  background: hsl(var(--muted));
+  color: hsl(var(--muted-foreground));
+}
+
+@media (hover: hover) {
+  .map-2m .leaflet-bar a:hover {
+    background: hsl(var(--primary-surface));
+    color: hsl(var(--primary-pressed));
+  }
 }
 
 .map-2m .leaflet-control-attribution {

@@ -9,6 +9,8 @@ const TABS = [
   { to: "/profile", label: "Profil", Icon: FaUser },
 ] as const;
 
+export const TAB_PATHS: string[] = TABS.map((t) => t.to);
+
 export function BottomNav() {
   const { pathname } = useLocation();
   const unread = unreadIn(useChatThreads().data);
@@ -19,7 +21,7 @@ export function BottomNav() {
         <Link key={to} to={to} aria-label={label} aria-current={pathname === to ? "page" : undefined} className="dock-tab">
           <Icon aria-hidden="true" className="shrink-0" />
           <span className="dock-tab-label">{label}</span>
-          {to === "/chat" && unread > 0 && <span className="count-badge right-2 top-1">{unread}</span>}
+          {to === "/chat" && unread > 0 && <span key={unread} className="count-badge right-2 top-1">{unread}</span>}
         </Link>
       ))}
     </nav>

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { formatIDR, type AdminPromoPhoto, type PromoFrame, type PromoPhotoInput } from "@2m/shared";
 import { categoryTone, DEFAULT_FRAME, PromoTile } from "@2m/promo";
-import { Dialog } from "../../components/Dialog";
+import { Dialog } from "@2m/ui";
 import { IconImage } from "../../components/Icons";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
@@ -62,7 +62,7 @@ export function ProductPhotoDialog({
   const error = save.error ?? reset.error;
 
   return (
-    <Dialog title={`Foto ${product.name}`} wide>
+    <Dialog title={`Foto ${product.name}`} wide onClose={busy ? undefined : onClose}>
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
           {src ? (

@@ -145,7 +145,7 @@ export function PromoBannerView({
       : null;
   return (
     <div
-      className={`promo-banner ${className}`}
+      className={`promo-banner theme-light ${className}`}
       data-layout={b.layout}
       data-device={device}
       data-ink={ink}
@@ -207,7 +207,7 @@ export function PromoTile({
   }
   if (!photo) {
     return (
-      <span data-tone={tone} className={`promo-tile promo-tile-plain ${className}`}>
+      <span data-tone={tone} className={`promo-tile promo-tile-plain theme-light ${className}`}>
         <img ref={imgRef} src={src} alt="" loading="lazy" decoding="async" />
       </span>
     );
@@ -220,7 +220,7 @@ export function PromoTile({
       frame={photo.frame}
       background={photo.background}
       imgRef={imgRef}
-      className={`promo-tile ${blend ? "promo-tile-blend" : ""} ${className}`}
+      className={`promo-tile theme-light ${blend ? "promo-tile-blend" : ""} ${className}`}
     />
   );
 }

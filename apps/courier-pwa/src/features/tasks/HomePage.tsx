@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { FaArrowRight, FaBoxOpen, FaCommentDots, FaHistory, FaMotorcycle, FaQuestion, FaWallet } from "react-icons/fa";
+import { reducedMotion } from "@2m/ui";
 import { BalanceAmount } from "@/features/balance/BalanceAmount";
 import { unreadIn, useChatThreads } from "@/features/chat/hooks";
 import { WelcomeCard } from "@/features/help/WelcomeCard";
@@ -192,7 +193,7 @@ export function HomePage() {
               icon={<FaBoxOpen />}
               title="Order tersedia"
               hint={idle ? `${jobCount} order menunggu` : "Mulai bekerja dulu"}
-              onClick={idle ? () => document.getElementById("available-jobs")?.scrollIntoView({ behavior: "smooth" }) : undefined}
+              onClick={idle ? () => document.getElementById("available-jobs")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" }) : undefined}
             />
             <Tile
               tone={1}

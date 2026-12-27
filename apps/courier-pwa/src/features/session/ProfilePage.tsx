@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaArrowRight, FaCommentDots, FaHistory, FaIdCard, FaPhone, FaQuestionCircle, FaSignInAlt, FaSignOutAlt, FaUser, FaWallet } from "react-icons/fa";
+import { ThemePicker } from "@2m/ui";
 import { BalanceAmount } from "@/features/balance/BalanceAmount";
 import { useSession } from "./session";
 
@@ -49,7 +50,7 @@ export function ProfilePage() {
         aria-label="Foto profil"
         className="panel-ink mx-3 mt-[calc(0.625rem+env(safe-area-inset-top))] flex animate-rise items-center gap-4 px-5 py-6"
       >
-        <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-rail-foreground text-3xl font-extrabold uppercase text-primary-pressed">
+        <div className="flex size-20 shrink-0 items-center justify-center rounded-full bg-rail-foreground text-3xl font-extrabold uppercase text-rail">
           {user?.name ? user.name.trim().charAt(0) : <FaUser aria-hidden="true" />}
         </div>
         <div className="min-w-0">
@@ -65,6 +66,12 @@ export function ProfilePage() {
           {user && <LinkRow to="/balance" tone={1} icon={<FaWallet aria-hidden="true" />} label="Saldo keuntungan" value={<BalanceAmount />} />}
           <LinkRow to="/bantuan" tone={5} icon={<FaQuestionCircle aria-hidden="true" />} label="Panduan kurir" />
         </nav>
+        <section aria-labelledby="theme-heading" className="card flex flex-col gap-3">
+          <h2 id="theme-heading" className="t-title">
+            Tampilan
+          </h2>
+          <ThemePicker />
+        </section>
         <div className="list">
           <InfoRow icon={<FaIdCard aria-hidden="true" />} label="ID" value={user?.id ?? "Belum tersedia"} />
           <InfoRow icon={<FaPhone aria-hidden="true" />} label="No. Telp" value={user?.phone ?? "Belum tersedia"} />

@@ -99,7 +99,7 @@ export function CheckoutPage() {
             <div className="grid gap-2 sm:grid-cols-2">
               {methods.map((m) => (
                 <label key={m} className="option-row" data-selected={paymentMethod === m}>
-                  <input type="radio" name="pm" checked={paymentMethod === m} onChange={() => setPaymentMethod(m)} className="size-5 shrink-0 accent-primary" />
+                  <input type="radio" name="pm" checked={paymentMethod === m} onChange={() => setPaymentMethod(m)} className="radio" />
                   {PAYMENT_METHOD_LABELS[m]}
                 </label>
               ))}

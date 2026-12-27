@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { AdminOrder, OrderProof, OrderProofsResponse } from "@2m/shared";
-import { Dialog } from "../../components/Dialog";
+import { Dialog } from "@2m/ui";
 import { api, errorMessage } from "../../lib/api";
 import { useBranch } from "../branch-config/BranchProvider";
 
@@ -36,7 +36,7 @@ function ProofTile({ title, place, proof, missing }: { title: string; place: str
       <p className="t-label tabular-nums">{fmtTime(proof.taken_at)}</p>
       <p className="t-label tabular-nums">{where}</p>
       {open && (
-        <Dialog title={title} wide>
+        <Dialog title={title} wide onClose={() => setOpen(false)}>
           <img src={proof.photo_url} alt={title} className="max-h-[65dvh] w-full rounded-lg bg-muted object-contain" />
           <p className="text-sm text-muted-foreground">
             {proof.courier_name ? `${proof.courier_name} · ` : ""}

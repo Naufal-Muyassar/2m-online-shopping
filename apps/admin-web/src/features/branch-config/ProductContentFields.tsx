@@ -8,6 +8,7 @@ import {
   type CatalogProduct,
   type ProductSpec,
 } from "@2m/shared";
+import { SuggestField } from "@2m/ui";
 import { IconChevronLeft, IconChevronRight, IconImage, IconPlus, IconTrash } from "../../components/Icons";
 import { api, errorMessage } from "../../lib/api";
 import { compressImage } from "../../lib/image";
@@ -220,7 +221,7 @@ export function ProductDescription({
         </span>
       </span>
       <textarea
-        className="field min-h-32 resize-y leading-relaxed"
+        className="field min-h-32 leading-relaxed"
         value={value}
         maxLength={PRODUCT_DESCRIPTION_MAX}
         placeholder="Ceritakan produknya: rasa, kegunaan, cara simpan."
@@ -241,7 +242,6 @@ export function ProductSpecs({
   onChange: (rows: SpecDraft[]) => void;
   disabled: boolean;
 }) {
-  const listId = useId();
   const update = (id: string, patch: Partial<SpecDraft>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)));
 
   return (
@@ -260,15 +260,14 @@ export function ProductSpecs({
             const half = !r.label.trim() !== !r.value.trim();
             return (
               <li key={r.id} className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-2">
-                <input
-                  className="field"
+                <SuggestField
                   value={r.label}
                   maxLength={40}
-                  list={listId}
+                  suggestions={SPEC_SUGGESTIONS}
                   placeholder="Label"
                   aria-label={`Label baris ${i + 1}`}
                   aria-invalid={half && !r.label.trim()}
-                  onChange={(e) => update(r.id, { label: e.target.value })}
+                  onChange={(label) => update(r.id, { label })}
                 />
                 <input
                   className="field"
@@ -292,11 +291,6 @@ export function ProductSpecs({
           })}
         </ul>
       )}
-      <datalist id={listId}>
-        {SPEC_SUGGESTIONS.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
       {specsIncomplete(rows) && <p className="text-sm text-destructive">Isi label dan nilai di setiap baris, atau hapus barisnya.</p>}
       <button
         type="button"

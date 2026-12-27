@@ -14,11 +14,8 @@ import {
   type PromoStyle,
 } from "@2m/shared";
 import { DEFAULT_FRAME, inkOf, type PromoDevice } from "@2m/promo";
-import { DatePicker } from "../../components/DatePicker";
-import { Dialog } from "../../components/Dialog";
+import { DatePicker, Dialog, Segmented, Select, Slider } from "@2m/ui";
 import { IconAlert, IconChevronLeft } from "../../components/Icons";
-import { Segmented } from "../../components/Segmented";
-import { Select } from "../../components/Select";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
 import { cn } from "../../lib/utils";
@@ -454,15 +451,7 @@ export function BannerEditor({
               {layout === "photo" && (
                 <label className="field-label flex items-center gap-3">
                   {inkOf(style, true) === "light" ? "Lapisan gelap" : "Lapisan terang"}
-                  <input
-                    type="range"
-                    className="h-11 min-w-0 flex-1 accent-primary"
-                    min={0}
-                    max={90}
-                    step={5}
-                    value={style.shade}
-                    onChange={(e) => patchStyle({ shade: Number(e.target.value) })}
-                  />
+                  <Slider min={0} max={90} step={5} value={style.shade} onChange={(shade) => patchStyle({ shade })} />
                   <span className="w-11 text-right tabular-nums text-foreground">{style.shade}%</span>
                 </label>
               )}
@@ -512,7 +501,7 @@ export function BannerEditor({
               </div>
             </div>
             <label className="option-row" data-selected={draft.is_active}>
-              <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={draft.is_active} onChange={(e) => patch({ is_active: e.target.checked })} />
+              <input type="checkbox" className="check" checked={draft.is_active} onChange={(e) => patch({ is_active: e.target.checked })} />
               Tampilkan di toko
             </label>
           </Panel>
@@ -532,7 +521,7 @@ export function BannerEditor({
         />
       )}
       {leaving && (
-        <Dialog title="Buang perubahan?">
+        <Dialog title="Buang perubahan?" onClose={() => setLeaving(false)}>
           <p className="text-muted-foreground">Perubahan di banner ini belum disimpan.</p>
           <div className="flex justify-end gap-2">
             <button type="button" className="btn btn-secondary" onClick={() => setLeaving(false)}>

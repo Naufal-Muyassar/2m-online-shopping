@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { Segmented, useSwapX, type SegmentedItem } from "../../components/Segmented";
+import { Segmented, type SegmentedItem, useSwapX } from "@2m/ui";
 import { useAuth } from "../../lib/auth";
 import { cn } from "../../lib/utils";
 import { PromoSection } from "../promo/PromoSection";

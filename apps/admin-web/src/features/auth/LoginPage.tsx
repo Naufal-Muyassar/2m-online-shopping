@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Glyph2M, Logo, SignFoot, SignPanel } from "@2m/brand";
+import { FieldError, Form } from "@2m/ui";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
 import { WakingNotice } from "../../components/WakingNotice";
@@ -33,7 +34,7 @@ export function LoginPage() {
         <SignFoot app="admin" />
       </SignPanel>
       <main className="mx-auto flex w-full max-w-[29rem] flex-col justify-center px-4 py-8 sm:px-6">
-        <form onSubmit={onSubmit} className="card flex animate-rise flex-col gap-4 p-6 sm:p-8">
+        <Form onSubmit={onSubmit} className="card flex animate-rise flex-col gap-4 p-6 sm:p-8">
           <div className="mb-2">
             <Logo app="admin" className="mb-5 size-16 lg:hidden" />
             <h1 className="t-headline">Masuk</h1>
@@ -45,11 +46,13 @@ export function LoginPage() {
               className="field"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
+              name="identifier"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
               required
             />
+            <FieldError name="identifier" missing="Isi email atau nomor HP Anda." />
           </label>
           <label className="flex flex-col gap-1.5">
             <span className="field-label">Password</span>
@@ -58,9 +61,11 @@ export function LoginPage() {
               className="field"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              name="password"
               autoComplete="current-password"
               required
             />
+            <FieldError name="password" missing="Isi password Anda." />
           </label>
           {error && (
             <p className="alert-box" role="alert">
@@ -71,7 +76,7 @@ export function LoginPage() {
           <button type="submit" disabled={pending} className="btn btn-primary btn-lg btn-block">
             {pending ? "Masuk…" : "Masuk"}
           </button>
-        </form>
+        </Form>
       </main>
     </div>
   );

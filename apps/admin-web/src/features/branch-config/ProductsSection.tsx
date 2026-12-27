@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useState, type CSSProperties } from "react";
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   formatIDR,
@@ -11,9 +11,8 @@ import {
   type CatalogResponse,
 } from "@2m/shared";
 import { discountPercent } from "@2m/promo";
-import { Dialog } from "../../components/Dialog";
-import { IconAlert, IconChevronRight, IconImage, IconSearch } from "../../components/Icons";
-import { Select } from "../../components/Select";
+import { Dialog, SearchField, Select } from "@2m/ui";
+import { IconAlert, IconChevronRight, IconImage } from "../../components/Icons";
 import { api, errorMessage } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { useAuth } from "../../lib/auth";
@@ -89,7 +88,7 @@ function BranchFields({
       <label className="option-row" data-selected={active}>
         <input
           type="checkbox"
-          className="size-5 shrink-0 accent-primary"
+          className="check"
           checked={active}
           onChange={(e) => onActive(e.target.checked)}
           disabled={disabled}
@@ -157,7 +156,7 @@ function ProductDialog({ product, onClose }: { product: AdminProduct; onClose: (
   const busy = save.isPending;
 
   return (
-    <Dialog title={product.name}>
+    <Dialog title={product.name} onClose={busy ? undefined : onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={(e) => {
@@ -261,9 +260,10 @@ function AddProductDialog({ onClose }: { onClose: () => void }) {
 
   if (picked)
     return (
-      <Dialog title={`Jual ${picked.name}`}>
+      <Dialog title={`Jual ${picked.name}`} onClose={busy ? undefined : onClose}>
         <form
-          className="flex flex-col gap-4"
+          className="swap-in flex flex-col gap-4"
+          style={{ "--swap-x": "16px" } as CSSProperties}
           onSubmit={(e) => {
             e.preventDefault();
             if (Number(price) > 0) add.mutate();
@@ -302,20 +302,9 @@ function AddProductDialog({ onClose }: { onClose: () => void }) {
     );
 
   return (
-    <Dialog title="Tambah produk" wide>
+    <Dialog title="Tambah produk" wide onClose={onClose}>
       <p className="-mt-2 text-muted-foreground">Pilih produk dari katalog yang belum dijual di {branchName ?? "cabang ini"}.</p>
-      <div className="relative">
-        <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama atau SKU…"
-          aria-label="Cari produk katalog"
-          className="field rounded-full pl-11"
-          autoFocus
-        />
-      </div>
+      <SearchField value={search} onChange={setSearch} label="Cari produk katalog" placeholder="Cari nama atau SKU…" autoFocus />
       {available.isLoading && <div className="skeleton h-40" role="status" aria-busy="true" aria-label="Memuat" />}
       {available.isError && (
         <p className="alert-box" role="alert">
@@ -439,17 +428,7 @@ export function ProductsSection() {
         />
       )}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="relative w-full lg:max-w-sm">
-          <IconSearch className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau SKU…"
-            aria-label="Cari produk"
-            className="field rounded-full pl-11"
-          />
-        </div>
+        <SearchField value={search} onChange={setSearch} label="Cari produk" placeholder="Cari nama atau SKU…" className="w-full lg:max-w-sm" />
         <Select
           label="Kategori"
           className="w-full sm:w-56"

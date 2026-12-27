@@ -1,5 +1,6 @@
-import { useRef, useState, type ComponentType, type SVGProps } from "react";
+import { Suspense, useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 import { BrandLoader, BrandLockup, LogoMark } from "@2m/brand";
+import { ErrorBoundary, lazyPage, preloadPages, SearchField, Select, ThemeButton, Tooltips, usePageMotion, useThumb } from "@2m/ui";
 import {
   IconBoard,
   IconCash,
@@ -8,7 +9,6 @@ import {
   IconHelp,
   IconLogout,
   IconRefund,
-  IconSearch,
   IconSettings,
   IconSidebar,
   IconStar,
@@ -16,24 +16,25 @@ import {
   IconTruck,
   IconWallet,
 } from "../components/Icons";
-import { Select } from "../components/Select";
-import { ErrorBoundary } from "../components/ErrorBoundary";
-import { useThumb } from "../components/Segmented";
 import { WakingNotice } from "../components/WakingNotice";
 import { useAuth } from "../lib/auth";
 import { cn } from "../lib/utils";
 import { LoginPage } from "../features/auth/LoginPage";
 import { BranchProvider, useBranch } from "../features/branch-config/BranchProvider";
-import { ConfigPage } from "../features/branch-config/ConfigPage";
 import { useUnreadChats } from "../features/chat/hooks";
-import { MessagesPage, type InboxChannel } from "../features/chat/MessagesPage";
-import { BalanceTab } from "../features/couriers/BalanceTab";
-import { CouriersTab } from "../features/couriers/CouriersTab";
-import { HelpPage } from "../features/help/HelpPage";
-import { WelcomeDialog } from "../features/help/WelcomeDialog";
-import { LiveBoard } from "../features/live-board/LiveBoard";
-import { RefundsPage, useRefunds } from "../features/refunds/RefundsPage";
-import { ReviewsPage } from "../features/reviews/ReviewsPage";
+import type { InboxChannel } from "../features/chat/MessagesPage";
+import { guideSeen, WelcomeDialog } from "../features/help/WelcomeDialog";
+import { useRefunds } from "../features/refunds/hooks";
+
+// Each tab has its own file; the rest arrive while the browser is idle, so a click never waits for one.
+const LiveBoard = lazyPage(async () => (await import("../features/live-board/LiveBoard")).LiveBoard);
+const CouriersTab = lazyPage(async () => (await import("../features/couriers/CouriersTab")).CouriersTab);
+const BalanceTab = lazyPage(async () => (await import("../features/couriers/BalanceTab")).BalanceTab);
+const RefundsPage = lazyPage(async () => (await import("../features/refunds/RefundsPage")).RefundsPage);
+const ReviewsPage = lazyPage(async () => (await import("../features/reviews/ReviewsPage")).ReviewsPage);
+const ConfigPage = lazyPage(async () => (await import("../features/branch-config/ConfigPage")).ConfigPage);
+const HelpPage = lazyPage(async () => (await import("../features/help/HelpPage")).HelpPage);
+const MessagesPage = lazyPage(async () => (await import("../features/chat/MessagesPage")).MessagesPage);
 
 type TabId = "board" | "couriers" | "balance" | "refunds" | "reviews" | "messages" | "short-pick" | "cash" | "config" | "help";
 
@@ -74,6 +75,7 @@ const GROUPS: { name: string; tabs: Tab[] }[] = [
   },
 ];
 
+const TAB_ORDER: TabId[] = [...GROUPS.flatMap((g) => g.tabs.map((t) => t.id)), "help"];
 const PHONE_TABS = GROUPS.flatMap((g) => g.tabs).filter((t) => !t.soon);
 
 const ROLE_LABELS: Record<string, string> = { super_admin: "Super admin", branch_admin: "Admin cabang" };
@@ -109,6 +111,14 @@ function Shell() {
   const { collapsed, toggle } = useSidebar();
   const nav = useRef<HTMLDivElement>(null);
   const thumb = useThumb(nav, "[aria-current='page']", `${tab}:${collapsed}`);
+  const phoneNav = useRef<HTMLDivElement>(null);
+  const phoneThumb = useThumb(phoneNav, "[aria-current='page'] .tab-bar-icon", tab);
+  // The new page follows the thumb: along the sidebar on a desktop, along the tab bar on a phone.
+  const page = useRef<HTMLElement>(null);
+  usePageMotion(page, tab, (from) => {
+    const step = TAB_ORDER.indexOf(tab) > TAB_ORDER.indexOf(from as TabId) ? 1 : -1;
+    return window.matchMedia("(min-width: 768px)").matches ? { y: 12 * step, toTop: true } : { x: 16 * step, toTop: true };
+  });
   const unread = useUnreadChats();
   const unreadTotal = unread.customer_admin + unread.courier_admin;
   // Refunds the customer already gave an account for: money the branch has to send now.
@@ -138,7 +148,8 @@ function Shell() {
                   key={id}
                   type="button"
                   disabled={soon}
-                  title={soon ? `${label} (segera)` : collapsed ? label : undefined}
+                  data-tip={soon ? `${label} (segera)` : collapsed ? label : undefined}
+                  data-tip-side="right"
                   aria-current={tab === id ? "page" : undefined}
                   onClick={() => setTab(id)}
                   className="side-link"
@@ -162,14 +173,15 @@ function Shell() {
               <span className="block truncate text-xs text-muted-foreground">{ROLE_LABELS[user?.role ?? ""]}</span>
             </span>
           )}
-          <button type="button" className="icon-btn size-9 shrink-0 bg-surface text-base" aria-label="Keluar" title="Keluar" onClick={() => void logout()}>
+          <button type="button" className="icon-btn size-9 shrink-0 bg-surface text-base" aria-label="Keluar" data-tip="Keluar" onClick={() => void logout()}>
             <IconLogout />
           </button>
         </div>
       </nav>
 
       <nav aria-label="Navigasi utama" className="tab-bar z-[700] md:hidden">
-        <div className="tab-bar-inner">
+        <div ref={phoneNav} className="tab-bar-inner">
+          <span aria-hidden="true" className="nav-thumb" data-ready={phoneThumb.ready} style={phoneThumb.style} />
           {PHONE_TABS.map(({ id, label, Icon }) => (
             <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => setTab(id)} className="tab-bar-item">
               <span className="tab-bar-icon w-10">
@@ -189,24 +201,21 @@ function Shell() {
             type="button"
             className="icon-btn hidden md:inline-flex"
             aria-label={collapsed ? "Lebarkan menu" : "Ciutkan menu"}
-            title={collapsed ? "Lebarkan menu" : "Ciutkan menu"}
+            data-tip={collapsed ? "Lebarkan menu" : "Ciutkan menu"}
             aria-expanded={!collapsed}
             onClick={toggle}
           >
             <IconSidebar />
           </button>
           {tab === "board" && (
-            <div className="relative order-last w-full sm:order-none sm:w-auto sm:min-w-56 sm:flex-1 md:max-w-sm">
-              <IconSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg text-muted-foreground" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari kode order atau penerima…"
-                aria-label="Cari order"
-                className="field rounded-full border-transparent bg-background pl-11"
-              />
-            </div>
+            <SearchField
+              value={search}
+              onChange={setSearch}
+              label="Cari order"
+              placeholder="Cari kode order atau penerima…"
+              className="order-last w-full sm:order-none sm:w-auto sm:min-w-56 sm:flex-1 md:max-w-sm"
+              inputClassName="border-transparent bg-background"
+            />
           )}
           <div className="ml-auto flex min-w-0 items-center gap-2 text-sm">
             {user?.role === "super_admin" ? (
@@ -231,6 +240,7 @@ function Shell() {
                 </p>
               )
             )}
+            <ThemeButton className="hidden sm:inline-flex" />
             <button
               type="button"
               aria-label="Bantuan"
@@ -241,37 +251,50 @@ function Shell() {
               <IconHelp className="text-lg" />
               <span className="hidden sm:inline">Bantuan</span>
             </button>
-            <button type="button" className="icon-btn md:hidden" aria-label="Keluar" title="Keluar" onClick={() => void logout()}>
+            <button type="button" className="icon-btn md:hidden" aria-label="Keluar" data-tip="Keluar" onClick={() => void logout()}>
               <IconLogout />
             </button>
           </div>
         </header>
-        <main className="min-w-0 flex-1">
+        <main ref={page} className="min-w-0 flex-1">
           <ErrorBoundary key={tab}>
-            {tab === "board" && <LiveBoard search={search} />}
-            {tab === "couriers" && <CouriersTab onOpenChat={openCourierChat} />}
-            {tab === "balance" && <BalanceTab />}
-            {tab === "refunds" && <RefundsPage />}
-            {tab === "reviews" && <ReviewsPage />}
-            {tab === "config" && <ConfigPage />}
-            {tab === "help" && <HelpPage onOpen={setTab} />}
-            {tab === "messages" && (
-              <MessagesPage
-                channel={inbox}
-                threadId={threadId}
-                courierId={courierId}
-                onChannel={(channel) => {
-                  setInbox(channel);
-                  setThreadId(null);
-                }}
-                onThread={setThreadId}
-                onCourier={setCourierId}
-              />
-            )}
+            <Suspense fallback={<TabSkeleton />}>
+              {tab === "board" && <LiveBoard search={search} />}
+              {tab === "couriers" && <CouriersTab onOpenChat={openCourierChat} />}
+              {tab === "balance" && <BalanceTab />}
+              {tab === "refunds" && <RefundsPage />}
+              {tab === "reviews" && <ReviewsPage />}
+              {tab === "config" && <ConfigPage />}
+              {tab === "help" && <HelpPage onOpen={setTab} />}
+              {tab === "messages" && (
+                <MessagesPage
+                  channel={inbox}
+                  threadId={threadId}
+                  courierId={courierId}
+                  onChannel={(channel) => {
+                    setInbox(channel);
+                    setThreadId(null);
+                  }}
+                  onThread={setThreadId}
+                  onCourier={setCourierId}
+                />
+              )}
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>
       {tab !== "help" && <WelcomeDialog onOpenGuide={() => setTab("help")} />}
+    </div>
+  );
+}
+
+// Only seen when a tab is opened before its file has arrived.
+function TabSkeleton() {
+  return (
+    <div className="flex flex-col gap-5 p-4 md:p-6" role="status" aria-busy="true" aria-label="Memuat">
+      <div className="skeleton h-9 w-48" />
+      <div className="skeleton h-14" />
+      <div className="skeleton h-72 rounded-xl" />
     </div>
   );
 }
@@ -288,7 +311,11 @@ function PageSkeleton() {
   );
 }
 
-export function App() {
+// The board is where a session starts, so on a browser that has been signed in before its file is fetched next to the
+// session check, not after it. Anyone else sees the sign-in form first and does not wait for a map.
+if (guideSeen() && window.location.pathname !== HELP_PATH) void LiveBoard.preload();
+
+function Screen() {
   const { user, loading } = useAuth();
   if (loading) return <PageSkeleton />;
   if (!user) return <LoginPage />;
@@ -296,5 +323,15 @@ export function App() {
     <BranchProvider>
       <Shell />
     </BranchProvider>
+  );
+}
+
+export function App() {
+  useEffect(preloadPages, []);
+  return (
+    <>
+      <Screen />
+      <Tooltips />
+    </>
   );
 }

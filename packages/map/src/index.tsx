@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import { MARK_MARKUP } from "@2m/brand/logo";
+import { addZoom, removeMap } from "./leaflet";
 import "leaflet/dist/leaflet.css";
 import "./map.css";
 
@@ -92,7 +93,7 @@ export function MapView({
       first ? 15 : 12,
     );
     L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(m);
-    L.control.zoom({ position: "bottomleft" }).addTo(m);
+    addZoom(m, "bottomleft");
     m.attributionControl.setPrefix(false);
     map.current = m;
     const resize = new ResizeObserver(() => {
@@ -105,7 +106,7 @@ export function MapView({
     return () => {
       resize.disconnect();
       for (const pin of current.values()) cancelAnimationFrame(pin.frame);
-      m.remove();
+      removeMap(m);
       map.current = null;
       line.current = null;
       fitted.current = null;

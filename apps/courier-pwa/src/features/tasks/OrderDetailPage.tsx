@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { CourierOrder } from "@2m/shared";
+import { BottomSheet } from "@2m/ui";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { errorMessage } from "@/lib/api";
@@ -129,34 +130,37 @@ function ReleaseDialog({ orderId, onClose, onReleased }: { orderId: string; onCl
     });
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Lepas order" className="sheet-backdrop">
-      <div className="sheet-panel">
-        <span aria-hidden="true" className="sheet-grabber" />
-        <h2 className="t-headline">Lepas order?</h2>
-        <p className="text-muted-foreground">Order kembali ke daftar job dan bisa diambil kurir lain. Alasan dikirim ke admin cabang lewat chat.</p>
-        <label className="field-label flex flex-col gap-1.5">
-          Alasan
-          <textarea
-            className="field min-h-24 text-lg"
-            maxLength={200}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            disabled={release.isPending}
-          />
-        </label>
-        {release.isError && (
-          <p role="alert" className="alert-box">
-            {errorMessage(release.error)}
-          </p>
-        )}
-        <Button variant="destructive" loading={release.isPending} disabled={reason.trim() === ""} onClick={submit}>
-          Ya, lepas order
-        </Button>
-        <Button variant="secondary" disabled={release.isPending} onClick={onClose}>
-          Batal
-        </Button>
-      </div>
-    </div>
+    <BottomSheet labelledBy="release-title" onClose={onClose} locked={release.isPending}>
+      {(close) => (
+        <>
+          <h2 id="release-title" className="t-headline">
+            Lepas order?
+          </h2>
+          <p className="text-muted-foreground">Order kembali ke daftar job dan bisa diambil kurir lain. Alasan dikirim ke admin cabang lewat chat.</p>
+          <label className="field-label flex flex-col gap-1.5">
+            Alasan
+            <textarea
+              className="field min-h-24 text-lg"
+              maxLength={200}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              disabled={release.isPending}
+            />
+          </label>
+          {release.isError && (
+            <p role="alert" className="alert-box">
+              {errorMessage(release.error)}
+            </p>
+          )}
+          <Button variant="destructive" loading={release.isPending} disabled={reason.trim() === ""} onClick={submit}>
+            Ya, lepas order
+          </Button>
+          <Button variant="secondary" disabled={release.isPending} onClick={close}>
+            Batal
+          </Button>
+        </>
+      )}
+    </BottomSheet>
   );
 }
 

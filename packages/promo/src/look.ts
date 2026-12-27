@@ -3,7 +3,8 @@ import type { PromoBackground, PromoBackgroundName, PromoFrame, PromoStyle } fro
 // Colours come from the preset's tokens, so the shop and the admin's preview always match.
 const FILLS: Record<Exclude<PromoBackgroundName, "blur">, string> = {
   logo: "hsl(var(--rail))",
-  white: "hsl(var(--surface))",
+  // The paper of product photos: white, and a little softer in the dark
+  white: "hsl(var(--photo))",
   blue: "hsl(var(--tone-1))",
   coral: "hsl(var(--tone-2))",
   mint: "hsl(var(--tone-3))",

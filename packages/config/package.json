@@ -6,6 +6,7 @@
   "exports": {
     "./eslint": "./eslint.config.js",
     "./tailwind-preset": "./tailwind-preset.js",
+    "./vite-app": "./vite-app.js",
     "./tsconfig.base.json": "./tsconfig.base.json"
   },
   "dependencies": {

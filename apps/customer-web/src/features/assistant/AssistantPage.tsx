@@ -200,7 +200,7 @@ export function AssistantPage() {
             {busy ? "Sedang berpikir…" : remaining === undefined ? "Jawaban dari FAQ toko" : `Jawaban dari FAQ toko · sisa ${remaining} pertanyaan hari ini`}
           </p>
         </div>
-        <a href={TELEGRAM_BOT_URL} target="_blank" rel="noreferrer" aria-label="Buka di Telegram" title="Buka di Telegram" className="icon-btn">
+        <a href={TELEGRAM_BOT_URL} target="_blank" rel="noreferrer" aria-label="Buka di Telegram" data-tip="Buka di Telegram" className="icon-btn">
           <IconTelegram />
         </a>
       </header>

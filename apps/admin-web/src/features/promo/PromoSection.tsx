@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PROMO_BANNERS_MAX, PROMO_BANNERS_SHOWN, type AdminProductsResponse, type AdminPromoBanner } from "@2m/shared";
-import { formatDateLabel } from "../../components/DatePicker";
-import { Dialog } from "../../components/Dialog";
+import { Dialog, formatDateLabel } from "@2m/ui";
 import { IconChevronDown, IconImage, IconPlus } from "../../components/Icons";
 import { api, errorMessage } from "../../lib/api";
 import { useToast } from "../../lib/toast";
@@ -210,7 +209,7 @@ export function PromoSection() {
       />
 
       {deleting && (
-        <Dialog title="Hapus banner?">
+        <Dialog title="Hapus banner?" onClose={remove.isPending ? undefined : () => setDeleting(null)}>
           <p className="text-muted-foreground">
             “{deleting.title}” hilang dari toko dan tidak bisa dikembalikan. Pakai Sembunyikan bila banner ini akan dipakai lagi.
           </p>
