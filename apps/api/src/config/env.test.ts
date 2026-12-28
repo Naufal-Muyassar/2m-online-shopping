@@ -36,6 +36,24 @@ describe("env boot rules", () => {
     });
   });
 
+  it("defaults to schema public and 5 connections, also when the values are empty", () => {
+    const defaults = { DATABASE_SCHEMA: "public", DATABASE_POOL_MAX: 5 };
+    expect(parseEnv(base)).toMatchObject(defaults);
+    expect(parseEnv({ ...base, DATABASE_SCHEMA: "", DATABASE_POOL_MAX: "" })).toMatchObject(defaults);
+    expect(parseEnv({ ...base, DATABASE_SCHEMA: "online", DATABASE_POOL_MAX: "3" })).toMatchObject({
+      DATABASE_SCHEMA: "online",
+      DATABASE_POOL_MAX: 3,
+    });
+  });
+
+  it.each(["Online", "on-line", 'a"b', "online; DROP SCHEMA public", "1online"])("rejects the schema name %s", (name) => {
+    expect(() => parseEnv({ ...base, DATABASE_SCHEMA: name })).toThrow();
+  });
+
+  it("rejects a pool of one connection, which would block the outbox worker", () => {
+    expect(() => parseEnv({ ...base, DATABASE_POOL_MAX: "1" })).toThrow();
+  });
+
   it("requires a Midtrans server key when Midtrans is selected", () => {
     expect(() => parseEnv({ ...base, PAYMENT_PROVIDER: "midtrans" })).toThrow();
     expect(parseEnv({ ...base, PAYMENT_PROVIDER: "midtrans", MIDTRANS_SERVER_KEY: "SB-Mid-server-test" })).toMatchObject({

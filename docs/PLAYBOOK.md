@@ -59,7 +59,7 @@ Status dan paket kerja ada di PROJECT_PLAN.md. Jangan baca seluruhnya; baca hany
 - Stack lokal: `pnpm local:up`, `local:reset`, `local:api`, `local:web` (proyek Docker 2m-local)
 
 ## Larangan keras
-- Jangan jalankan `db:reset*` dengan `.env` root: menunjuk Supabase hosted dan menghapus seluruh skema. Test API membaca `.env`, jadi arahkan `DATABASE_URL` ke DB lokal lebih dulu.
+- `db:reset*` hanya untuk database lokal; host lain ditolak, dan jangan akali penolakan itu. Test API membaca `.env`, jadi arahkan `DATABASE_URL` ke DB lokal lebih dulu.
 - Jangan deploy atau push tanpa diminta.
 - Jangan kirim PII (nama, telepon, alamat, kode pesanan) ke LLM atau simpan di `llm_usage` tanpa disamarkan.
 
