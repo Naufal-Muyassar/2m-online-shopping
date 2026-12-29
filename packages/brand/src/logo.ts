@@ -37,8 +37,6 @@ const WORDS: Record<BrandApp, { width: number; svg: string }> = {
   },
 };
 
-export const wordMarkup = (app: BrandApp) => WORDS[app];
-
 // The team's app icons that sit beside the word: a cart, a delivery motorbike, a headset.
 const ICONS: Record<BrandApp, { width: number; height: number; svg: string }> = {
   sembako: { width: 142, height: 112, svg: '<path fill="none" stroke="#00349B" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" d="M10 12H30L44 72H112L124 30H36"/><circle cx="54" cy="100" r="12" fill="#00349B"/><circle cx="102" cy="100" r="12" fill="#00349B"/>' },
