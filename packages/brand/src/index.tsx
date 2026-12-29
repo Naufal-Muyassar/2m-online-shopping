@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { GLYPH_2M, MARK_MARKUP, logoMarkup, wordMarkup, type BrandApp } from "./logo";
+import { GLYPH_2M, MARK_MARKUP, logoMarkup, type BrandApp } from "./logo";
 import "./brand.css";
 
 export type { BrandApp } from "./logo";
@@ -63,16 +63,6 @@ export function Glyph2M({ className }: { className?: string }) {
     <svg viewBox="149 337 716 292" aria-hidden="true" focusable="false" className={className}>
       <path fill="currentColor" fillRule="evenodd" d={GLYPH_2M} />
     </svg>
-  );
-}
-
-/** The sign's lower white band with the app's word, for a full-height sign panel. */
-export function SignFoot({ app }: { app: BrandApp }) {
-  const word = wordMarkup(app);
-  return (
-    <span className="sign-foot" aria-hidden="true">
-      <svg viewBox={`0 -3 ${word.width} 104`} fill="currentColor" focusable="false" dangerouslySetInnerHTML={{ __html: word.svg }} />
-    </span>
   );
 }
 

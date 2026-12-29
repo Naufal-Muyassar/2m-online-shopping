@@ -67,22 +67,6 @@
   background: hsl(var(--brand-red));
 }
 
-.sign-foot {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  height: clamp(3.5rem, 9vh, 5.5rem);
-  margin: 0 0.5rem 0.5rem;
-  border-radius: 0 0 1.25rem 1.25rem;
-  background: #fff;
-  color: hsl(var(--rail));
-}
-
-.sign-foot svg {
-  height: 44%;
-}
-
 .sign :focus-visible {
   outline-color: hsl(var(--rail-foreground));
 }

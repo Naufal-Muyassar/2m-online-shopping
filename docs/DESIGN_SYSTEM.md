@@ -4,7 +4,7 @@ The house rules for the three 2M apps (admin-web, courier-pwa, customer-web). Th
 
 Direction since 26 Dec 2026: **Permen 2M**, the look of the 2M POS (`2m_project/pos/apps/web`, skin "permen"), so a branch that runs both sees one brand. A pale periwinkle page, white rounded cards without borders, one candy blue for actions, pastel tiles for groups, and bars that float a little above the page. Before that (14 Nov): warm Swiss grid in sand and ink.
 
-The one thing only the online shop does: **the shop sign.** The sign-in panels and the courier welcome are built like the 2M logo itself, a white band with four red squares over the logo's blue (`SignPanel`). One per screen; everything around it stays quiet.
+The one thing only the online shop does: **the shop sign.** The courier welcome is built like the 2M logo itself, a white band with four red squares over the logo's blue (`SignPanel`). One per screen; everything around it stays quiet.
 
 ## 1. What the product needs to feel like
 
@@ -69,7 +69,7 @@ PICKING differs between admin and customer; pick one before adding a new screen 
 
 | Class | Size | Use |
 |---|---|---|
-| `.t-display` | 2–3.375rem fluid, 800, tracking -0.035em | One per screen at most: the shop hero, the branch picker, sign panels |
+| `.t-display` | 2–3.375rem fluid, 800, tracking -0.035em | One per screen at most: the shop hero, the branch picker, the sign panel |
 | `.t-headline` | 1.5–2rem fluid, 800 | Page title (`h1`), a receiver's name |
 | `.t-title` | 1.125rem, 800 | Section and card titles |
 | `.t-figure` | 1.75–2.25rem fluid, 800, tabular | The one number that matters: a total, a balance |
@@ -111,7 +111,7 @@ The logo is the official 2.M Sembako sign, the same one the POS shows. It lives 
 | `Logo` (`app`: `sembako`, `kurir`, `admin`) | The whole sign, from about 56px up: sign-in cards, the branch picker |
 | `LogoMark` | The small sign without the word, for 16–44px: headers, the sidebar, the branch pin on the map. The name always stands beside it as text |
 | `BrandLockup` | `LogoMark`, the name and one quiet line |
-| `SignPanel`, `SignFoot`, `Glyph2M` | A panel built like the sign: the band with four squares, the blue field, and for a full-height panel the lower band with the app's word |
+| `SignPanel`, `Glyph2M` | A panel built like the sign: the band with four squares over the blue field. `Glyph2M` is the "2.M" alone, on event banners |
 | `BrandLoader` | The four red squares lighting up in turn, shared with the POS. For the first load of an app |
 
 App icons (`apps/*/public`, `docs/brand`) add the app's own icon: a cart, a motorbike, a headset. Do not type "2M" in a coloured box, recolour the sign, or stretch it.
@@ -163,7 +163,7 @@ Check every screen at 375, 768, 1100 and 1440. The page never scrolls sideways. 
 - Below `md` the catalogue's category chips move into a bottom sheet behind a filter button beside the search field; the button turns primary while a category is active. From `md` they show inline as `.cat-item` (a scroll row, then a white side card with the search field at `lg`).
 - The tracking card shows the map while the order is ON_DELIVERY.
 - Help (`/bantuan`, no sign-in needed): "Bantuan" in the header from `md`, a question-mark `icon-btn` in the phone header (the tab bar is full at five), and "Panduan belanja" in Akun. Four topics of `.steps`, two columns from `lg`. First-time visitors see a welcome card above "Pilih cabang"; closing it or opening the guide hides it for good (localStorage). The last card offers "Tanya asisten" (primary) and "Buka di Telegram" (secondary, new tab).
-- Login and register: from `lg` a full-height `SignPanel` beside the form card; on phones the card with the logo on top. Admin sign-in is built the same way.
+- Login and register: one card in the middle of the page (27rem), at every width: the whole logo, a centred title and one line, then the form. No sign panel beside it; a half-screen of logo blue read as a poster. Admin sign-in is built the same way.
 - Assistant (`/asisten`, `features/assistant`): opened from `.assistant-fab` (the robot, `IconBot`) on every page except cart, address, checkout and payment, where the page's own primary button sits low. Full-height like a chat room: back `icon-btn`, the robot `.bot-avatar`, "Asisten 2M" with an `AI` pill and the quota left today, an `icon-btn` to the Telegram bot (`IconTelegram`, a plane in a circle so it is not read as "send"; URL in `lib/links.ts`), history from the API (oldest at the top, "Muat pertanyaan sebelumnya" for older pages), then this visit's questions. The robot is how a customer tells an AI reply from a person, so it never stands for the admin chat. Questions stay `.bubble-mine`; answers are `.ai-msg`: the avatar, then the text open on the page in `.ai-prose` (paragraphs, lists and **bold** from `rich.ts`, never raw HTML), then source chips, the time and a copy `icon-btn-sm`. A fresh answer appears as if written (about 90 characters a second, at most 1.6s, a caret at the end, the list follows it while the reader is at the bottom); screen readers get the whole text once, and reduced motion shows it at once. While waiting, `Thinking`: the robot looks side to side with a pulsing antenna light, and a line moves from "Membaca FAQ toko…" to "Menyusun jawaban…". `fallback_used` adds a `pill-info` "Ringkasan langsung dari FAQ". Each failure is its own message, indented under the avatar (`.ai-msg-aside`): service down or slow (`.alert-box`, "Chat admin toko" + "Coba lagi"), quota used up (`.alert-box`, "Chat admin toko" only), no answer (empty `sources`: `.notice` + "Chat admin toko"), too long (checked before sending, a line above the field and a counter). Only the newest failure's "Chat admin toko" is primary. The question field is a `.composer` frame with the send button inside, and a line under it says the AI can be wrong.
 
 ## 4. Components

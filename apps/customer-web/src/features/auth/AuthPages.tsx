@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Glyph2M, Logo, SignFoot, SignPanel } from "@2m/brand";
+import { Logo } from "@2m/brand";
 import { FieldError, Form } from "@2m/ui";
 import { useAuth } from "../../lib/auth";
 import { errorMessage } from "../../lib/api";
@@ -8,26 +8,19 @@ import { WakingNotice } from "../../components/WakingNotice";
 
 const fieldGroup = "flex flex-col gap-1.5";
 
-// Wide screens stand the shop sign beside the form; phones show the form under the logo.
+// One card in the middle, the same on a phone and a wide screen.
 function AuthShell({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <SignPanel as="aside" className="sticky top-2.5 m-2.5 mr-0 hidden h-[calc(100dvh-1.25rem)] lg:flex">
-        <div className="flex flex-1 flex-col justify-center gap-12 p-12 xl:p-20">
-          <Glyph2M className="w-full max-w-[25rem]" />
-          <p className="t-display max-w-lg">Sembako harian, diantar ke rumah</p>
+    <main className="mx-auto flex min-h-dvh w-full max-w-[27rem] flex-col justify-center px-4 py-8">
+      <div className="card animate-rise p-6 sm:p-8">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <Logo className="size-20" />
+          <h1 className="t-headline mt-4">{title}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">{hint}</p>
         </div>
-        <SignFoot app="sembako" />
-      </SignPanel>
-      <main className="mx-auto flex w-full max-w-[29rem] flex-col justify-center px-4 py-8 sm:px-6">
-        <div className="card animate-rise p-6 sm:p-8">
-          <Logo className="size-16 lg:hidden" />
-          <h1 className="t-headline mt-5 lg:mt-0">{title}</h1>
-          <p className="mb-6 mt-1.5 text-sm text-muted-foreground">{hint}</p>
-          {children}
-        </div>
-      </main>
-    </div>
+        {children}
+      </div>
+    </main>
   );
 }
 
@@ -57,7 +50,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthShell title="Masuk" hint="Pakai nomor HP atau email yang Anda daftarkan.">
+    <AuthShell title="Masuk ke 2M" hint="Sembako harian, diantar ke rumah">
       <Form onSubmit={onSubmit} className="flex flex-col gap-4">
         <label className={fieldGroup}>
           <span className="field-label">No. HP / Email</span>
